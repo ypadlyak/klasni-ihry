@@ -280,6 +280,8 @@ const LIST_M=['append','clear','copy','count','extend','index','insert','pop','r
 const STR_M=['split','strip','lower','upper','title','capitalize','replace','startswith','endswith','isdigit','count','index','find','join'];
 const STR_REAL=['casefold','center','encode','expandtabs','format','format_map','isalnum','isalpha','isascii','isdecimal','isidentifier','islower','isnumeric','isprintable','isspace','istitle','isupper','ljust','lstrip','maketrans','partition','removeprefix','removesuffix','rfind','rindex','rjust','rpartition','rsplit','rstrip','splitlines','swapcase','translate','zfill'];
 const BUILTINS=['print','len','input','int','str','range'];
+const PY_BUILTINS=['abs','aiter','all','anext','any','ascii','bin','bool','breakpoint','bytearray','bytes','callable','chr','classmethod','compile','complex','delattr','dict','dir','divmod','enumerate','eval','exec','exit','filter','float','format','frozenset','getattr','globals','hasattr','hash','help','hex','id','isinstance','issubclass','iter','list','locals','map','max','memoryview','min','next','object','oct','open','ord','pow','property','quit','repr','reversed','round','set','setattr','slice','sorted','staticmethod','sum','super','tuple','type','vars','zip'];
+const SIMPLER='Так у Python теж можна, але ця гра розуміє лише прості команди. Напиши простіше, без штрафу.';
 const KNOWN=['bag','print','len','input','int','str','range','append','insert','pop','remove','clear','del','for','in','split','index','count','item','True','False','None'];
 const UA='йцукенгшщзхїфівапролджєячсмитьбюЖЄХЇБЮ', EN="qwertyuiop[]asdfghjkl;'zxcvbnm,.:\"{}<>";
 const toEN=s=>[...s].map(c=>{let i=UA.indexOf(c);if(i<0)i=UA.indexOf(c.toLowerCase());return i<0?c:EN[i]}).join('');
@@ -337,7 +339,9 @@ function tokenize(src){
       while(j<src.length&&src[j]!==c&&src[j]!=='\n'){if(src[j]==='\\'&&j+1<src.length){const n=src[j+1];s+=n==='n'?'\n':n==='t'?'\t':n;j+=2;continue}s+=src[j];j++}
       if(j>=src.length||src[j]!==c)throw new PyErr('SyntaxError','unterminated string literal (detected at line 1)','Лапка відкрилась, але не закрилась. Текст береться в лапки з обох боків: "ключ".');
       T.push({t:'str',v:s});i=j+1;continue}
-    if(/[\p{L}_]/u.test(c)){let j=i;while(j<src.length&&/[\p{L}\p{N}_]/u.test(src[j]))j++;T.push({t:'name',v:src.slice(i,j)});i=j;continue}
+    if(/[\p{L}_]/u.test(c)){let j=i;while(j<src.length&&/[\p{L}\p{N}_]/u.test(src[j]))j++;
+      if((src[j]==='"'||src[j]==="'")&&/^(f|r|b|u|fr|rf|br|rb)$/i.test(src.slice(i,j)))throw soft('f-рядки та інші префікси перед лапками в цій грі не потрібні. Значення можна вивести через кому: print(len(bag), bag).');
+      T.push({t:'name',v:src.slice(i,j)});i=j;continue}
     const two=src.slice(i,i+2);
     if(['==','!=','<=','>=','//','+=','-=','*=','**'].includes(two)){T.push({t:'op',v:two});i+=2;continue}
     if('()[],.:=+-*<>%/{}'.includes(c)){T.push({t:'op',v:c});i++;continue}
@@ -356,6 +360,8 @@ function parse(T){
   const unsupported=uk=>{throw soft(uk)};
   function close(v,open){
     if(isOp(v)){p++;return}
+    if(T[p].t==='name'&&(KW.includes(T[p].v)||T[p].v==='for'||T[p].v==='in'))throw soft(SIMPLER);
+    if(T[p].t==='op'&&['<','>','<=','>=','==','!='].includes(T[p].v))throw soft(SIMPLER);
     if(T[p].t==='end'||T[p].t==='nl')syntax("'"+open+"' was never closed",'Дужка '+open+' відкрилась, але не закрилась.');
     if(T[p].t==='op'&&(T[p].v===')'||T[p].v===']'))syntax("closing parenthesis '"+T[p].v+"' does not match opening parenthesis '"+open+"'",'Дужки не до пари: відкрилась '+open+', а закривається '+T[p].v+'.');
     syntax();
@@ -367,7 +373,7 @@ function parse(T){
       out.push(stmt());
       if(T[p].t!=='end'&&T[p].t!=='nl'){
         if(isOp(')')||isOp(']'))syntax("unmatched '"+T[p].v+"'",'Зайва дужка '+T[p].v+': вона закривається, але не відкривалась.');
-        syntax();
+        throw soft(SIMPLER);
       }
     }
     return out;
@@ -376,6 +382,7 @@ function parse(T){
     if(isName('for')){p++;
       if(T[p].t!=='name')syntax();
       const v=T[p++].v;
+      if(isOp(','))unsupported('Кілька змінних у циклі тут не потрібні: for item in bag: print(item)');
       if(!isName('in'))syntax();
       p++;const it=expr();
       if(!isOp(':'))syntax("expected ':'",'Після заголовка циклу потрібна двокрапка: for item in bag: print(item)');
@@ -397,6 +404,7 @@ function parse(T){
     if(isName('print')&&T[p+1].t!=='end'&&T[p+1].t!=='nl'&&!(T[p+1].t==='op'&&['(','=','.','[',')',',',':','+=','==','!='].includes(T[p+1].v)))
       throw new PyErr('SyntaxError',"Missing parentheses in call to 'print'. Did you mean print(...)?",'print це функція, після неї потрібні дужки: print(bag).');
     const e=expr();
+    if(isOp(','))unsupported(SIMPLER);
     if(isOp('=')||isOp('+=')||isOp('-=')||isOp('*=')){
       const op=T[p++].v;
       if(e.k==='call')syntax("cannot assign to function call here. Maybe you meant '==' instead of '='?",'Результату виклику функції не можна щось присвоїти. Ліворуч від = має стояти змінна або bag[індекс].');
@@ -435,6 +443,7 @@ function parse(T){
         const args=[],kw={};
         while(!isOp(')')){
           if(T[p].t==='end'||T[p].t==='nl')close(')','(');
+          if(isOp('*')||isOp('**'))unsupported('Зірочка перед значенням тут не потрібна. Виведи рюкзак циклом: for item in bag: print(item)');
           if(T[p].t==='name'&&T[p+1].t==='op'&&T[p+1].v==='='){const n=T[p].v;p+=2;kw[n]=expr()}
           else args.push(expr());
           if(isOp(','))p++; else if(!isOp(')'))close(')','(');
@@ -458,7 +467,8 @@ function parse(T){
     if(t.t==='num'){p++;return {k:'lit',v:t.v}}
     if(t.t==='str'){p++;let v=t.v;while(T[p].t==='str')v+=T[p++].v;return {k:'lit',v}}
     if(t.t==='name'){
-      if(KW.includes(t.v)||t.v==='del'||t.v==='for'||t.v==='in')syntax();
+      if(KW.includes(t.v))unsupported(SIMPLER);
+      if(t.v==='del'||t.v==='for'||t.v==='in')syntax();
       p++;
       if(t.v==='True')return {k:'lit',v:true};
       if(t.v==='False')return {k:'lit',v:false};
@@ -777,6 +787,7 @@ function ev(e,ctx){
     case 'name':
       if(e.v in ctx.vars)return ctx.vars[e.v];
       if(BUILTINS.includes(e.v))return {bi:e.v};
+      if(PY_BUILTINS.includes(e.v))throw soft('Функція '+e.v+'() у Python є, але в цій грі вона не потрібна. Обійдися командами зі шпаргалки.');
       throw nameErr(e.v,ctx);
     case 'neg':{const v=ev(e.e,ctx);if(!isInt(v))throw new PyErr('TypeError',"bad operand type for unary -: '"+tname(v)+"'",'Мінус ставлять перед числом.');return -num(v)}
     case 'bin':return binop(e.op,ev(e.a,ctx),ev(e.b,ctx));
@@ -895,7 +906,7 @@ const STEPS=[
   {id:'h2',text:'Виведи одним <code>print</code>, скільки предметів лишилось, а через пробіл сам рюкзак.',
    why:'print може вивести кілька значень через кому, між ними стане пробіл.',
    out:["5 ['зілля', 'карта', 'меч', 'хліб', 'кристал']"],need:['len'],needMsg:'Порахуй предмети функцією len, а не вручну.',sol:'print(len(bag), bag)'},
-  {id:'h3',text:'Дракон! Віддай йому кристал: витягни його методом <code>pop</code> і виведи, що віддав.',
+  {id:'h3',text:'Дракон! Віддай йому кристал: витягни його методом <code>pop</code> і виведи, що віддав. Усе одним рядком.',
    why:'Кристал лежить останнім, тож його можна витягти pop() без числа, або pop(-1).',
    goal:b=>without(b,'кристал'),out:['кристал'],need:['pop'],sol:'print(bag.pop())'},
   {id:'h4',text:'Похід завершено. Спорожни рюкзак повністю.',
@@ -938,7 +949,7 @@ function renderLog(){
 }
 
 // ---------- the backpack ----------
-const EMOJI={'меч':'🗡️','хліб':'🍞','ключ':'🗝️','зілля':'🧪','щит':'🛡️','факел':'🔥','карта':'🗺️','компас':'🧭','яблуко':'🍎','вода':'💧','мотузка':'🪢','сир':'🧀','лук':'🏹','камінь':'🪨','кристал':'💎','монета':'🪙','золото':'🪙','книга':'📖','гриб':'🍄','перо':'🪶','свічка':'🕯️','сокира':'🪓','плащ':'🧥','чоботи':'🥾','амулет':'📿','лампа':'🪔','квітка':'🌸','кістка':'🦴','риба':'🐟','молоко':'🥛','телефон':'📱','морква':'🥕','цукерка':'🍬','мʼяч':'⚽',"м'яч":'⚽','шапка':'🧢','годинник':'⌚','лист':'✉️','бинт':'🩹','ліхтарик':'🔦','намет':'⛺','піца':'🍕','кіт':'🐈','корона':'👑','гітара':'🎸','ноутбук':'💻','олівець':'✏️','зошит':'📓','банан':'🍌','вогонь':'🔥','зірка':'⭐','серце':'❤️','скарб':'💰','лопата':'🪏','рукавиці':'🧤'};
+const EMOJI={'меч':'🗡️','хліб':'🍞','ключ':'🗝️','зілля':'🧪','щит':'🛡️','факел':'🔥','карта':'🗺️','компас':'🧭','яблуко':'🍎','вода':'💧','мотузка':'➰','сир':'🧀','лук':'🏹','камінь':'🗿','кристал':'💎','монета':'💰','золото':'💰','книга':'📖','гриб':'🍄','перо':'🖋️','свічка':'🕯️','сокира':'🪓','плащ':'🧥','чоботи':'🥾','амулет':'📿','лампа':'💡','квітка':'🌸','кістка':'🦴','риба':'🐟','молоко':'🥛','телефон':'📱','морква':'🥕','цукерка':'🍬','мʼяч':'⚽',"м'яч":'⚽','шапка':'🧢','годинник':'⌚','лист':'✉️','бинт':'🩹','ліхтарик':'🔦','намет':'⛺','піца':'🍕','кіт':'🐈','корона':'👑','гітара':'🎸','ноутбук':'💻','олівець':'✏️','зошит':'📓','банан':'🍌','вогонь':'🔥','зірка':'⭐','серце':'❤️','скарб':'💰','рукавиці':'🧤'};
 function emojiOf(v){if(typeof v==='string')return EMOJI[v.toLowerCase().trim()]||'📦';if(typeof v==='number')return '🔢';if(Array.isArray(v))return '🎒';return '❔'}
 function labelOf(v){return typeof v==='string'?v:R(v)}
 let shown=null, uidN=1;

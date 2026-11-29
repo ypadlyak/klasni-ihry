@@ -300,10 +300,9 @@ class H(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     PORT = int(args[0]) if args else 8000
+    load()  # keep the previous group's summary even when starting fresh
     if "--reset" in sys.argv:
         clear_class()
-    else:
-        load()
     ip = lan_ip()
     cert = None if "--no-https" in sys.argv else make_cert(ip)
     if cert:
