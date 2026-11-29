@@ -1,0 +1,1416 @@
+<title>Рюкзак героя</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* Layout: the hero's backpack (a Python list) with a console under it on the left, quest card on the right; stacks on phones. */
+:root{
+  --bg:#e9ece6; --panel:#ffffff; --paper:#fbf7ee;
+  --ink:#252a31; --muted:#5b6572; --line:#d8dcd2;
+  --guide:#3a78d6; --accent:#e9752b; --hint:#8a5bd6;
+  --ok:#2b9a58; --err:#d43f3f; --chip:#f1f3ee; --gold:#d99a00;
+  --slot:#efe6d2; --slot-line:#d9cba9; --leather:#8a5a2b;
+  --con:#11161d; --con-ink:#e3e9f0; --con-mut:#8c99a8; --con-ok:#7fdc9f; --con-err:#ff8a80; --con-in:#ffd479;
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14181d; --panel:#1c2128; --paper:#1f242b;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d;
+  --slot:#2a2620; --slot-line:#4a4030; --leather:#c08a52; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14181d; --panel:#1c2128; --paper:#1f242b;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d;
+  --slot:#2a2620; --slot-line:#4a4030; --leather:#c08a52; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.3rem,2.6vw,1.9rem);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.95rem}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:.85rem;font-weight:600;border:1.5px solid transparent}
+.steps li .n{font-variant-numeric:tabular-nums}
+.steps li.done{color:var(--ink)}
+.steps li .st{color:var(--gold);letter-spacing:-.05em}
+.steps li .st .off{color:var(--line)}
+.steps li.cur{border-color:var(--accent);color:var(--ink);background:var(--panel)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(0,0,0,.35);overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.92rem;color:var(--muted)}
+.who b{color:var(--ink)}
+.linkbtn{border:none;background:none;padding:0;color:var(--guide);text-decoration:underline;font-weight:600;font-size:.88rem;cursor:pointer}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px}
+.tile{background:var(--chip);border-radius:6px;padding:7px 9px;display:flex;flex-direction:column;min-width:0}
+.tile b{font-family:var(--f-display);font-weight:500;font-size:1.25rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.03em}
+.tile.hot b{color:var(--accent)}
+.tile.warn{background:var(--err)}
+.tile.warn b,.tile.warn span{color:#fff}
+.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.18)}}
+.eyebrow{font-size:.85rem;letter-spacing:.02em;color:var(--muted);font-weight:700}
+.panel h2{font-family:var(--f-display);font-weight:500;font-size:1.3rem;margin:0;line-height:1.25;text-wrap:balance}
+.task{font-size:1.05rem;margin:0}
+.task code,.why code,.msg code,.note code{font-family:var(--f-mono);font-size:.9em;background:var(--chip);padding:1px 5px;border-radius:4px;white-space:nowrap}
+.why{font-size:.92rem;color:var(--muted);margin:0;padding-left:12px;border-left:3px solid var(--line)}
+.msg{min-height:3em;padding:10px 12px;border-radius:6px;background:var(--chip);font-weight:600;font-size:.98rem}
+.msg.ok{color:var(--ok)}
+.msg.err{color:var(--err);animation:shake .35s}
+.msg.soft{color:var(--guide)}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-size:1.05rem;padding:12px 18px}
+button.on{border-color:var(--hint);color:var(--hint)}
+button.warn{border-color:var(--err);color:var(--err)}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{padding:4px 10px;border-radius:999px;border:1.5px solid var(--gold);font-weight:700;font-size:.85rem}
+.badge.off{opacity:.35;border-color:var(--line)}
+.lbh{font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;gap:8px}
+.lb{display:flex;flex-direction:column;gap:2px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.lb div{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:4px 8px;border-radius:4px}
+.lb div span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .me{background:var(--chip);font-weight:700}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+/* name dialog */
+.modal{position:fixed;inset:0;background:rgba(12,16,22,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.card{background:var(--panel);color:var(--ink);border-radius:10px;padding:24px;max-width:430px;width:100%;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.card h2{font-family:var(--f-display);font-weight:700;font-size:1.4rem;margin:0}
+.card p{margin:0;color:var(--muted)}
+.card input{font:inherit;font-size:1.15rem;padding:11px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+/* prize cards: a deliberate single look (holographic foil), same in both themes */
+.pcard{position:relative;width:min(260px,70vw);aspect-ratio:5/7;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;overflow:hidden;box-shadow:0 18px 40px -14px rgba(0,0,0,.6);text-shadow:0 1px 3px rgba(0,0,0,.45);margin:0 auto;animation:flipIn .9s cubic-bezier(.2,.9,.3,1.3)}
+.pcard::before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0 20%,rgba(255,255,255,.55) 28%,transparent 36% 70%,rgba(255,255,255,.35) 78%,transparent 86%);animation:spin 4s linear infinite;mix-blend-mode:overlay;pointer-events:none}
+.pcard>*{position:relative}
+.card{max-height:calc(100vh - 32px);overflow-y:auto}
+.selfie{display:flex;flex-direction:column;gap:10px;align-items:center}
+.shot{width:150px;height:150px;border-radius:14px;background:var(--chip);overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8rem;color:var(--muted);padding:0}
+.shot span{padding:12px}
+.shot video,.shot img{width:100%;height:100%;object-fit:cover}
+.shot video{transform:scaleX(-1)}
+.filebtn{font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0}
+.pphoto{flex:1;min-height:0;margin:8px 0;border-radius:10px;background-size:cover;background-position:center;border:3px solid rgba(255,255,255,.75);position:relative}
+.pplace{position:absolute;top:-12px;right:-12px;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.6);font-family:var(--f-display);font-weight:700;font-size:1.4rem;display:flex;align-items:center;justify-content:center}
+.pcard.r0{background:linear-gradient(135deg,#3f4a56,#9aa8b6 50%,#e6edf3 60%,#56606b)}
+.pcard.r1{background:linear-gradient(135deg,#7a4f00,#f5c542 45%,#fff1b8 55%,#b8860b)}
+.pcard.r2{background:linear-gradient(135deg,#3b1670,#9b5cf6 50%,#e3c8ff 60%,#5b21b6)}
+.pcard.r3{background:linear-gradient(135deg,#0b3c74,#3b9cf0 50%,#c8e6ff 60%,#1d4ed8)}
+.prar{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.pnum{font-family:var(--f-display);font-weight:700;font-size:5.5rem;line-height:1;text-align:center}
+.ptitle{font-family:var(--f-display);font-weight:500;font-size:1.05rem;line-height:1.25}
+.pname{font-weight:700;font-size:1.05rem;margin-top:4px}
+.paura{font-family:var(--f-display);font-weight:700;font-size:1.2rem;align-self:flex-end;background:rgba(0,0,0,.28);padding:3px 10px;border-radius:999px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flipIn{from{transform:perspective(800px) rotateY(100deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.prizes{display:flex;flex-wrap:wrap;gap:6px}
+.prizes span{font-size:.8rem;font-weight:700;color:#fff;padding:3px 9px;border-radius:999px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.prizes .r1{background:#c9970f}.prizes .r2{background:#7c3aed}.prizes .r3{background:#2563eb}
+.podium{display:flex;flex-direction:column;gap:4px}
+.podium div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:var(--chip);font-weight:700}
+.ptsf{position:fixed;z-index:70;font-family:var(--f-display);font-size:28px;font-weight:700;color:var(--ok);pointer-events:none;text-shadow:0 0 4px var(--panel),0 0 2px var(--panel);transform:translate(-50%,-100%);animation:riseh 1.3s ease-out forwards}
+@keyframes riseh{to{transform:translate(-50%,-100%) translateY(-60px);opacity:0}}
+
+/* ---------- the backpack ---------- */
+.scene{padding:16px 16px 12px;display:flex;flex-direction:column;gap:10px;position:relative}
+.decl{font-family:var(--f-mono);font-size:1rem;line-height:1.45;overflow-wrap:anywhere;color:var(--ink)}
+.decl .vn{color:var(--guide);font-weight:700}
+.vars{font-family:var(--f-mono);font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+.pack{position:relative;border:3px solid var(--leather);border-radius:22px 22px 14px 14px;padding:26px 12px 12px;background:repeating-linear-gradient(45deg,transparent 0 12px,rgba(138,90,43,.05) 12px 24px);min-height:170px}
+.pack::before{content:"🎒 bag";position:absolute;top:-14px;left:18px;background:var(--paper);padding:0 8px;font-family:var(--f-mono);font-weight:700;color:var(--leather);font-size:.95rem}
+.pack.oops{border-color:var(--err);animation:shake .35s}
+.pack.good{border-color:var(--ok)}
+.slots{display:flex;flex-wrap:wrap;gap:10px 8px;justify-content:flex-start;align-items:flex-start;min-height:120px}
+.slot{display:flex;flex-direction:column;align-items:center;gap:4px;width:88px}
+.ix,.nx{font-family:var(--f-mono);font-weight:700;font-size:.9rem;line-height:1;padding:3px 7px;border-radius:5px;background:var(--chip);color:var(--guide);font-variant-numeric:tabular-nums}
+.nx{color:var(--hint);background:transparent;font-size:.82rem}
+.cell{width:88px;height:88px;border:2px dashed var(--slot-line);border-radius:12px;background:var(--slot);position:relative}
+.item{position:absolute;inset:3px;border-radius:9px;background:var(--panel);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;user-select:none;box-shadow:0 2px 6px -3px rgba(0,0,0,.35);padding:2px}
+.item:hover{border-color:var(--accent)}
+.item .em{font-size:2rem;line-height:1.1}
+.item .nm{font-size:.8rem;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px}
+.item.enter{animation:dropIn .5s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes dropIn{from{transform:translateY(-46px) scale(.4);opacity:0}}
+.ghost{position:fixed;z-index:40;pointer-events:none;border-radius:9px;background:var(--panel);border:1.5px solid var(--err);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:flyOut .75s ease-in forwards}
+.ghost .em{font-size:2rem;line-height:1.1}.ghost .nm{font-size:.8rem;font-weight:700}
+@keyframes flyOut{to{transform:translateY(-70px) rotate(-14deg) scale(.6);opacity:0}}
+.empty{color:var(--muted);font-weight:600;padding:36px 8px;text-align:center;width:100%}
+.kbd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px dashed var(--accent);border-radius:8px;padding:8px 12px;font-size:.95rem}
+.kbd b{font-family:var(--f-mono);font-size:1rem;background:var(--chip);padding:2px 8px;border-radius:5px}
+/* console */
+.console{background:var(--con);color:var(--con-ink);font-family:var(--f-mono);font-size:15px;line-height:1.5;display:flex;flex-direction:column}
+.log{height:210px;overflow-y:auto;padding:10px 14px 4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.log .cmd{color:var(--con-ink)}
+.log .cmd::before{content:">>> ";color:var(--con-mut)}
+.log .out{color:var(--con-ok)}
+.log .in{color:var(--con-ok)}
+.log .in i{font-style:normal;color:var(--con-in);text-decoration:underline}
+.log .err{color:var(--con-err)}
+.log .com{color:var(--con-mut)}
+.prompt{display:flex;align-items:center;gap:8px;border-top:1px solid #263040;padding:8px 10px 8px 14px}
+.prompt span{color:var(--con-mut);flex:none}
+.prompt input{flex:1;min-width:0;background:transparent;border:none;color:var(--con-ink);font:inherit;font-size:16px;padding:6px 0;outline:none;caret-color:var(--con-in)}
+.prompt input:disabled{opacity:.5}
+.prompt button{background:var(--accent);border-color:var(--accent);color:#fff;padding:7px 12px;font-size:.9rem;flex:none}
+.prompt:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+/* panel extras */
+.cheat{display:flex;flex-wrap:wrap;gap:6px}
+.cheat button{font-family:var(--f-mono);font-weight:400;font-size:.85rem;padding:4px 8px;border-radius:5px;background:var(--chip);border-color:transparent}
+.cheat button:hover{border-color:var(--accent)}
+.code{font-family:var(--f-mono);font-size:.95rem;background:var(--con);color:var(--con-ink);border-radius:6px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.code .com{color:var(--con-mut)}
+.hintcode{font-family:var(--f-mono);font-size:1rem;border:1.5px dashed var(--hint);color:var(--hint);border-radius:6px;padding:8px 12px;overflow-wrap:anywhere}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts button{text-align:left;font-family:var(--f-mono);font-weight:400;font-size:.95rem;overflow-wrap:anywhere}
+.opts button.bad{border-color:var(--err);color:var(--err);text-decoration:line-through;opacity:.7}
+.opts button.okb{border-color:var(--ok);color:var(--ok)}
+.lbl{font-size:.8rem;font-weight:700;color:var(--muted);letter-spacing:.03em;margin-bottom:6px}
+/* neon skin, unlocked by a top-3 card */
+.sheet.neon{background:#070b18}
+.sheet.neon .pack{border-color:#ff4fd8;box-shadow:0 0 22px -4px #ff4fd8;background:transparent}
+.sheet.neon .pack::before{background:#070b18;color:#ff4fd8}
+.sheet.neon .cell{background:#0b1020;border-color:#2a3a6a}
+.sheet.neon .item{background:#0b1020;color:#5ff3ff;border-color:#5ff3ff;box-shadow:0 0 10px -2px #5ff3ff}
+.sheet.neon .decl{color:#5ff3ff}.sheet.neon .ix{background:#0b1020;color:#ffe14f}
+@media (prefers-reduced-motion: reduce){.ptsf,.msg.err,.bump,.item.enter,.ghost,.pack.oops{animation:none}.ghost{display:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Рюкзак героя</h1>
+      <div class="sub">9 клас · Списки в Python: введення, виведення і видалення елементів</div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+  </header>
+  <div class="app">
+    <div class="sheet" id="sheet">
+      <div class="scene">
+        <div class="decl" id="decl"></div>
+        <div class="vars" id="vars" hidden></div>
+        <div class="pack" id="pack"><div class="slots" id="slots"></div></div>
+        <div class="kbd" id="kbd" hidden></div>
+      </div>
+      <div class="console">
+        <div class="log" id="log" aria-live="polite"></div>
+        <form class="prompt" id="cmdForm" autocomplete="off">
+          <span>&gt;&gt;&gt;</span>
+          <input id="cmd" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="напиши команду Python і натисни Enter" aria-label="Команда Python">
+          <button type="submit">Виконати</button>
+        </form>
+      </div>
+    </div>
+    <aside class="panel">
+      <div class="who"><span>Грає: <b id="whoName">...</b></span><button class="linkbtn" id="bName" type="button">змінити</button></div>
+      <div class="hud">
+        <div class="tile"><span>БАЛИ</span><b id="hScore">0</b></div>
+        <div class="tile" id="tStreak"><span>СЕРІЯ</span><b id="hStreak">0</b></div>
+        <div class="tile"><span>ЧАС</span><b id="hTime">0:00</b></div>
+        <div class="tile" id="tRank" hidden><span>МІСЦЕ</span><b id="hRank">-</b></div>
+        <div class="tile" id="tRound" hidden><span>ДО КІНЦЯ</span><b id="hRound">-</b></div>
+      </div>
+      <div class="eyebrow" id="eyebrow"></div>
+      <h2 id="title"></h2>
+      <p class="task" id="task"></p>
+      <p class="why" id="why"></p>
+      <div id="extra"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="btns">
+        <button id="bHint" type="button">Підказка</button>
+        <button id="bReset" type="button">Почати спочатку</button>
+        <button id="bNeon" type="button" hidden>Неоновий режим</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="nameModal" hidden>
+  <form class="card" id="nameForm">
+    <h2>Привіт, мандрівнику!</h2>
+    <p>Напиши своє імʼя і прізвище, щоб потрапити в рейтинг класу.</p>
+    <input type="text" id="nameIn" maxlength="40" autocomplete="off" placeholder="Імʼя Прізвище">
+    <div class="selfie">
+      <div class="shot"><video id="vid" playsinline muted hidden></video><img id="selfImg" alt="Твоє селфі" hidden><span id="shotPh">Тут буде твоє селфі для картки</span></div>
+      <div class="btns" style="justify-content:center">
+        <button type="button" id="bCam">Увімкнути камеру</button>
+        <button type="button" id="bSnap" class="primary" hidden>Зробити фото</button>
+        <label class="filebtn" id="fileLbl" hidden>Обрати фото<input type="file" id="fileIn" accept="image/*" capture="user"></label>
+        <button type="button" id="bDropPh" hidden>Без фото</button>
+      </div>
+      <p class="note" id="camNote">Селфі буде на твоїй картці. Фото лишається тільки на цьому компʼютері і нікуди не надсилається.</p>
+    </div>
+    <button class="primary" type="submit">Почати похід</button>
+    <p class="note">Команди пишеш на справжньому Python. Бали дають за кожен виконаний квест, а без помилок підряд набирається серія.</p>
+    <p class="note">Перші три місця на кінець уроку отримають колекційні картки:</p>
+    <div class="prizes"><span class="r1">Легендарна</span><span class="r2">Епічна</span><span class="r3">Рідкісна</span></div>
+  </form>
+</div>
+<div class="modal" id="cerModal" hidden><div class="card" id="cerCard"></div></div>
+<canvas id="fx" hidden></canvas>
+
+<script>
+(function(){
+// ==PY-START== a tiny Python subset: one list, its methods, print/input/len/int, del, one-line for
+const PY=(function(){
+class PyErr{constructor(type,msg,uk,soft){this.type=type;this.msg=msg;this.uk=uk||'';this.soft=!!soft;}}
+const soft=(uk)=>new PyErr('',  '', uk, true);
+const LIST_M=['append','clear','copy','count','extend','index','insert','pop','remove','reverse','sort'];
+const STR_M=['split','strip','lower','upper','title','capitalize','replace','startswith','endswith','isdigit','count','index','find','join'];
+const STR_REAL=['casefold','center','encode','expandtabs','format','format_map','isalnum','isalpha','isascii','isdecimal','isidentifier','islower','isnumeric','isprintable','isspace','istitle','isupper','ljust','lstrip','maketrans','partition','removeprefix','removesuffix','rfind','rindex','rjust','rpartition','rsplit','rstrip','splitlines','swapcase','translate','zfill'];
+const BUILTINS=['print','len','input','int','str','range'];
+const KNOWN=['bag','print','len','input','int','str','range','append','insert','pop','remove','clear','del','for','in','split','index','count','item','True','False','None'];
+const UA='йцукенгшщзхїфівапролджєячсмитьбюЖЄХЇБЮ', EN="qwertyuiop[]asdfghjkl;'zxcvbnm,.:\"{}<>";
+const toEN=s=>[...s].map(c=>{let i=UA.indexOf(c);if(i<0)i=UA.indexOf(c.toLowerCase());return i<0?c:EN[i]}).join('');
+const toUA=s=>[...s].map(c=>{const i=EN.indexOf(c);return i<0?c:UA[i]}).join('');
+const CYR=/[Ѐ-ӿ]/, LAT=/[A-Za-z]/;
+
+// ---------- values ----------
+const isList=Array.isArray, isStr=v=>typeof v==='string', isInt=v=>typeof v==='number'||typeof v==='boolean';
+const num=v=>typeof v==='boolean'?(v?1:0):v;
+function tname(v){
+  if(v===null||v===undefined)return 'NoneType';
+  if(typeof v==='boolean')return 'bool';
+  if(typeof v==='number')return 'int';
+  if(isStr(v))return 'str';
+  if(isList(v))return 'list';
+  return 'builtin_function_or_method';
+}
+function repr(v){
+  if(v===null||v===undefined)return 'None';
+  if(v===true)return 'True'; if(v===false)return 'False';
+  if(typeof v==='number')return String(v);
+  if(isStr(v)){
+    const q=v.includes("'")&&!v.includes('"')?'"':"'";
+    let s=v.replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/\t/g,'\\t');
+    if(q==="'")s=s.replace(/'/g,"\\'");
+    return q+s+q;
+  }
+  if(isList(v))return v.rng||'['+v.map(repr).join(', ')+']';
+  if(v.bi)return '<built-in function '+v.bi+'>';
+  if(v.m)return '<built-in method '+v.m+' of '+tname(v.o)+' object at 0x7f3a2c1e4b80>';
+  return '?';
+}
+const pystr=v=>isStr(v)?v:repr(v);
+function eq(a,b){
+  if(isInt(a)&&isInt(b))return num(a)===num(b);
+  if(isList(a)&&isList(b))return a.length===b.length&&a.every((x,i)=>eq(x,b[i]));
+  if(a===null||a===undefined)return b===null||b===undefined;
+  return a===b;
+}
+const clone=v=>isList(v)?v.map(clone):v;
+
+// ---------- tokens ----------
+function tokenize(src){
+  const T=[];let i=0;
+  while(i<src.length){
+    const c=src[i];
+    if(c===' '||c==='\t'||c==='\r'){i++;continue}
+    if(c==='\n'||c===';'){T.push({t:'nl'});i++;continue}
+    if(c==='#'){while(i<src.length&&src[i]!=='\n')i++;continue}
+    if(/[0-9]/.test(c)){let j=i;while(j<src.length&&/[0-9_]/.test(src[j]))j++;
+      if(src[j]==='.'&&/[0-9]/.test(src[j+1]||''))throw soft('Дробові числа в рюкзаку не потрібні: індекси завжди цілі.');
+      if(/[\p{L}_]/u.test(src[j]||''))throw new PyErr('SyntaxError','invalid decimal literal','Імʼя не може починатися з цифри.');
+      T.push({t:'num',v:parseInt(src.slice(i,j).replace(/_/g,''),10)});i=j;continue}
+    if(c==='"'||c==="'"){let j=i+1,s='';
+      while(j<src.length&&src[j]!==c&&src[j]!=='\n'){if(src[j]==='\\'&&j+1<src.length){const n=src[j+1];s+=n==='n'?'\n':n==='t'?'\t':n;j+=2;continue}s+=src[j];j++}
+      if(j>=src.length||src[j]!==c)throw new PyErr('SyntaxError','unterminated string literal (detected at line 1)','Лапка відкрилась, але не закрилась. Текст береться в лапки з обох боків: "ключ".');
+      T.push({t:'str',v:s});i=j+1;continue}
+    if(/[\p{L}_]/u.test(c)){let j=i;while(j<src.length&&/[\p{L}\p{N}_]/u.test(src[j]))j++;T.push({t:'name',v:src.slice(i,j)});i=j;continue}
+    const two=src.slice(i,i+2);
+    if(['==','!=','<=','>=','//','+=','-=','*=','**'].includes(two)){T.push({t:'op',v:two});i+=2;continue}
+    if('()[],.:=+-*<>%/{}'.includes(c)){T.push({t:'op',v:c});i++;continue}
+    if(c.charCodeAt(0)<128)throw new PyErr('SyntaxError','invalid syntax','Символ '+c+' тут зайвий. Перевір запис.');
+    throw new PyErr('SyntaxError',"invalid character '"+c+"' (U+"+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')+")",'Python не знає символу '+c+'. Можливо, увімкнена не та розкладка клавіатури.');
+  }
+  T.push({t:'end'});return T;
+}
+
+// ---------- parser ----------
+const KW=['if','while','def','import','from','class','try','with','return','elif','else','lambda','pass','break','continue','global','assert','raise','yield','async','await','except','finally','not','and','or','is'];
+function parse(T){
+  let p=0;
+  const isOp=v=>T[p].t==='op'&&T[p].v===v, isName=v=>T[p].t==='name'&&T[p].v===v;
+  const syntax=(msg,uk)=>{throw new PyErr('SyntaxError',msg||'invalid syntax',uk||'Python не зрозумів запис. Перевір дужки, лапки й коми.')};
+  const unsupported=uk=>{throw soft(uk)};
+  function close(v,open){
+    if(isOp(v)){p++;return}
+    if(T[p].t==='end'||T[p].t==='nl')syntax("'"+open+"' was never closed",'Дужка '+open+' відкрилась, але не закрилась.');
+    if(T[p].t==='op'&&(T[p].v===')'||T[p].v===']'))syntax("closing parenthesis '"+T[p].v+"' does not match opening parenthesis '"+open+"'",'Дужки не до пари: відкрилась '+open+', а закривається '+T[p].v+'.');
+    syntax();
+  }
+  function stmts(){
+    const out=[];
+    while(T[p].t!=='end'){
+      if(T[p].t==='nl'){p++;continue}
+      out.push(stmt());
+      if(T[p].t!=='end'&&T[p].t!=='nl'){
+        if(isOp(')')||isOp(']'))syntax("unmatched '"+T[p].v+"'",'Зайва дужка '+T[p].v+': вона закривається, але не відкривалась.');
+        syntax();
+      }
+    }
+    return out;
+  }
+  function stmt(){
+    if(isName('for')){p++;
+      if(T[p].t!=='name')syntax();
+      const v=T[p++].v;
+      if(!isName('in'))syntax();
+      p++;const it=expr();
+      if(!isOp(':'))syntax("expected ':'",'Після заголовка циклу потрібна двокрапка: for item in bag: print(item)');
+      p++;
+      if(T[p].t==='end'||T[p].t==='nl')unsupported('Тут команди однорядкові: напиши тіло циклу в тому самому рядку після двокрапки, наприклад for item in bag: print(item)');
+      if(isName('for'))unsupported('Вкладені цикли в рюкзаку не потрібні.');
+      return {k:'for',v,it,body:simple()};
+    }
+    if(T[p].t==='name'&&KW.includes(T[p].v)&&T[p].v!=='not')unsupported('У цій грі працюють прості однорядкові команди: print, методи списку, del і цикл for в один рядок.');
+    return simple();
+  }
+  function simple(){
+    if(isName('del')){p++;
+      const targets=[expr()];
+      while(isOp(',')){p++;targets.push(expr())}
+      targets.forEach(t=>{if(t.k!=='name'&&t.k!=='sub')syntax(t.k==='call'?'cannot delete function call':'cannot delete literal','del видаляє елемент за індексом: del bag[0].')});
+      return {k:'del',targets};
+    }
+    if(isName('print')&&T[p+1].t!=='end'&&T[p+1].t!=='nl'&&!(T[p+1].t==='op'&&['(','=','.','[',')',',',':','+=','==','!='].includes(T[p+1].v)))
+      throw new PyErr('SyntaxError',"Missing parentheses in call to 'print'. Did you mean print(...)?",'print це функція, після неї потрібні дужки: print(bag).');
+    const e=expr();
+    if(isOp('=')||isOp('+=')||isOp('-=')||isOp('*=')){
+      const op=T[p++].v;
+      if(e.k==='call')syntax("cannot assign to function call here. Maybe you meant '==' instead of '='?",'Результату виклику функції не можна щось присвоїти. Ліворуч від = має стояти змінна або bag[індекс].');
+      if(e.k==='lit')syntax("cannot assign to literal here. Maybe you meant '==' instead of '='?",'Ліворуч від = має стояти змінна, а не значення.');
+      if(e.k==='attr')unsupported('Методу не можна щось присвоїти. Метод викликають: bag.append("факел").');
+      if(e.k!=='name'&&e.k!=='sub')syntax('cannot assign to expression','Ліворуч від = має стояти змінна або bag[індекс].');
+      const v=expr();
+      return {k:'assign',target:e,value:op==='='?v:{k:'bin',op:op[0],a:e,b:v}};
+    }
+    return {k:'expr',e};
+  }
+  function expr(){
+    const a=arith();
+    const ops=['==','!=','<','>','<=','>='];
+    if(T[p].t==='op'&&ops.includes(T[p].v)){const op=T[p++].v;return {k:'cmp',op,a,b:arith()}}
+    if(isName('in')){p++;return {k:'cmp',op:'in',a,b:arith()}}
+    if(isName('not')&&T[p+1].t==='name'&&T[p+1].v==='in'){p+=2;return {k:'cmp',op:'not in',a,b:arith()}}
+    return a;
+  }
+  function arith(){let a=term();while(isOp('+')||isOp('-')){const op=T[p++].v;a={k:'bin',op,a,b:term()}}return a}
+  function term(){let a=unary();
+    while(isOp('*')||isOp('//')||isOp('%')||isOp('/')||isOp('**')){
+      if(isOp('/')||isOp('**'))unsupported('Ділення і степені в рюкзаку не потрібні. Для цілої частки є //.');
+      const op=T[p++].v;a={k:'bin',op,a,b:unary()}}
+    return a}
+  function unary(){
+    if(isOp('-')){p++;return {k:'neg',e:unary()}}
+    if(isOp('+')){p++;return unary()}
+    if(isName('not'))unsupported('Логічні вирази в рюкзаку не потрібні.');
+    return postfix();
+  }
+  function postfix(){
+    let e=atom();
+    for(;;){
+      if(isOp('(')){p++;
+        const args=[],kw={};
+        while(!isOp(')')){
+          if(T[p].t==='end'||T[p].t==='nl')close(')','(');
+          if(T[p].t==='name'&&T[p+1].t==='op'&&T[p+1].v==='='){const n=T[p].v;p+=2;kw[n]=expr()}
+          else args.push(expr());
+          if(isOp(','))p++; else if(!isOp(')'))close(')','(');
+        }
+        p++;e={k:'call',f:e,args,kw};continue}
+      if(isOp('[')){p++;
+        if(isOp(':'))unsupported('Зрізи на кшталт bag[1:3] будуть пізніше. Тут бери один елемент: bag[1].');
+        if(isOp(']'))syntax();
+        const i=expr();
+        if(isOp(':'))unsupported('Зрізи на кшталт bag[1:3] будуть пізніше. Тут бери один елемент: bag[1].');
+        if(isOp(','))unsupported('У квадратних дужках пишуть один індекс: bag[1].');
+        close(']','[');e={k:'sub',o:e,i};continue}
+      if(isOp('.')){p++;
+        if(T[p].t!=='name')syntax();
+        e={k:'attr',o:e,n:T[p++].v};continue}
+      return e;
+    }
+  }
+  function atom(){
+    const t=T[p];
+    if(t.t==='num'){p++;return {k:'lit',v:t.v}}
+    if(t.t==='str'){p++;let v=t.v;while(T[p].t==='str')v+=T[p++].v;return {k:'lit',v}}
+    if(t.t==='name'){
+      if(KW.includes(t.v)||t.v==='del'||t.v==='for'||t.v==='in')syntax();
+      p++;
+      if(t.v==='True')return {k:'lit',v:true};
+      if(t.v==='False')return {k:'lit',v:false};
+      if(t.v==='None')return {k:'lit',v:null};
+      return {k:'name',v:t.v};
+    }
+    if(isOp('(')){p++;
+      if(isOp(')'))unsupported('Кортежі в рюкзаку не потрібні.');
+      const e=expr();
+      if(isOp(','))unsupported('Кортежі в рюкзаку не потрібні.');
+      close(')','(');return e}
+    if(isOp('[')){p++;
+      const items=[];
+      while(!isOp(']')){
+        if(T[p].t==='end'||T[p].t==='nl')close(']','[');
+        items.push(expr());
+        if(isOp(','))p++; else if(!isOp(']'))close(']','[');
+      }
+      p++;return {k:'list',items}}
+    if(isOp('{'))unsupported('Словники будуть в іншій грі. Тут працюємо зі списком.');
+    if(t.t==='end'||t.t==='nl')syntax('invalid syntax','Команда обірвалась. Чогось не вистачає в кінці.');
+    if(isOp(')')||isOp(']'))syntax("unmatched '"+t.v+"'",'Зайва дужка '+t.v+': вона закривається, але не відкривалась.');
+    syntax();
+  }
+  return stmts();
+}
+
+// ---------- evaluation ----------
+const TIPS={add:'append',push:'append',put:'append',delete:'remove або pop',del:'remove або pop',erase:'remove',rem:'remove',length:'len(bag)',len:'len(bag)',size:'len(bag)',get:'bag[i]',show:'print(bag)',print:'print(bag)',insert_at:'insert',take:'pop'};
+function run(src,vars,inputs){
+  const ctx={vars,inputs:(inputs||[]).slice(),out:'',line:'',con:[],uses:new Set(),steps:0,note:null};
+  src=String(src).replace(/[“”„«»]/g,'"').replace(/[‘’‚ʼ]/g,"'").replace(/^\s*>>>\s?/,'');
+  // a whole line typed on the Ukrainian layout: offer the fixed one, no penalty
+  const bare=src.replace(/"[^"]*"|'[^']*'/g,'');
+  if(CYR.test(bare)){
+    const words=bare.match(/[\p{L}_][\p{L}\p{N}_]*/gu)||[];
+    for(const w of words){
+      if(CYR.test(w)&&LAT.test(w))throw soft('У слові «'+w+'» змішані латинські й українські літери. Перемкни розкладку на англійську і набери його ще раз.');
+      if(CYR.test(w)){const en=toEN(w);
+        if(KNOWN.includes(en)||KNOWN.some(k=>k.length>=3&&en.startsWith(k)&&/^[a-z]+\W/.test(en.slice(0,k.length)+(en[k.length]||'')))){
+          throw soft('Схоже, увімкнена українська розкладка: «'+w+'» на англійській буде «'+en+'». Перемкни мову клавіатури. Українською пишемо лише текст у лапках.');}
+      }
+    }
+  }
+  const prog=parse(tokenize(src));
+  prog.forEach(s=>exec(s,ctx));
+  if(ctx.line){ctx.con.push({k:'out',s:ctx.line});ctx.line=''}
+  ctx.printed=ctx.out.split('\n');ctx.printed.pop();
+  return ctx;
+}
+function write(ctx,text){
+  ctx.out+=text;
+  const parts=(ctx.line+text).split('\n');
+  ctx.line=parts.pop();
+  parts.forEach(s=>ctx.con.push({k:'out',s}));
+}
+function exec(s,ctx){
+  if(++ctx.steps>3000)throw soft('Цикл ніколи не закінчиться: він сам додає нові предмети. Зупиняю його.');
+  if(s.k==='expr'){
+    const v=ev(s.e,ctx);
+    if(v&&(v.m||v.bi))ctx.note='method:'+(v.m||v.bi);
+    else if(v!==null&&v!==undefined&&s.e.k!=='call')ctx.note='value';
+    else if(v!==null&&v!==undefined)ctx.note='value';
+    return;
+  }
+  if(s.k==='assign'){
+    const v=ev(s.value,ctx);
+    if(s.target.k==='name'){ctx.vars[s.target.v]=v;if(s.target.v==='bag')ctx.uses.add('setbag');return}
+    const o=ev(s.target.o,ctx),i=ev(s.target.i,ctx);
+    setitem(o,i,v,ctx);return;
+  }
+  if(s.k==='del'){
+    s.targets.forEach(t=>{
+      if(t.k==='name'){if(!(t.v in ctx.vars))throw nameErr(t.v,ctx);delete ctx.vars[t.v];return}
+      const o=ev(t.o,ctx),i=ev(t.i,ctx);delitem(o,i,ctx);
+    });return;
+  }
+  if(s.k==='for'){
+    ctx.uses.add('for');
+    const it=ev(s.it,ctx);
+    if(!isList(it)&&!isStr(it))throw new PyErr('TypeError',"'"+tname(it)+"' object is not iterable",'Цикл for перебирає список або текст, а тут '+tname(it)+'.');
+    let i=0;
+    while(i<it.length){
+      ctx.vars[s.v]=it[i];i++;
+      exec(s.body,ctx);
+      if(it.length>2000)throw soft('Цикл ніколи не закінчиться: він сам додає нові предмети. Зупиняю його.');
+    }
+  }
+}
+function nameErr(n,ctx){
+  let uk='Python не знає імені '+n+'. Перевір, чи правильно написано.';
+  if(CYR.test(n))uk='Python думає, що '+n+' це назва змінної. Якщо це предмет, візьми його в лапки: "'+n+'".';
+  else if(KNOWN.includes(n.toLowerCase()))uk='Python розрізняє великі й малі літери. Пиши '+n.toLowerCase()+'.';
+  else if(/^ba?g?s?$|^bga$|^abg$|^bags$/i.test(n))uk='Список називається bag.';
+  else if(TIPS[n])uk='Такої команди немає. Мабуть, потрібне '+TIPS[n]+'.';
+  return new PyErr('NameError',"name '"+n+"' is not defined",uk);
+}
+function idx(v,what){
+  if(isInt(v))return num(v);
+  throw new PyErr('TypeError',"'"+tname(v)+"' object cannot be interpreted as an integer",
+    isStr(v)&&/^\s*-?\d+\s*$/.test(v)?'Номер комірки має бути числом, а не текстом. Прибери лапки або перетвори: int(...).':'У дужках '+what+' пишуть номер комірки, а не назву предмета.');
+}
+function idxTypeErr(o,i,ctx){
+  const kind=isStr(o)?'string':'list';
+  const msg=isStr(o)?"string indices must be integers, not '"+tname(i)+"'":"list indices must be integers or slices, not "+tname(i);
+  let uk='У квадратних дужках пишуть номер комірки.';
+  if(isStr(i)&&/^\s*-?\d+\s*$/.test(i))uk=ctx.uses.has('input')?'input() завжди повертає текст, навіть коли ввели цифру. Перетвори його на число: int(input()).':'Індекс пишуть без лапок: bag[1], а не bag["1"].';
+  else if(isStr(i))uk='У квадратних дужках пишуть номер комірки, а не назву предмета. За назвою працює bag.remove(...) або bag.index(...).';
+  return new PyErr('TypeError',msg,uk);
+}
+function getitem(o,i,ctx){
+  if(!isList(o)&&!isStr(o))throw new PyErr('TypeError',"'"+tname(o)+"' object is not subscriptable",'Квадратні дужки з індексом працюють для списку чи тексту, а тут '+tname(o)+'.');
+  if(!isInt(i))throw idxTypeErr(o,i,ctx);
+  let k=num(i);
+  if(isList(o)){ctx.uses.add('index');if(k<0)ctx.uses.add('negidx')}
+  if(k<0)k+=o.length;
+  if(k<0||k>=o.length)throw new PyErr('IndexError',(isStr(o)?'string':'list')+' index out of range',
+    o.length?'Комірки з індексом '+num(i)+' немає. Зараз індекси йдуть від 0 до '+(o.length-1)+' (або від -'+o.length+' до -1).':'Список порожній, у ньому немає жодної комірки.');
+  return o[k];
+}
+function setitem(o,i,v,ctx){
+  if(isStr(o))throw new PyErr('TypeError',"'str' object does not support item assignment",'Літери в тексті не можна міняти по одній.');
+  if(!isList(o))throw new PyErr('TypeError',"'"+tname(o)+"' object does not support item assignment",'Замінювати можна елементи списку.');
+  if(!isInt(i))throw idxTypeErr(o,i,ctx);
+  let k=num(i);if(k<0)k+=o.length;
+  if(k<0||k>=o.length)throw new PyErr('IndexError','list assignment index out of range','Комірки з індексом '+num(i)+' немає. Щоб додати новий предмет, є append або insert.');
+  ctx.uses.add('setidx');o[k]=v;
+}
+function delitem(o,i,ctx){
+  if(isStr(o))throw new PyErr('TypeError',"'str' object doesn't support item deletion",'З тексту не можна видалити літеру через del.');
+  if(!isList(o))throw new PyErr('TypeError',"'"+tname(o)+"' object doesn't support item deletion",'del видаляє елемент списку: del bag[0].');
+  if(!isInt(i))throw idxTypeErr(o,i,ctx);
+  let k=num(i);if(k<0){ctx.uses.add('negidx');k+=o.length}
+  if(k<0||k>=o.length)throw new PyErr('IndexError','list assignment index out of range',o.length?'Комірки з індексом '+num(i)+' немає: індекси зараз від 0 до '+(o.length-1)+'.':'Список порожній, видаляти нічого.');
+  ctx.uses.add('del');o.splice(k,1);
+}
+function guard(v){if((isList(v)||isStr(v))&&v.length>5000)throw soft('Такий великий список у рюкзак не влізе.');return v}
+function binop(op,a,b){
+  const ta=tname(a),tb=tname(b);
+  if(op==='+'){
+    if(isInt(a)&&isInt(b))return num(a)+num(b);
+    if(isStr(a)&&isStr(b))return guard(a+b);
+    if(isList(a)&&isList(b))return guard(a.concat(b));
+    if(isStr(a))throw new PyErr('TypeError','can only concatenate str (not "'+tb+'") to str','Текст можна додавати лише до тексту. Число перетвори на текст: str(...).');
+    if(isList(a))throw new PyErr('TypeError','can only concatenate list (not "'+tb+'") to list','Список можна додати лише до списку. Щоб покласти один предмет, є append.');
+    throw new PyErr('TypeError',"unsupported operand type(s) for +: '"+ta+"' and '"+tb+"'",'Не можна додати '+ta+' і '+tb+'. Можливо, треба int(...) або str(...).');
+  }
+  if(op==='-'){
+    if(isInt(a)&&isInt(b))return num(a)-num(b);
+    throw new PyErr('TypeError',"unsupported operand type(s) for -: '"+ta+"' and '"+tb+"'",'Віднімати можна лише числа. Щоб прибрати предмет, є remove, pop і del.');
+  }
+  if(op==='*'){
+    if(isInt(a)&&isInt(b))return num(a)*num(b);
+    if((isStr(a)||isList(a))&&isInt(b))return guard(isStr(a)?a.repeat(Math.max(0,num(b))):[].concat(...Array(Math.max(0,num(b))).fill(a)));
+    if(isInt(a)&&(isStr(b)||isList(b)))return binop('*',b,a);
+    if(isStr(a)||isList(a))throw new PyErr('TypeError',"can't multiply sequence by non-int of type '"+tb+"'",'Повторити можна лише цілу кількість разів.');
+    throw new PyErr('TypeError',"unsupported operand type(s) for *: '"+ta+"' and '"+tb+"'",'Множити можна числа.');
+  }
+  if(op==='//'||op==='%'){
+    if(!isInt(a)||!isInt(b))throw new PyErr('TypeError',"unsupported operand type(s) for "+op+": '"+ta+"' and '"+tb+"'",'Ділити можна лише числа.');
+    const x=num(a),y=num(b);
+    if(y===0)throw new PyErr('ZeroDivisionError','division by zero','На нуль ділити не можна.');
+    return op==='//'?Math.floor(x/y):((x%y)+y)%y;
+  }
+}
+function compare(op,a,b){
+  if(op==='==')return eq(a,b);
+  if(op==='!=')return !eq(a,b);
+  if(op==='in'||op==='not in'){
+    let r;
+    if(isList(b))r=b.some(x=>eq(x,a));
+    else if(isStr(b)){if(!isStr(a))throw new PyErr('TypeError',"'in <string>' requires string as left operand, not "+tname(a),'Шукати в тексті можна лише текст.');r=b.includes(a)}
+    else throw new PyErr('TypeError',"argument of type '"+tname(b)+"' is not iterable",'Перевіряти in можна у списку або тексті.');
+    return op==='in'?r:!r;
+  }
+  const ok=(isInt(a)&&isInt(b))||(isStr(a)&&isStr(b));
+  if(!ok)throw new PyErr('TypeError',"'"+op+"' not supported between instances of '"+tname(a)+"' and '"+tname(b)+"'",'Порівнювати можна числа з числами або текст з текстом.');
+  const x=isInt(a)?num(a):a,y=isInt(b)?num(b):b;
+  return op==='<'?x<y:op==='>'?x>y:op==='<='?x<=y:x>=y;
+}
+function getattr(o,n){
+  if(isList(o)){
+    if(LIST_M.includes(n))return {m:n,o};
+    throw new PyErr('AttributeError',"'list' object has no attribute '"+n+"'",TIPS[n]?'У списку немає методу '+n+'. Тобі потрібне '+TIPS[n]+'.':'У списку немає методу '+n+'. Подивись у шпаргалку: append, insert, pop, remove, clear.');
+  }
+  if(isStr(o)){
+    if(STR_M.includes(n))return {m:n,o};
+    if(STR_REAL.includes(n))throw soft('Метод '+n+' у Python є, але в цій грі він не потрібен.');
+    throw new PyErr('AttributeError',"'str' object has no attribute '"+n+"'",'Це текст, а не список. Методи списку працюють з bag.');
+  }
+  throw new PyErr('AttributeError',"'"+tname(o)+"' object has no attribute '"+n+"'",
+    o===null||o===undefined?'Тут значення None (нічого). Можливо, ти зберіг результат методу, який нічого не повертає, наприклад append.':'У значення типу '+tname(o)+' немає методу '+n+'.');
+}
+function argc(name,args,min,max,kind){
+  const n=args.length;
+  if(n>=min&&n<=max)return;
+  let msg;
+  if(kind==='exact')msg=name+'() takes exactly one argument ('+n+' given)';
+  else if(kind==='none')msg=name+'() takes no arguments ('+n+' given)';
+  else if(kind==='expected')msg=name+' expected '+min+' arguments, got '+n;
+  else if(kind==='atmost')msg=name+' expected at most '+max+' argument'+(max===1?'':'s')+', got '+n;
+  else msg=name+'() takes '+(min===max?'exactly '+min:'at most '+max)+' argument'+(max===1?'':'s')+' ('+n+' given)';
+  const uk={append:'append кладе рівно один предмет: bag.append("факел").',insert:'insert потребує двох значень: куди і що. Наприклад, bag.insert(0, "карта").',pop:'pop приймає не більше одного числа: індекс.',remove:'remove видаляє рівно один предмет за назвою: bag.remove("камінь").'};
+  const short=name.replace(/^list\./,'');
+  throw new PyErr('TypeError',msg,uk[short]||'Неправильна кількість значень у дужках.');
+}
+function call(f,args,kw,ctx){
+  const kws=Object.keys(kw);
+  if(f&&f.bi){
+    if(kws.length&&f.bi!=='print')throw soft('Іменовані параметри тут не потрібні.');
+    switch(f.bi){
+      case 'print':{
+        kws.forEach(k=>{if(k!=='sep'&&k!=='end')throw soft('Для print тут достатньо sep і end.')});
+        const sep='sep' in kw?pystr(kw.sep):' ',end='end' in kw?pystr(kw.end):'\n';
+        ctx.uses.add('print');write(ctx,args.map(pystr).join(sep)+end);return null}
+      case 'len':{
+        if(args.length!==1)throw new PyErr('TypeError','len() takes exactly one argument ('+args.length+' given)','len рахує довжину одного списку: len(bag).');
+        const v=args[0];
+        if(!isList(v)&&!isStr(v))throw new PyErr('TypeError',"object of type '"+tname(v)+"' has no len()",'len рахує елементи списку або літери тексту.');
+        ctx.uses.add('len');return v.length}
+      case 'input':{
+        if(args.length>1)throw new PyErr('TypeError','input expected at most 1 argument, got '+args.length,'У input можна передати лише один текст-запрошення.');
+        const pr=args.length?pystr(args[0]):'';
+        if(!ctx.inputs.length)throw new PyErr('EOFError','EOF when reading a line','Гравець уже ввів усе, що мав. У цьому квесті input() потрібен лише один раз.');
+        const v=String(ctx.inputs.shift());
+        ctx.uses.add('input');
+        ctx.con.push({k:'in',p:ctx.line+pr,v});ctx.line='';
+        return v}
+      case 'int':{
+        if(args.length>1)throw soft('Системи числення тут не потрібні: пиши просто int(...).');
+        if(!args.length)return 0;
+        const v=args[0];ctx.uses.add('int');
+        if(isInt(v))return num(v);
+        if(isStr(v)){const t=v.trim().replace(/_/g,'');if(/^[+-]?\d+$/.test(t))return parseInt(t,10);
+          throw new PyErr('ValueError',"invalid literal for int() with base 10: "+repr(v),'int() перетворює на число лише текст із цифр, а тут '+repr(v)+'.')}
+        throw new PyErr('TypeError',"int() argument must be a string, a bytes-like object or a real number, not '"+tname(v)+"'",'int() перетворює на число лише текст або число.')}
+      case 'str':{if(args.length>1)throw soft('Тут достатньо str(значення).');return args.length?pystr(args[0]):''}
+      case 'range':{
+        if(!args.length||args.length>3)throw new PyErr('TypeError','range expected at least 1 argument, got 0','range потребує хоча б одне число: range(len(bag)).');
+        args.forEach(a=>{if(!isInt(a))throw new PyErr('TypeError',"'"+tname(a)+"' object cannot be interpreted as an integer",'range працює лише з цілими числами.')});
+        let [a,b,s]=args.length===1?[0,num(args[0]),1]:[num(args[0]),num(args[1]),args.length>2?num(args[2]):1];
+        if(s===0)throw new PyErr('ValueError','range() arg 3 must not be zero','Крок не може бути нулем.');
+        const r=[];for(let x=a;s>0?x<b:x>b;x+=s){r.push(x);if(r.length>5000)throw soft('Завеликий діапазон.')}
+        r.rng='range('+a+', '+b+(s!==1?', '+s:'')+')';return r}
+    }
+  }
+  if(f&&f.m){
+    if(kws.length)throw soft('Іменовані параметри тут не потрібні.');
+    const o=f.o,n=f.m;
+    if(isList(o)){
+      switch(n){
+        case 'append':argc('list.append',args,1,1,'exact');o.push(args[0]);ctx.uses.add('append');guard(o);return null;
+        case 'insert':{argc('insert',args,2,2,'expected');let i=idx(args[0],'insert');
+          if(i<0)i=Math.max(0,o.length+i);i=Math.min(i,o.length);o.splice(i,0,args[1]);ctx.uses.add('insert');guard(o);return null}
+        case 'pop':{argc('pop',args,0,1,'atmost');
+          let i=args.length?idx(args[0],'pop'):-1;
+          ctx.uses.add('pop');if(args.length&&i<0)ctx.uses.add('negidx');
+          if(!o.length)throw new PyErr('IndexError','pop from empty list','Рюкзак порожній, витягати нічого.');
+          const shown=i;if(i<0)i+=o.length;
+          if(i<0||i>=o.length)throw new PyErr('IndexError','pop index out of range','Комірки з індексом '+shown+' немає. Зараз індекси від 0 до '+(o.length-1)+'.');
+          return o.splice(i,1)[0]}
+        case 'remove':{argc('list.remove',args,1,1,'exact');
+          const k=o.findIndex(x=>eq(x,args[0]));ctx.uses.add('remove');
+          if(k<0){
+            const v=args[0];
+            if(isStr(v)&&LAT.test(v)&&!CYR.test(v)){const ua=toUA(v);if(o.some(x=>eq(x,ua)))throw soft('Схоже, «'+v+'» набрано на англійській розкладці, а мав бути "'+ua+'". Підказка: клацни на предмет у рюкзаку, і його назва зʼявиться в рядку команди.')}
+            throw new PyErr('ValueError','list.remove(x): x not in list',isInt(v)?'remove шукає предмет за значенням, а не за номером комірки. Для номера є pop(i) або del bag[i].':'Предмета '+repr(v)+' у рюкзаку немає. remove шукає точно такий самий елемент, до літери.')}
+          o.splice(k,1);return null}
+        case 'clear':argc('list.clear',args,0,0,'none');o.length=0;ctx.uses.add('clear');return null;
+        case 'copy':argc('list.copy',args,0,0,'none');return o.slice();
+        case 'count':argc('list.count',args,1,1,'exact');return o.filter(x=>eq(x,args[0])).length;
+        case 'index':{if(args.length!==1)throw soft('Тут index приймає лише сам предмет: bag.index("ключ").');
+          const k=o.findIndex(x=>eq(x,args[0]));if(k<0)throw new PyErr('ValueError','list.index(x): x not in list','Такого предмета в рюкзаку немає.');return k}
+        case 'extend':{argc('list.extend',args,1,1,'exact');const v=args[0];
+          if(!isList(v)&&!isStr(v))throw new PyErr('TypeError',"'"+tname(v)+"' object is not iterable",'extend додає всі елементи іншого списку.');
+          o.push(...v);guard(o);return null}
+        case 'reverse':argc('list.reverse',args,0,0,'none');o.reverse();return null;
+        case 'sort':{argc('list.sort',args,0,0,'none');
+          const types=new Set(o.map(x=>isInt(x)?'int':tname(x)));
+          if(types.size>1||types.has('list')||types.has('NoneType')){const t=[...types];throw new PyErr('TypeError',"'<' not supported between instances of '"+(t[1]||t[0])+"' and '"+t[0]+"'",'Не можна впорядкувати числа разом із текстом.')}
+          o.sort((a,b)=>isInt(a)?num(a)-num(b):(a<b?-1:a>b?1:0));return null}
+      }
+    }
+    if(isStr(o)){
+      switch(n){
+        case 'split':{if(args.length>1)throw soft('Тут достатньо split() або split(",").');
+          ctx.uses.add('split');
+          if(!args.length||args[0]===null){const t=o.trim();return t?t.split(/\s+/):[]}
+          const sep=args[0];if(!isStr(sep))throw new PyErr('TypeError','must be str or None, not '+tname(sep),'Роздільник для split пишуть у лапках.');
+          if(sep==='')throw new PyErr('ValueError','empty separator','Роздільник не може бути порожнім.');
+          return o.split(sep)}
+        case 'strip':if(args.length)throw soft('Тут достатньо strip().');return o.trim();
+        case 'lower':return o.toLowerCase();
+        case 'upper':return o.toUpperCase();
+        case 'title':return o.toLowerCase().replace(/(^|[^\p{L}])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase());
+        case 'capitalize':return o.charAt(0).toUpperCase()+o.slice(1).toLowerCase();
+        case 'replace':if(args.length!==2||!isStr(args[0])||!isStr(args[1]))throw soft('replace потребує двох текстів: що і на що.');return o.split(args[0]).join(args[1]);
+        case 'startswith':return isStr(args[0])&&o.startsWith(args[0]);
+        case 'endswith':return isStr(args[0])&&o.endsWith(args[0]);
+        case 'isdigit':return /^\d+$/.test(o);
+        case 'count':return isStr(args[0])?(args[0]?o.split(args[0]).length-1:o.length+1):0;
+        case 'find':return isStr(args[0])?o.indexOf(args[0]):-1;
+        case 'index':{const k=isStr(args[0])?o.indexOf(args[0]):-1;if(k<0)throw new PyErr('ValueError','substring not found','Такого шматка в тексті немає.');return k}
+        case 'join':{const v=args[0];if(!isList(v))throw soft('join склеює список текстів: ", ".join(bag).');
+          v.forEach((x,i)=>{if(!isStr(x))throw new PyErr('TypeError','sequence item '+i+': expected str instance, '+tname(x)+' found','join склеює лише текст.')});
+          return v.join(o)}
+      }
+    }
+  }
+  throw new PyErr('TypeError',"'"+tname(f)+"' object is not callable",'Круглі дужки після '+tname(f)+' означають виклик, а викликати можна лише функцію чи метод.');
+}
+function ev(e,ctx){
+  switch(e.k){
+    case 'lit':return e.v;
+    case 'list':return e.items.map(x=>ev(x,ctx));
+    case 'name':
+      if(e.v in ctx.vars)return ctx.vars[e.v];
+      if(BUILTINS.includes(e.v))return {bi:e.v};
+      throw nameErr(e.v,ctx);
+    case 'neg':{const v=ev(e.e,ctx);if(!isInt(v))throw new PyErr('TypeError',"bad operand type for unary -: '"+tname(v)+"'",'Мінус ставлять перед числом.');return -num(v)}
+    case 'bin':return binop(e.op,ev(e.a,ctx),ev(e.b,ctx));
+    case 'cmp':return compare(e.op,ev(e.a,ctx),ev(e.b,ctx));
+    case 'attr':return getattr(ev(e.o,ctx),e.n);
+    case 'sub':{const o=ev(e.o,ctx);return getitem(o,ev(e.i,ctx),ctx)}
+    case 'call':{const f=ev(e.f,ctx);const args=e.args.map(a=>ev(a,ctx));const kw={};for(const k in e.kw)kw[k]=ev(e.kw[k],ctx);return call(f,args,kw,ctx)}
+  }
+}
+return {run,repr,pystr,eq,clone,PyErr};
+})();
+// ==PY-END==
+
+const KEY='rk9-v1', NKEY='rk9-name', LKEY='rk9-local';
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+const SKEY='rk9-selfie', DKEY='rk9-day', SESSKEY='rk9-session';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const R=PY.repr;
+
+// ---------- the quests ----------
+const without=(b,v)=>{const c=b.slice();const k=c.indexOf(v);if(k>=0)c.splice(k,1);return c};
+const dropAt=(b,i)=>{const c=b.slice();c.splice(i,1);return c};
+const STEPS=[
+ {t:'Подивись у рюкзак',learn:['print(bag)','print(bag[0])'],tasks:[
+  {id:'a1',bag:['меч','хліб','ключ','зілля'],
+   text:'Герой відкриває рюкзак. Виведи на екран увесь список <code>bag</code>.',
+   why:'print показує значення на екрані. Список друкується разом із квадратними дужками й лапками, як його бачить Python.',
+   out:["['меч', 'хліб', 'ключ', 'зілля']"],sol:'print(bag)'},
+  {id:'a2',text:'Виведи лише перший предмет.',
+   why:'Кожна комірка списку має номер, індекс. Лік починається з нуля, тому перший предмет лежить у bag[0].',
+   out:['меч'],need:['index'],needMsg:'Надрукувати слово вручну може кожен. Візьми предмет зі списку за індексом: bag[...]',sol:'print(bag[0])'},
+  {id:'a3',text:'Виведи третій предмет.',
+   why:'Третій предмет має індекс 2: рахуємо 0, 1, 2.',
+   out:['ключ'],need:['index'],needMsg:'Візьми предмет зі списку за індексом: bag[...]',sol:'print(bag[2])'},
+  {id:'a4',kind:'predict',text:'Що надрукує ця команда?',code:'print(bag[1])',
+   why:'Індекс показує, скільки комірок пропустити від початку.',hint:'Рахуй від нуля: bag[0] це меч.',
+   expect:{out:['хліб']},
+   opts:[{v:'меч',err:'Меч лежить у bag[0]. Індекс 1 означає другий предмет.'},{v:'хліб',ok:1},{v:'ключ',err:'Ключ має індекс 2.'},{v:'IndexError',err:'Індекс 1 існує: у рюкзаку 4 предмети, індекси від 0 до 3.'}]}]},
+ {t:'Скільки і де',learn:['len(bag)','bag[-1]','for item in bag: print(item)'],tasks:[
+  {id:'b1',text:'Скільки предметів у рюкзаку? Виведи довжину списку.',
+   why:'len рахує елементи списку. Найбільший індекс завжди на один менший: len(bag) - 1.',
+   out:['4'],need:['len'],needMsg:'Число правильне, але порахуй його функцією len: предметів може бути й сто.',sol:'print(len(bag))'},
+  {id:'b2',text:'Виведи останній предмет, не рахуючи, скільки їх: візьми відʼємний індекс.',
+   why:'Відʼємні індекси рахують з кінця: bag[-1] останній, bag[-2] передостанній. Вони підписані під комірками.',
+   out:['зілля'],need:['negidx'],needMsg:'Так, це останній предмет. А тепер візьми його відʼємним індексом: він працює для списку будь-якої довжини.',sol:'print(bag[-1])'},
+  {id:'b3',kind:'predict',text:'У рюкзаку 4 предмети. Що станеться після цієї команди?',code:'print(bag[4])',
+   why:'Найбільший індекс на один менший за довжину списку.',hint:'Подивись на номери над комірками.',
+   expect:{err:'IndexError'},
+   opts:[{v:'зілля',err:'Зілля має індекс 3, воно останнє. Комірки з індексом 4 немає.'},{v:'меч',err:'Python не перескакує на початок списку, коли індекс завеликий.'},{v:'IndexError: list index out of range',ok:1},{v:'None',err:'Python не вигадує порожнє значення, а зупиняється з помилкою.'}]},
+  {id:'b4',text:'Виведи кожен предмет окремим рядком за допомогою циклу <code>for</code>.',
+   why:'Цикл for бере предмети по черзі, від нульового до останнього. Короткий цикл можна написати в один рядок після двокрапки.',
+   out:['меч','хліб','ключ','зілля'],need:['for'],needMsg:'Результат правильний, але тут потрібен цикл for: уяви, що предметів сто.',sol:'for item in bag: print(item)'}]},
+ {t:'Нові знахідки',learn:['bag.append("факел")','bag.insert(0, "карта")','input()'],tasks:[
+  {id:'c1',text:'Герой знайшов факел. Поклади <code>"факел"</code> у кінець рюкзака методом <code>append</code>.',
+   why:'append кладе новий елемент у кінець списку. Текст береться в лапки, інакше Python шукатиме змінну з такою назвою.',
+   goal:b=>b.concat(['факел']),need:['append'],needMsg:'Факел у кінці, але цього разу саме методом append.',sol:'bag.append("факел")'},
+  {id:'c2',text:'Карту треба тримати під рукою. Встав <code>"карта"</code> на самий початок рюкзака.',
+   why:'insert(i, x) вставляє елемент у комірку з індексом i, а всі предмети праворуч зсуваються на одну комірку.',
+   goal:b=>['карта'].concat(b),sol:'bag.insert(0, "карта")'},
+  {id:'c3',inputs:['компас'],text:'Програма питає, що знайшов герой. Гравець введе слово, показане під рюкзаком. Одним рядком поклади в кінець рюкзака те, що він ввів.',
+   why:'input() чекає, поки користувач щось введе, і повертає це як текст. Результат можна одразу передати в append.',
+   goal:b=>b.concat(['компас']),need:['input'],needMsg:'Предмет правильний, але гравець міг ввести що завгодно. Візьми значення з input().',sol:'bag.append(input())'}]},
+ {t:'Рюкзак з клавіатури',learn:['bag = input().split()','int(input())'],tasks:[
+  {id:'d1',inputs:['яблуко вода мотузка'],text:'Новий похід, новий рюкзак. Гравець вводить предмети через пробіл. Заповни <code>bag</code> тим, що він ввів, одним рядком.',
+   why:'split() ріже рядок по пробілах і повертає список слів. Так одним рядком заповнюють список з клавіатури.',
+   goal:()=>['яблуко','вода','мотузка'],need:['input','split'],needMsg:'Рюкзак правильний, але гравець міг ввести інші предмети. Заповни його з input().split().',sol:'bag = input().split()'},
+  {id:'d2',kind:'predict',inputs:['сир хліб сир'],text:'Гравець ввів <b>сир хліб сир</b>. Що надрукує програма?',code:'bag = input().split()\nprint(len(bag))',
+   why:'split() не викидає однакові слова: у списку можуть бути повтори.',hint:'Порахуй слова, а не літери.',
+   expect:{out:['3']},
+   opts:[{v:'1',err:'split() розрізав рядок на окремі слова, тож їх більше ніж одне.'},{v:'2',err:'Однакові слова не зливаються в одне: у списку можуть бути повтори.'},{v:'3',ok:1},{v:'12',err:'len рахує елементи списку, а не літери.'}]},
+  {id:'d3',bag:['яблуко','вода','мотузка'],inputs:['1'],text:'Гравець вводить номер комірки. Виведи предмет з цієї комірки одним рядком.',
+   why:'input() завжди повертає текст, навіть якщо ввели цифру. Щоб узяти індекс, текст перетворюють на число: int(...).',
+   out:['вода'],need:['input','index'],needMsg:'Предмет правильний, але номер треба взяти з input().',sol:'print(bag[int(input())])'}]},
+ {t:'Витягни: pop',learn:['bag.pop()','bag.pop(1)','print(bag.pop())'],tasks:[
+  {id:'e1',bag:['меч','хліб','щит','ключ','зілля'],text:'Витягни з рюкзака останній предмет методом <code>pop</code>.',
+   why:'pop() без числа витягає останній елемент і повертає його.',
+   goal:b=>b.slice(0,-1),need:['pop'],needMsg:'Останнього предмета немає, але цього разу саме методом pop.',sol:'bag.pop()'},
+  {id:'e2',text:'Витягни предмет з індексом 1 і одразу виведи, що витягнув. Усе одним рядком.',
+   why:'pop(i) витягає елемент з індексом i. На відміну від del, pop повертає витягнуте, тож його можна надрукувати чи зберегти у змінну.',
+   goal:b=>dropAt(b,1),out:['хліб'],need:['pop'],sol:'print(bag.pop(1))'},
+  {id:'e3',kind:'predict',text:'Що надрукує програма?',code:'print(bag.pop(0))\nprint(bag)',
+   why:'pop не копіює предмет, а витягає його: у рюкзаку його більше немає.',hint:'pop(0) працює з першою коміркою.',
+   expect:{out:['меч',"['щит', 'ключ']"]},
+   opts:[{v:"ключ, потім ['меч', 'щит']",err:'pop(0) бере елемент з індексом 0, а не з кінця.'},{v:"0, потім ['щит', 'ключ']",err:'pop повертає сам предмет, а не його індекс.'},{v:"меч, потім ['щит', 'ключ']",ok:1},{v:"меч, потім ['меч', 'щит', 'ключ']",err:'pop не копіює, а витягає: меча в рюкзаку більше немає.'}]}]},
+ {t:'Викинь: remove і del',learn:['bag.remove("камінь")','del bag[0]'],tasks:[
+  {id:'f1',bag:['лук','хліб','камінь','ключ','зілля'],text:'Камінь важкий і непотрібний. Викинь <code>"камінь"</code> за назвою.',
+   why:'remove шукає елемент за значенням, а не за індексом. Зручно, коли не знаєш, у якій комірці лежить предмет.',
+   goal:b=>without(b,'камінь'),need:['remove'],needMsg:'Каменя немає, але цього разу викинь його саме за назвою, методом remove.',sol:'bag.remove("камінь")'},
+  {id:'f2',text:'Викинь предмет з індексом 0 командою <code>del</code>.',
+   why:'del видаляє елемент за індексом і нічого не повертає.',
+   goal:b=>b.slice(1),need:['del'],needMsg:'Першого предмета немає, але цього разу саме командою del.',sol:'del bag[0]'},
+  {id:'f3',kind:'predict',text:'Меча в рюкзаку немає. Що станеться після цієї команди?',code:'bag.remove("меч")',
+   why:'Коли предмета немає, remove зупиняє програму з помилкою ValueError.',hint:'Python не мовчить, коли не може виконати команду.',
+   expect:{err:'ValueError'},
+   opts:[{v:'Нічого не станеться',err:'Python не мовчить, коли предмета немає: він зупиняється з помилкою.'},{v:'Видалиться перший предмет',err:'remove видаляє лише точно такий самий елемент.'},{v:'ValueError: list.remove(x): x not in list',ok:1},{v:'IndexError: list index out of range',err:'IndexError буває через неіснуючий номер комірки. Тут шукали за значенням.'}]},
+  {id:'f4',kind:'predict',bag:['хліб','вода','хліб'],text:'Що лишиться в рюкзаку?',code:'bag.remove("хліб")\nprint(bag)',
+   why:'remove іде зліва направо і видаляє лише перший знайдений елемент.',hint:'remove видаляє один предмет, а не всі однакові.',
+   expect:{out:["['вода', 'хліб']"]},
+   opts:[{v:"['вода']",err:'remove видаляє лише перший знайдений елемент, а не всі.'},{v:"['хліб', 'вода']",err:'remove іде зліва направо і видаляє перший знайдений хліб.'},{v:"['вода', 'хліб']",ok:1},{v:'ValueError',err:'Хліб у рюкзаку є, тому помилки не буде.'}]}]},
+ {t:'Пастка зсуву',learn:[],tasks:[
+  {id:'g1',kind:'predict',bag:['меч','щит','лук','хліб','ключ'],text:'Треба викинути щит (індекс 1) і хліб (індекс 3). Хтось написав так. Що лишиться в рюкзаку?',code:'del bag[1]\ndel bag[3]\nprint(bag)',
+   why:'Після кожного видалення предмети праворуч зсуваються на одну комірку ліворуч, і їхні індекси зменшуються.',hint:'Після першого del перепиши індекси заново.',
+   expect:{out:["['меч', 'лук', 'хліб']"]},
+   opts:[{v:"['меч', 'лук', 'ключ']",err:'Так задумували, але після першого del усі предмети праворуч зсунулись ліворуч. Хліб став мати індекс 2, а на індекс 3 переїхав ключ.'},{v:"['меч', 'лук', 'хліб']",ok:1},{v:'IndexError',err:'Після першого del лишилось 4 предмети, тож індекс 3 ще існує.'},{v:"['лук', 'хліб', 'ключ']",err:'del bag[1] видаляє другий предмет, а не перший.'}]},
+  {id:'g2',bag:['меч','щит','лук','хліб','ключ'],text:'Тепер правильно. Спершу викинь хліб (індекс 3): дальній предмет видаляють першим, тоді ближчі не зсуваються.',
+   why:'Видалення праворуч не зачіпає індекси предметів ліворуч.',
+   goal:b=>dropAt(b,3),sol:'del bag[3]'},
+  {id:'g3',text:'А тепер викинь щит. Його індекс не змінився.',
+   why:'Видаляючи кілька предметів за індексами, починай з кінця списку. Так індекси ще не видалених предметів лишаються тими самими.',
+   goal:b=>without(b,'щит'),sol:'del bag[1]'}]},
+ {t:'Фінальний квест',learn:['print(len(bag), bag)','bag.clear()'],tasks:[
+  {id:'h1',bag:['зілля','карта','меч','хліб','кристал','камінь'],inputs:['камінь'],text:'Гравець вводить, який предмет викинути. Видали введений предмет за назвою одним рядком.',
+   why:'Значення з input() можна одразу передати в remove: програма викине саме те, що попросив користувач.',
+   goal:b=>without(b,'камінь'),need:['input','remove'],needMsg:'Каменя немає, але гравець міг попросити викинути інше. Візьми назву з input() і передай у remove.',sol:'bag.remove(input())'},
+  {id:'h2',text:'Виведи одним <code>print</code>, скільки предметів лишилось, а через пробіл сам рюкзак.',
+   why:'print може вивести кілька значень через кому, між ними стане пробіл.',
+   out:["5 ['зілля', 'карта', 'меч', 'хліб', 'кристал']"],need:['len'],needMsg:'Порахуй предмети функцією len, а не вручну.',sol:'print(len(bag), bag)'},
+  {id:'h3',text:'Дракон! Віддай йому кристал: витягни його методом <code>pop</code> і виведи, що віддав.',
+   why:'Кристал лежить останнім, тож його можна витягти pop() без числа, або pop(-1).',
+   goal:b=>without(b,'кристал'),out:['кристал'],need:['pop'],sol:'print(bag.pop())'},
+  {id:'h4',text:'Похід завершено. Спорожни рюкзак повністю.',
+   why:'clear() видаляє всі елементи, але сам список лишається, просто порожній: [].',
+   goal:()=>[],sol:'bag.clear()'}]}
+];
+const ALL=[];STEPS.forEach((s,si)=>s.tasks.forEach((t,ti)=>{t.si=si;t.ti=ti;t.kind=t.kind||'code';ALL.push(t)}));
+
+const newState=()=>({done:[],scored:[],score:0,streak:0,bestStreak:0,mistakes:0,hints:0,stepMist:{},errs:{},clean:true,t0:null,t1:null,bonus:null,
+  attempt:Math.random().toString(36).slice(2,10),vars:{bag:[]},start:[],taskId:null,con:[],picked:{}});
+let S=newState(), name='';
+let showHint=false, resetArm=false, busy=false, peek=null, packCls='';
+let online=false, board=[], hist=[], histI=-1;
+
+const isDone=id=>S.done.includes(id);
+function cur(){const t=ALL.find(t=>!isDone(t.id));return t?{si:t.si,t}:null}
+function stepDone(si){return STEPS[si].tasks.every(t=>isDone(t.id))}
+function stars(si){if(!stepDone(si))return 0;const m=S.stepMist[si]||0;return m===0?3:m<=2?2:1}
+function totalStars(){let s=0;STEPS.forEach((_,i)=>s+=stars(i));return s}
+function secs(){if(!S.t0)return 0;return Math.round(((S.t1||Date.now())-S.t0)/1000)}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function badges(){
+  return [
+    ['Снайпер','жодної помилки',S.t1&&S.mistakes===0],
+    ['Блискавка','швидше за 10 хвилин',S.t1&&secs()<600],
+    ['Серія 10','10 правильних підряд',S.bestStreak>=10],
+    ['Без підказок','жодної підказки',S.t1&&S.hints===0],
+    ['Без IndexError','жодного виходу за межі списку',S.t1&&!S.errs.IndexError]
+  ];
+}
+
+// ---------- console ----------
+function con(k,s,extra){S.con.push(Object.assign({k,s},extra||{}));if(S.con.length>120)S.con.splice(0,S.con.length-120)}
+function renderLog(){
+  const log=$('log');
+  log.innerHTML=S.con.map(l=>l.k==='in'
+    ?'<div class="in">'+esc(l.p)+'<i>'+esc(l.v)+'</i></div>'
+    :'<div class="'+l.k+'">'+esc(l.s)+'</div>').join('')||'<div class="com"># Тут виконуються твої команди. Пиши їх у рядку внизу.</div>';
+  log.scrollTop=log.scrollHeight;
+}
+
+// ---------- the backpack ----------
+const EMOJI={'меч':'🗡️','хліб':'🍞','ключ':'🗝️','зілля':'🧪','щит':'🛡️','факел':'🔥','карта':'🗺️','компас':'🧭','яблуко':'🍎','вода':'💧','мотузка':'🪢','сир':'🧀','лук':'🏹','камінь':'🪨','кристал':'💎','монета':'🪙','золото':'🪙','книга':'📖','гриб':'🍄','перо':'🪶','свічка':'🕯️','сокира':'🪓','плащ':'🧥','чоботи':'🥾','амулет':'📿','лампа':'🪔','квітка':'🌸','кістка':'🦴','риба':'🐟','молоко':'🥛','телефон':'📱','морква':'🥕','цукерка':'🍬','мʼяч':'⚽',"м'яч":'⚽','шапка':'🧢','годинник':'⌚','лист':'✉️','бинт':'🩹','ліхтарик':'🔦','намет':'⛺','піца':'🍕','кіт':'🐈','корона':'👑','гітара':'🎸','ноутбук':'💻','олівець':'✏️','зошит':'📓','банан':'🍌','вогонь':'🔥','зірка':'⭐','серце':'❤️','скарб':'💰','лопата':'🪏','рукавиці':'🧤'};
+function emojiOf(v){if(typeof v==='string')return EMOJI[v.toLowerCase().trim()]||'📦';if(typeof v==='number')return '🔢';if(Array.isArray(v))return '🎒';return '❔'}
+function labelOf(v){return typeof v==='string'?v:R(v)}
+let shown=null, uidN=1;
+function align(prev,vals){
+  if(!prev)return vals.map(()=>uidN++);
+  const a=prev.vals.map(R),b=vals.map(R),n=a.length,m=b.length;
+  const L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const ids=new Array(m).fill(0);let i=0,j=0;
+  while(i<n&&j<m){if(a[i]===b[j]){ids[j]=prev.ids[i];i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+  return ids.map(x=>x||uidN++);
+}
+function sceneBag(){if(peek)return peek;const b=S.vars.bag;return Array.isArray(b)?b:[]}
+function drawBag(){
+  const vals=sceneBag(), ids=align(shown,vals), box=$('slots');
+  const old={};box.querySelectorAll('.item').forEach(el=>old[el.dataset.id]={r:el.getBoundingClientRect(),h:el.innerHTML});
+  const c=cur(), negs=!c||c.si>=1;
+  box.innerHTML=vals.length?vals.map((v,i)=>'<div class="slot"><span class="ix">'+i+'</span><div class="cell"><div class="item" data-id="'+ids[i]+'" data-i="'+i+'" title="Клацни, щоб вставити в команду"><span class="em">'+emojiOf(v)+'</span><span class="nm">'+esc(labelOf(v))+'</span></div></div>'+(negs?'<span class="nx">'+(i-vals.length)+'</span>':'')+'</div>').join('')
+    :'<div class="empty">Рюкзак порожній: <code>[]</code></div>';
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  box.querySelectorAll('.item').forEach(el=>{
+    const o=old[el.dataset.id];
+    if(o){const r=el.getBoundingClientRect(),dx=o.r.left-r.left,dy=o.r.top-r.top;
+      if((dx||dy)&&!reduce){el.style.transition='none';el.style.transform='translate('+dx+'px,'+dy+'px)';
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.transition='transform .5s cubic-bezier(.2,.8,.2,1)';el.style.transform='';}));}}
+    else if(shown)el.classList.add('enter');
+  });
+  if(!reduce)Object.keys(old).forEach(id=>{if(ids.includes(Number(id)))return;
+    const o=old[id],g=document.createElement('div');g.className='ghost';g.innerHTML=o.h;
+    g.style.left=o.r.left+'px';g.style.top=o.r.top+'px';g.style.width=o.r.width+'px';g.style.height=o.r.height+'px';
+    document.body.appendChild(g);setTimeout(()=>g.remove(),800);});
+  shown={vals:vals.map(PY.clone),ids};
+  $('decl').innerHTML='<span class="vn">bag</span> = '+esc(R(peek||S.vars.bag));
+  const others=Object.keys(S.vars).filter(k=>k!=='bag');
+  $('vars').hidden=!others.length||!!peek;
+  $('vars').textContent=others.map(k=>k+' = '+R(S.vars[k])).join('    ');
+  $('pack').className='pack'+(packCls?' '+packCls:'');
+}
+$('slots').addEventListener('click',e=>{
+  const it=e.target.closest('.item');if(!it||busy)return;
+  const v=sceneBag()[Number(it.dataset.i)];if(v===undefined)return;
+  insertText(typeof v==='string'?'"'+v+'"':R(v));
+});
+function insertText(t){
+  const inp=$('cmd');if(inp.disabled)return;
+  const a=inp.selectionStart??inp.value.length,b=inp.selectionEnd??inp.value.length;
+  inp.value=inp.value.slice(0,a)+t+inp.value.slice(b);
+  inp.focus();const p=a+t.length;inp.setSelectionRange(p,p);
+}
+function renderScene(){
+  const c=cur();
+  const k=$('kbd');
+  if(c&&c.t.inputs&&!timeUp()){k.hidden=false;k.innerHTML='⌨️ Гравець введе: '+c.t.inputs.map(v=>'<b>'+esc(v)+'</b>').join(' ')+'<span class="note">input() поверне це як текст</span>';}
+  else k.hidden=true;
+  drawBag();renderLog();
+  const dis=busy||!c||timeUp()||(c&&c.t.kind==='predict');
+  $('cmd').disabled=dis;$('cmdForm').querySelector('button').disabled=dis;
+  $('cmd').placeholder=c&&c.t.kind==='predict'?'спершу обери відповідь праворуч':'напиши команду Python і натисни Enter';
+}
+
+// load the bag a quest starts with
+function enterTask(){
+  if(busy)return;
+  const c=cur();if(!c||S.taskId===c.t.id)return;
+  S.taskId=c.t.id;
+  if(c.t.bag){
+    const same=Array.isArray(S.vars.bag)&&PY.eq(S.vars.bag,c.t.bag);
+    S.vars={bag:c.t.bag.slice()};
+    if(!same||!S.con.length)con('com','# новий рюкзак: bag = '+R(c.t.bag));
+  }
+  S.start=PY.clone(S.vars.bag);
+  save();
+}
+
+// ---------- side panel ----------
+function renderSteps(c){
+  const ul=$('steps');ul.innerHTML='';
+  STEPS.forEach((s,i)=>{const li=document.createElement('li');const dn=stepDone(i);
+    li.className=dn?'done':(c&&c.si===i?'cur':'');
+    let st='';if(dn){const n=stars(i);st=' <span class="st">'+'★'.repeat(n)+'<span class="off">'+'★'.repeat(3-n)+'</span></span>';}
+    li.innerHTML='<span class="n">'+(i+1)+'</span> '+s.t+st;ul.appendChild(li);});
+}
+function cheatHtml(c){
+  const items=[];STEPS.forEach((s,i)=>{if(!c||i<=c.si)items.push(...s.learn)});
+  return '<div class="lbl">ШПАРГАЛКА · клацни, щоб вставити</div><div class="cheat">'+items.map(x=>'<button type="button" data-ins="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>';
+}
+function renderPanel(){
+  const c=cur();renderSteps(c);
+  const ex=$('extra');ex.innerHTML='';
+  $('bHint').hidden=!c;
+  $('bHint').classList.toggle('on',showHint);
+  $('bHint').textContent=showHint?'Сховати підказку':'Підказка';
+  $('bReset').textContent=resetArm?'Точно? Бали обнуляться':'Почати спочатку';
+  $('bReset').classList.toggle('warn',resetArm);
+  $('bReset').disabled=timeUp();
+  renderHud();
+  if(!c){
+    const b=S.bonus||{time:0,stars:0};
+    $('eyebrow').textContent='Фініш';
+    $('title').textContent='Похід завершено!';
+    $('task').innerHTML='Твій результат: <b>'+S.score+' балів</b> за '+fmt(secs())+'.';
+    $('why').textContent='Тепер напиши справжню програму в Python: заповни список з клавіатури через input().split(), виведи його, а потім видали один предмет, який обере користувач, через remove(input()). Виведи рюкзак ще раз, щоб перевірити.';
+    ex.innerHTML=
+      '<div style="margin-bottom:12px">'+cardHtml(myCardIdx(),name||'Гравець')+'</div>'+
+      '<div class="sum">'+
+        '<div class="tile"><span>ЗІРКИ</span><b>'+totalStars()+' з '+STEPS.length*3+'</b></div>'+
+        '<div class="tile"><span>ПОМИЛКИ</span><b>'+S.mistakes+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЗІРКИ</span><b>+'+b.stars+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЧАС</span><b>+'+b.time+'</b></div>'+
+      '</div>'+
+      '<div class="badges" style="margin-top:10px">'+badges().map(([n,d,on])=>'<span class="badge'+(on?'':' off')+'" title="'+d+'">'+n+'</span>').join('')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><div class="lbh"><span>'+(online?'Рейтинг класу':'Мої спроби на цьому компʼютері')+'</span>'+(online&&myRank()?'<span>Ти '+myRank()+'-й</span>':'')+'</div>'+boardHtml(10)+
+      (online?'':'<p class="note">Рейтинг класу працює, коли гру відкрито з учительського ноутбука.</p>')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><p class="note">Наприкінці уроку перші три місця отримають колекційні картки і неоновий рюкзак. Ще є час покращити результат!</p>'+
+      '<div class="prizes"><span class="r1">1: Легендарна</span><span class="r2">2: Епічна</span><span class="r3">3: Рідкісна</span></div></div>';
+    const bx=document.createElement('div');bx.className='btns';bx.style.marginTop='12px';
+    const b2=document.createElement('button');b2.type='button';b2.className='primary';b2.textContent='Ще раз, на кращий результат';
+    b2.disabled=timeUp();
+    b2.onclick=()=>{S=newState();showHint=false;save();say('Новий похід. Цього разу без помилок і швидше!','ok');render();sync();};
+    bx.append(b2);ex.appendChild(bx);
+    return;
+  }
+  if(timeUp()){
+    $('eyebrow').textContent='Таймер';
+    $('title').textContent='Час вийшов!';
+    $('task').textContent='Цей похід не завершено, тому в рейтинг він не йде. Зараховуються лише завершені спроби.';
+    $('why').textContent='Подивись на рейтинг на проєкторі. Наступного разу не зупиняйся надовго на одному квесті: підказка коштує менше, ніж час.';
+    $('bHint').hidden=true;
+    return;
+  }
+  const s=STEPS[c.si], t=c.t;
+  $('eyebrow').textContent='Рівень '+(c.si+1)+' з '+STEPS.length+' · квест '+(t.ti+1)+' із '+s.tasks.length;
+  $('title').textContent=s.t;
+  $('task').innerHTML=t.text;
+  $('why').textContent=t.why||'';
+  if(t.kind==='predict'){
+    ex.innerHTML='<div class="lbl">КОД</div><pre class="code">'+esc(t.code)+'</pre>';
+    const box=document.createElement('div');box.className='opts';box.style.marginTop='10px';
+    const picked=S.picked[t.id]||[];
+    t.opts.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.textContent=o.v;
+      if(picked.includes(i))b.className='bad';
+      b.disabled=picked.includes(i)||busy;
+      b.onclick=e=>answer(t,i,e);box.appendChild(b)});
+    ex.appendChild(box);
+    if(showHint){const h=document.createElement('p');h.className='hintcode';h.style.marginTop='10px';h.textContent=t.hint;ex.appendChild(h)}
+  } else {
+    if(showHint){const h=document.createElement('div');h.className='hintcode';h.style.marginBottom='10px';h.textContent=t.sol;ex.appendChild(h)}
+    const ch=document.createElement('div');ch.innerHTML=cheatHtml(c);ex.appendChild(ch);
+    ch.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>insertText(b.dataset.ins));
+  }
+}
+function render(){enterTask();renderScene();renderPanel();}
+
+// ---------- running a command ----------
+const OK=['Так!','Правильно!','Чудово!','Саме так!','Є!','Молодець!','Герой задоволений!'];
+const arrEq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+$('cmdForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const src=$('cmd').value;
+  if(!src.trim()||busy||timeUp())return;
+  const c=cur();if(!c||c.t.kind!=='code')return;
+  hist.push(src);histI=hist.length;$('cmd').value='';
+  if(!S.t0)S.t0=Date.now();
+  attempt(c,src);
+});
+$('cmd').addEventListener('keydown',e=>{
+  if(e.key==='ArrowUp'&&hist.length){e.preventDefault();histI=Math.max(0,histI-1);$('cmd').value=hist[histI]}
+  if(e.key==='ArrowDown'&&hist.length){e.preventDefault();histI=Math.min(hist.length,histI+1);$('cmd').value=hist[histI]||''}
+});
+function attempt(c,src){
+  const t=c.t, before=PY.clone(S.vars.bag);
+  const vars={};for(const k in S.vars)vars[k]=PY.clone(S.vars[k]);
+  con('cmd',src.replace(/^\s*>>>\s?/,''));
+  let ctx;
+  try{ctx=PY.run(src,vars,t.inputs||[])}
+  catch(err){
+    if(!(err instanceof PY.PyErr))throw err;
+    if(err.soft){con('com','# '+err.uk);say(err.uk,'soft');save();renderScene();return}
+    con('err',err.type+': '+err.msg);
+    S.errs[err.type]=(S.errs[err.type]||0)+1;
+    return fail(err.type+'. '+err.uk,c.si,true);
+  }
+  ctx.con.forEach(l=>S.con.push(l));if(S.con.length>120)S.con.splice(0,S.con.length-120);
+  const nb=ctx.vars.bag, changed=!(Array.isArray(nb)&&PY.eq(nb,before));
+  const goal=t.goal?t.goal(PY.clone(S.start)):S.start;
+  const okBag=Array.isArray(nb)&&PY.eq(nb,goal), okOut=t.out?arrEq(ctx.printed,t.out):true;
+  const needs=(t.need||[]).every(u=>ctx.uses.has(u));
+  if(okBag&&okOut&&(t.out||changed)){
+    if(needs){S.vars=ctx.vars;return accept(t,null)}
+    return bounce(nb,changed,t.needMsg||'Результат правильний, але в цьому квесті потрібен інший спосіб. Перечитай завдання.','soft');
+  }
+  if(!changed&&!ctx.printed.length){
+    S.vars=ctx.vars;
+    let m='Команда виконалась, але рюкзак не змінився і нічого не надруковано.';
+    if(ctx.note&&ctx.note.startsWith('method:')){const f=ctx.note.slice(7);m=['print','len','input','int','str','range'].includes(f)?'Функцію треба викликати з дужками: '+f+'(...). Без дужок вона не виконується.':'Метод треба викликати з дужками: bag.'+f+'(). Без дужок він не виконується.';}
+    else if(ctx.note==='value')m='Python обчислив значення, але нічого не показав. У програмі, щоб побачити результат, загорни його в print(...).';
+    con('com','# '+m);say(m,'soft');save();renderScene();return;
+  }
+  if(!changed&&!t.out){
+    S.vars=ctx.vars;const m='Корисно подивитись! А тепер виконай квест.';say(m,'soft');save();renderScene();return;
+  }
+  let m;
+  if(changed&&!okBag)m='Рюкзак став не таким, як просить квест. Повертаю, як було.';
+  else if(t.out&&!okOut)m=ctx.printed.length?'Надруковано не те, що просить квест. Перечитай завдання.':'Квест просить щось вивести на екран, а нічого не надруковано.';
+  else m='Не зовсім. Перечитай квест.';
+  if(changed)return bounce(nb,changed,m,'err');
+  fail(m,c.si);
+}
+// show what the command really did for a moment, then put the old bag back
+function bounce(nb,changed,m,kind){
+  const c=cur();
+  if(kind==='err'){S.mistakes++;S.streak=0;S.clean=false;S.stepMist[c.si]=(S.stepMist[c.si]||0)+1;}
+  say(m,kind);
+  if(!changed){con('com','# '+m);save();renderScene();renderHud();sync();return}
+  busy=true;peek=Array.isArray(nb)?nb:[];packCls='oops';renderScene();
+  setTimeout(()=>{peek=null;packCls='';busy=false;con('com','# рюкзак повернуто, як було');save();render();sync();$('cmd').focus();},1400);
+}
+function answer(t,i,e){
+  if(timeUp()||busy)return;
+  if(!S.t0)S.t0=Date.now();
+  const o=t.opts[i];
+  if(!o.ok){(S.picked[t.id]=S.picked[t.id]||[]).push(i);return fail(o.err,t.si)}
+  // play the code for real so the student sees why
+  const vars={bag:PY.clone(S.vars.bag)};
+  t.code.split('\n').forEach(l=>con('cmd',l));
+  try{const ctx=PY.run(t.code,vars,t.inputs||[]);ctx.con.forEach(l=>S.con.push(l));S.vars=ctx.vars}
+  catch(err){if(err instanceof PY.PyErr)con('err',err.type+': '+err.msg);}
+  accept(t,ptE(e));
+}
+
+// ---------- scoring ----------
+function award(key,base){
+  if(S.scored.includes(key))return 0;
+  S.scored.push(key);
+  if(!S.t0)S.t0=Date.now();
+  let pts=base;
+  S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak);pts+=(S.clean?5:0)+Math.min(S.streak,10);
+  S.score+=pts;S.clean=true;
+  bump('hScore');bump('hStreak');
+  return pts;
+}
+function accept(t,pos){
+  if(timeUp())return;
+  S.done.push(t.id);
+  const pts=award(t.id,10);
+  showHint=false;resetArm=false;
+  let m=OK[Math.floor(Math.random()*OK.length)]+(pts?' +'+pts:'');
+  if(S.streak>=3&&pts)m+=' Серія ×'+S.streak+'!';
+  const after=cur();
+  if(stepDone(t.si)&&(!after||after.si!==t.si)){const n=stars(t.si);m+=' Рівень '+(t.si+1)+': '+'★'.repeat(n)+'☆'.repeat(3-n);}
+  if(!after)finish();else say(m,'ok');
+  if(!pos){const r=$('pack').getBoundingClientRect();pos={x:r.left+r.width/2,y:r.top+20}}
+  floatPts(pos,'+'+pts);
+  // hold the result on screen for a moment before the next quest swaps the bag
+  busy=true;packCls='good';save();renderScene();renderPanel();sync();
+  setTimeout(()=>{busy=false;packCls='';render();if(cur()&&cur().t.kind==='code')$('cmd').focus();},after&&after.t.bag?1700:700);
+}
+function finish(){
+  S.t1=Date.now();
+  const sec=secs();
+  const bt=Math.max(0,Math.round((1200-sec)/4)),bs=totalStars()*10;
+  S.bonus={time:bt,stars:bs};S.score+=bt+bs;
+  ls.set(LKEY,JSON.stringify(localBoard().concat([{name,score:S.score,finished:true,time:sec}]).sort((a,b)=>b.score-a.score).slice(0,20)));
+  say('Похід завершено! Бонус за зірки +'+bs+', за час +'+bt+'.','ok');
+  confetti();
+}
+function fail(text,si){
+  S.mistakes++;S.streak=0;S.clean=false;S.stepMist[si]=(S.stepMist[si]||0)+1;
+  save();render();sync();
+  say(text,'err');
+}
+function ptE(e){
+  if(!e)return null;
+  if(e.clientX||e.clientY)return {x:e.clientX,y:e.clientY};
+  const t=e.currentTarget||e.target;if(t&&t.getBoundingClientRect){const r=t.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top}}
+  return null;
+}
+function floatPts(pos,txt){
+  if(!txt||!pos)return;
+  const t=document.createElement('div');t.className='ptsf';t.textContent=txt;
+  t.style.left=pos.x+'px';t.style.top=pos.y+'px';document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1400);
+}
+
+$('bHint').onclick=()=>{showHint=!showHint;if(showHint){S.hints++;S.clean=false;save();}renderPanel();};
+$('bReset').onclick=()=>{if(!resetArm){resetArm=true;renderPanel();setTimeout(()=>{if(resetArm){resetArm=false;renderPanel();}},3500);return}
+  resetArm=false;S=newState();showHint=false;save();say('Новий похід. Почнімо з першого квесту.','');render();sync();};
+
+function say(t,cls){const m=$('msg');m.className='msg';void m.offsetWidth;m.className='msg '+(cls||'');m.textContent=t;}
+function bump(id){const e=$(id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');}
+function renderHud(){
+  $('hScore').textContent=S.score;
+  $('hStreak').textContent=S.streak?('×'+S.streak):'0';
+  $('tStreak').classList.toggle('hot',S.streak>=3);
+  $('hTime').textContent=fmt(secs());
+  $('whoName').textContent=name||'...';
+  const r=myRank();
+  $('tRank').hidden=!online;
+  $('hRank').textContent=r?r+' з '+board.length:'-';
+}
+function myRank(){const i=board.findIndex(b=>b.finished&&b.name.toLowerCase()===name.toLowerCase());return i<0?0:i+1}
+// ---------- class timer (set by the teacher on the projector page) ----------
+let round=null,clockOff=0,wasUp=false;
+function remaining(){return round?round.ends-(Date.now()+clockOff):null}
+function timeUp(){return !!round&&remaining()<=0}
+function tickRound(){
+  const r=remaining();
+  $('tRound').hidden=r===null;
+  if(r!==null){const s=Math.max(0,Math.ceil(r/1000));$('hRound').textContent=fmt(s);$('tRound').classList.toggle('warn',s<=60);}
+  const up=timeUp();
+  if(up&&!wasUp){wasUp=true;render();say('Час вийшов! Зараховуються лише завершені походи.','err');}
+  if(!up&&wasUp){wasUp=false;render();}
+}
+function boardHtml(limit){
+  const rows=online?board:localBoard();
+  if(!rows.length)return '<p class="note">Поки що порожньо.</p>';
+  return '<div class="lb">'+rows.slice(0,limit).map((b,i)=>{
+    const me=b.name.toLowerCase()===name.toLowerCase();
+    return '<div class="'+(me?'me':'')+'"><span>'+(b.finished?(i+1)+'.':'')+'</span><span>'+esc(b.name)+(b.finished?'':' · грає')+'</span><span>'+(b.finished?b.score:'-')+'</span></div>';
+  }).join('')+'</div>';
+}
+
+// ---------- name ----------
+function askName(){$('nameModal').hidden=false;$('nameIn').value=name;showShot();setTimeout(()=>$('nameIn').focus(),50);}
+$('bName').onclick=askName;
+$('nameForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('nameIn').value.replace(/\s+/g,' ').trim().slice(0,40);
+  if(v.length<2){$('nameIn').focus();return}
+  name=v;ls.set(NKEY,name);stopCam();$('nameModal').hidden=true;
+  say('Привіт, '+name.split(' ')[0]+'! Перший квест праворуч, команди пиши в рядку під рюкзаком.','ok');
+  render();sync();$('cmd').focus();
+});
+
+// ---------- class leaderboard (only when served from the teacher laptop) ----------
+function localBoard(){try{const a=JSON.parse(ls.get(LKEY)||'[]');return Array.isArray(a)?a:[]}catch(_){return[]}}
+function stepNow(){const c=cur();return c?c.si:STEPS.length}
+function sync(){
+  if(!online||!name)return;
+  fetch('api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    session:ls.get(SESSKEY),name,attempt:S.attempt,score:S.score,step:stepNow(),steps:STEPS.length,stars:totalStars(),
+    mistakes:S.mistakes,time:secs(),finished:!!S.t1,badges:badges().filter(b=>b[2]).map(b=>b[0])})})
+  .then(r=>r.json()).then(d=>{if(d&&d.stale){newClass(d.session);return}if(d&&Array.isArray(d.board)){onData(d);if(!cur())renderPanel();}}).catch(()=>{});
+}
+function poll(){
+  if(!online)return;
+  fetch('api/board').then(r=>r.json()).then(d=>{if(d&&Array.isArray(d.board))onData(d);}).catch(()=>{});
+}
+function newClass(sess){
+  [KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));
+  ls.set(SESSKEY,sess);
+  S=newState();name='';selfie=null;board=[];showHint=false;busy=false;peek=null;
+  stopCam();$('cerModal').hidden=true;applyNeon();render();
+  say('Новий клас! Напиши своє імʼя, щоб почати.','');
+  askName();
+}
+function onData(d){
+  if(d.session&&d.session!==ls.get(SESSKEY)){newClass(d.session);return}
+  board=d.board;
+  if('round' in d){round=d.round;if(d.now)clockOff=d.now-Date.now();tickRound();}
+  renderHud();
+  if(d.ceremony&&d.ceremony.id!==ls.get(CKEY))showCeremony(d.ceremony);
+}
+
+// ---------- prizes ----------
+const CKEY='rk9-cer',PKEY='rk9-prize',NEONKEY='rk9-neon';
+const PRIZES=[
+  {cls:'r1',rar:'Легендарна',title:'Володар рюкзака',aura:'+1000 аури'},
+  {cls:'r2',rar:'Епічна',title:'Майстер індексів',aura:'+700 аури'},
+  {cls:'r3',rar:'Рідкісна',title:'Приборкувач IndexError',aura:'+500 аури'}];
+const COMMON={cls:'r0',rar:'Звичайна',title:'Юний мандрівник',aura:'+100 аури'};
+function cardHtml(i,nm){const p=i<0?COMMON:PRIZES[i];
+  const mid=selfie
+    ?'<div class="pphoto" style="background-image:url('+selfie+')">'+(i>=0?'<span class="pplace">'+(i+1)+'</span>':'')+'</div>'
+    :'<div class="pnum">'+(i>=0?i+1:'★')+'</div>';
+  return '<div class="pcard '+p.cls+'"><div class="prar">'+p.rar+' картка</div>'+mid+'<div><div class="ptitle">'+p.title+'</div><div class="pname">'+esc(nm)+'</div></div><div class="paura">'+p.aura+'</div></div>';}
+function myCardIdx(){const v=ls.get(PKEY);return v===null?-1:Number(v)}
+
+// ---------- selfie: stays in this browser only ----------
+let selfie=null,stream=null;
+function showShot(){
+  const img=$('selfImg');
+  if(selfie){img.src=selfie;img.hidden=false;$('shotPh').hidden=true;}
+  else{img.hidden=true;$('shotPh').hidden=!!stream;}
+  $('bDropPh').hidden=!selfie;
+  $('bCam').textContent=selfie?'Перезняти':'Увімкнути камеру';
+}
+function camFallback(t){$('camNote').textContent=t;$('fileLbl').hidden=false;}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('vid').hidden=true;$('bSnap').hidden=true;$('bCam').hidden=false;}
+function toSquare(src,w,h,mirror){
+  const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');const s=Math.min(w,h);
+  if(mirror){x.translate(320,0);x.scale(-1,1);}
+  x.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,320,320);return c.toDataURL('image/jpeg',.82);
+}
+$('bCam').onclick=async()=>{
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camFallback('Камера на цій адресі недоступна. '+(location.protocol==='http:'?'Відкрий гру за адресою з https, яку показує вчитель, або ':'Можна ')+'обери фото з файлу.');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    const v=$('vid');v.srcObject=stream;v.hidden=false;$('selfImg').hidden=true;$('shotPh').hidden=true;await v.play();
+    $('bSnap').hidden=false;$('bCam').hidden=true;
+  }catch(e){stopCam();camFallback('Камеру не вдалося увімкнути. Можна обрати фото з файлу.')}
+};
+$('bSnap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;selfie=toSquare(v,v.videoWidth,v.videoHeight,true);ls.set(SKEY,selfie);stopCam();showShot();};
+$('fileIn').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const img=new Image();
+  img.onload=()=>{selfie=toSquare(img,img.naturalWidth,img.naturalHeight,false);ls.set(SKEY,selfie);URL.revokeObjectURL(img.src);showShot();};
+  img.src=URL.createObjectURL(f);};
+$('bDropPh').onclick=()=>{selfie=null;ls.del(SKEY);showShot();};
+function showCeremony(c){
+  ls.set(CKEY,c.id);
+  const me=c.top.findIndex(t=>t.name.toLowerCase()===name.toLowerCase());
+  const box=$('cerCard');
+  if(me>=0){
+    box.innerHTML='<h2>Вітаємо! '+(me+1)+' місце!</h2>'+cardHtml(me,name)+
+      '<p>Неоновий рюкзак розблоковано. Сфотографуй свою картку!</p>';
+    ls.set(PKEY,String(me));ls.set(NEONKEY,'1');
+    setTimeout(confetti,400);
+  } else {
+    const r=myRank();
+    box.innerHTML='<h2>Переможці уроку</h2><div class="podium">'+c.top.map((t,i)=>'<div><span>'+(i+1)+'. '+esc(t.name)+'</span><span>'+PRIZES[i].rar+'</span></div>').join('')+'</div>'+
+      '<p>'+(r?'Твоє місце: '+r+'. ':'')+'Наступного разу картка може бути твоєю!</p>';
+  }
+  const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=me>=0?'Забрати приз':'Закрити';
+  b.onclick=()=>{$('cerModal').hidden=true;applyNeon();};
+  box.appendChild(b);
+  $('cerModal').hidden=false;
+}
+function applyNeon(){
+  const unlocked=ls.get(PKEY)!==null;
+  $('bNeon').hidden=!unlocked;
+  const on=unlocked&&ls.get(NEONKEY)==='1';
+  $('sheet').classList.toggle('neon',on);
+  $('bNeon').textContent=on?'Звичайний рюкзак':'Неоновий режим';
+  $('bNeon').classList.toggle('on',on);
+}
+$('bNeon').onclick=()=>{ls.set(NEONKEY,ls.get(NEONKEY)==='1'?'0':'1');applyNeon();};
+function detect(){
+  if(!/^https?:$/.test(location.protocol))return;
+  const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
+  fetch('api/ping',{signal:ctl.signal}).then(r=>r.ok?r.json():null).then(d=>{
+    if(d&&d.app==='ryukzak'){
+      online=true;
+      if(d.session&&d.session!==ls.get(SESSKEY))newClass(d.session);
+      sync();poll();setInterval(poll,3000);renderHud();
+    }
+  }).catch(()=>{});
+}
+
+// ---------- confetti ----------
+function confetti(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('fx');cv.hidden=false;const ctx=cv.getContext('2d');
+  const dpr=window.devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;ctx.scale(dpr,dpr);
+  const cols=['#e9752b','#3a78d6','#2b9a58','#d99a00','#8a5bd6','#d43f3f'];
+  const P=Array.from({length:160},()=>({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  const t0=performance.now();
+  (function f(t){ctx.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore();});
+    if(t-t0<3200)requestAnimationFrame(f);else{ctx.clearRect(0,0,innerWidth,innerHeight);cv.hidden=true;}})(t0);
+}
+
+function save(){ls.set(KEY,JSON.stringify(S))}
+setInterval(()=>{if(S.t0&&!S.t1)$('hTime').textContent=fmt(secs());tickRound();},1000);
+
+function boot(data){
+  const today=new Date().toISOString().slice(0,10);
+  if(ls.get(DKEY)!==today){[KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));ls.set(DKEY,today);}
+  selfie=ls.get(SKEY);
+  if(data&&data.S)S=data.S;
+  else{try{const s=JSON.parse(ls.get(KEY)||'null');if(s&&Array.isArray(s.done)&&s.vars)S=Object.assign(newState(),s);}catch(_){}}
+  name=(data&&data.name)||ls.get(NKEY)||'';
+  say(S.done.length?'Продовжуємо з того місця, де ти зупинився.':'Перший квест праворуч, команди пиши в рядку під рюкзаком.','');
+  render();
+  applyNeon();
+  if(!name)askName();else $('cmd').focus();
+  detect();
+}
+window.__rk={PY,STEPS,ALL};
+window.claude?.hot?.snapshot?.(()=>({S,name}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+})();
+</script>
+
+<!-- © 2026 Yuriy Padlyak. «Класні ігри». Ліцензія CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/ . Комерційне використання лише за окремою ліцензією автора. -->
