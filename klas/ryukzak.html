@@ -918,6 +918,7 @@ function stepDone(si){return STEPS[si].tasks.every(t=>isDone(t.id))}
 function stars(si){if(!stepDone(si))return 0;const m=S.stepMist[si]||0;return m===0?3:m<=2?2:1}
 function totalStars(){let s=0;STEPS.forEach((_,i)=>s+=stars(i));return s}
 function secs(){if(!S.t0)return 0;return Math.round(((S.t1||Date.now())-S.t0)/1000)}
+const balW=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'бал':a>=2&&a<=4&&(b<12||b>14)?'бали':'балів'};
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function badges(){
   return [
@@ -1041,7 +1042,7 @@ function renderPanel(){
     const b=S.bonus||{time:0,stars:0};
     $('eyebrow').textContent='Фініш';
     $('title').textContent='Похід завершено!';
-    $('task').innerHTML='Твій результат: <b>'+S.score+' балів</b> за '+fmt(secs())+'.';
+    $('task').innerHTML='Твій результат: <b>'+S.score+' '+balW(S.score)+'</b> за '+fmt(secs())+'.';
     $('why').textContent='Тепер напиши справжню програму в Python: заповни список з клавіатури через input().split(), виведи його, а потім видали один предмет, який обере користувач, через remove(input()). Виведи рюкзак ще раз, щоб перевірити.';
     ex.innerHTML=
       '<div style="margin-bottom:12px">'+cardHtml(myCardIdx(),name||'Гравець')+'</div>'+
