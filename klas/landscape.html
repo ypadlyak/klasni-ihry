@@ -349,6 +349,7 @@ function stepDone(si){return STEPS[si].phases.every(phaseDone)}
 function stars(si){if(!stepDone(si))return 0;const m=S.stepMist[si]||0;return m===0?3:m<=2?2:1}
 function totalStars(){let s=0;STEPS.forEach((_,i)=>s+=stars(i));return s}
 function secs(){if(!S.t0)return 0;return Math.round(((S.t1||Date.now())-S.t0)/1000)}
+const balW=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'бал':a>=2&&a<=4&&(b<12||b>14)?'бали':'балів'};
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function filledCount(){return new Set(S.done.filter(d=>d.id==='fill').map(d=>d.data.r)).size}
 function badges(){
@@ -534,7 +535,7 @@ function renderPanel(c){
     const b=S.bonus||{time:0,stars:0};
     $('eyebrow').textContent='Фініш';
     $('title').textContent='Дорога біжить у далечінь!';
-    $('task').innerHTML='Твій результат: <b>'+S.score+' балів</b> за '+fmt(secs())+'.';
+    $('task').innerHTML='Твій результат: <b>'+S.score+' '+balW(S.score)+'</b> за '+fmt(secs())+'.';
     $('why').textContent='Тепер намалюй так само в Google Малюнках: Диск, Створити, Google Малюнки. Назви файл так: Пейзаж, '+(name||'Прізвище Імʼя')+'. Акаунт у класу спільний, чужий файл не відкривай.';
     ex.innerHTML=
       '<div style="margin-bottom:12px">'+cardHtml(myCardIdx(),name||'Гравець')+'</div>'+
