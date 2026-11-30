@@ -1,0 +1,742 @@
+<title>Фішинг чи ні?</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+/* Layout: a message card (phone, mail or browser) on the left, score + instruction card on the right; stacks on phones. */
+:root{
+  --bg:#e7ecef; --panel:#ffffff; --paper:#fbfaf5; --grid:#e9ece6;
+  --ink:#252a31; --muted:#5b6572; --line:#d5dce2;
+  --guide:#3a78d6; --horizon:#6c7f95; --accent:#e9752b; --hint:#8a5bd6;
+  --ok:#2b9a58; --err:#d43f3f; --chip:#f1f4f6; --gold:#d99a00;
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.3rem,2.6vw,1.9rem);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.95rem}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:.85rem;font-weight:600;border:1.5px solid transparent}
+.steps li .n{font-variant-numeric:tabular-nums}
+.steps li.done{color:var(--ink)}
+.steps li .st{color:var(--gold);letter-spacing:-.05em}
+.steps li .st .off{color:var(--line)}
+.steps li.cur{border-color:var(--accent);color:var(--ink);background:var(--panel)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(0,0,0,.35);overflow:hidden;min-width:0}
+#cv{display:block;width:100%;height:auto;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+#cv.filling{cursor:pointer}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.92rem;color:var(--muted)}
+.who b{color:var(--ink)}
+.linkbtn{border:none;background:none;padding:0;color:var(--guide);text-decoration:underline;font-weight:600;font-size:.88rem;cursor:pointer}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px}
+.tile{background:var(--chip);border-radius:6px;padding:7px 9px;display:flex;flex-direction:column;min-width:0}
+.tile b{font-family:var(--f-display);font-weight:500;font-size:1.25rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.03em}
+.tile.hot b{color:var(--accent)}
+.tile.warn{background:var(--err)}
+.tile.warn b,.tile.warn span{color:#fff}
+.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.18)}}
+.eyebrow{font-size:.85rem;letter-spacing:.02em;color:var(--muted);font-weight:700}
+.panel h2{font-family:var(--f-display);font-weight:500;font-size:1.3rem;margin:0;line-height:1.25;text-wrap:balance}
+.task{font-size:1.05rem;margin:0}
+.why{font-size:.92rem;color:var(--muted);margin:0;padding-left:12px;border-left:3px solid var(--line)}
+.msg{min-height:3em;padding:10px 12px;border-radius:6px;background:var(--chip);font-weight:600;font-size:.98rem}
+.msg.ok{color:var(--ok)}
+.msg.err{color:var(--err);animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-size:1.05rem;padding:12px 18px}
+button.on{border-color:var(--hint);color:var(--hint)}
+button.warn{border-color:var(--err);color:var(--err)}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{aspect-ratio:1;max-width:100%;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
+.sw.sel{outline:3px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{flex:none;display:inline-block;width:22px;height:0;border-top:3px solid}
+.legend i.dot{width:12px;height:12px;border:none;border-radius:50%;background:var(--accent)}
+.legend i.g{border-top:2px dashed var(--guide)}
+.legend i.h{border-top:3px dotted var(--hint)}
+.legend i.k{border-top:4px solid var(--ok)}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{padding:4px 10px;border-radius:999px;border:1.5px solid var(--gold);font-weight:700;font-size:.85rem}
+.badge.off{opacity:.35;border-color:var(--line)}
+.lbh{font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;gap:8px}
+.lb{display:flex;flex-direction:column;gap:2px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.lb div{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:4px 8px;border-radius:4px}
+.lb div span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .me{background:var(--chip);font-weight:700}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+/* name dialog */
+.modal{position:fixed;inset:0;background:rgba(12,16,22,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.card{background:var(--panel);color:var(--ink);border-radius:10px;padding:24px;max-width:430px;width:100%;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.card h2{font-family:var(--f-display);font-weight:700;font-size:1.4rem;margin:0}
+.card p{margin:0;color:var(--muted)}
+.card input{font:inherit;font-size:1.15rem;padding:11px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+/* prize cards: a deliberate single look (holographic foil), same in both themes */
+.pcard{position:relative;width:min(260px,70vw);aspect-ratio:5/7;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;overflow:hidden;box-shadow:0 18px 40px -14px rgba(0,0,0,.6);text-shadow:0 1px 3px rgba(0,0,0,.45);margin:0 auto;animation:flipIn .9s cubic-bezier(.2,.9,.3,1.3)}
+.pcard::before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0 20%,rgba(255,255,255,.55) 28%,transparent 36% 70%,rgba(255,255,255,.35) 78%,transparent 86%);animation:spin 4s linear infinite;mix-blend-mode:overlay;pointer-events:none}
+.pcard>*{position:relative}
+.card{max-height:calc(100vh - 32px);overflow-y:auto}
+.selfie{display:flex;flex-direction:column;gap:10px;align-items:center}
+.shot{width:150px;height:150px;border-radius:14px;background:var(--chip);overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8rem;color:var(--muted);padding:0}
+.shot span{padding:12px}
+.shot video,.shot img{width:100%;height:100%;object-fit:cover}
+.shot video{transform:scaleX(-1)}
+.filebtn{font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0}
+.pphoto{flex:1;min-height:0;margin:8px 0;border-radius:10px;background-size:cover;background-position:center;border:3px solid rgba(255,255,255,.75);position:relative}
+.pplace{position:absolute;top:-12px;right:-12px;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.6);font-family:var(--f-display);font-weight:700;font-size:1.4rem;display:flex;align-items:center;justify-content:center}
+.pcard.r0{background:linear-gradient(135deg,#3f4a56,#9aa8b6 50%,#e6edf3 60%,#56606b)}
+.pcard.r1{background:linear-gradient(135deg,#7a4f00,#f5c542 45%,#fff1b8 55%,#b8860b)}
+.pcard.r2{background:linear-gradient(135deg,#3b1670,#9b5cf6 50%,#e3c8ff 60%,#5b21b6)}
+.pcard.r3{background:linear-gradient(135deg,#0b3c74,#3b9cf0 50%,#c8e6ff 60%,#1d4ed8)}
+.prar{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.pnum{font-family:var(--f-display);font-weight:700;font-size:5.5rem;line-height:1;text-align:center}
+.ptitle{font-family:var(--f-display);font-weight:500;font-size:1.05rem;line-height:1.25}
+.pname{font-weight:700;font-size:1.05rem;margin-top:4px}
+.paura{font-family:var(--f-display);font-weight:700;font-size:1.2rem;align-self:flex-end;background:rgba(0,0,0,.28);padding:3px 10px;border-radius:999px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flipIn{from{transform:perspective(800px) rotateY(100deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.prizes{display:flex;flex-wrap:wrap;gap:6px}
+.prizes span{font-size:.8rem;font-weight:700;color:#fff;padding:3px 9px;border-radius:999px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.prizes .r1{background:#c9970f}.prizes .r2{background:#7c3aed}.prizes .r3{background:#2563eb}
+.podium{display:flex;flex-direction:column;gap:4px}
+.podium div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:var(--chip);font-weight:700}
+/* message cards: phone, mailbox, browser; they stay light in both themes, like real screens */
+:root{--desk:#cfd6dc}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--desk:#0f1317}}
+:root[data-theme="dark"]{--desk:#0f1317}
+.desk{background:var(--desk);padding:28px 16px;display:flex;justify-content:center;min-height:440px;align-items:flex-start}
+.card2{width:100%;max-width:560px;color:#1d1d1d;font-family:Arial,'Liberation Sans',Helvetica,sans-serif;font-size:17px;line-height:1.5}
+.card2.fresh{animation:pflash .9s ease-out}
+@keyframes pflash{0%{box-shadow:0 0 0 7px var(--ok)}}
+.phone{max-width:360px;margin:0 auto;background:#f3f4f6;border:10px solid #1f2937;border-radius:32px;padding:16px 14px 20px;box-shadow:0 10px 30px -12px rgba(0,0,0,.5)}
+.ph-top{font-size:13px;color:#6b7280;text-align:center;margin-bottom:10px}
+.ph-from{font-weight:700;margin:0 0 8px 6px}
+.bubble2{background:#fff;border-radius:16px 16px 16px 4px;padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.k-chat .bubble2{background:#dcfce7}
+.ph-time{font-size:12px;color:#9ca3af;margin:6px 0 0 6px}
+.mail{background:#fff;border-radius:10px;box-shadow:0 4px 18px -8px rgba(0,0,0,.4);overflow:hidden}
+.m-bar{background:#eef2f7;padding:8px 14px;font-size:14px;font-weight:700;color:#4b5563}
+.m-row{padding:8px 16px;border-bottom:1px solid #eef0f3;font-size:15px}
+.m-row>span:first-child{color:#6b7280;margin-right:4px}
+.m-body{padding:14px 16px}
+.m-att{margin:0 16px 14px;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:15px;display:inline-block}
+.m-btn{padding:0 16px 16px}
+.fakebtn{display:inline-block;background:#1d4ed8;color:#fff;padding:10px 18px;border-radius:8px;font-weight:700}
+.web{background:#fff;border-radius:10px;box-shadow:0 4px 18px -8px rgba(0,0,0,.4);overflow:hidden}
+.w-bar{background:#e5e7eb;padding:8px 10px;display:flex;gap:10px;align-items:center}
+.dots{color:#9ca3af;font-size:11px;letter-spacing:2px}
+.w-url{flex:1;background:#fff;border-radius:999px;padding:5px 12px;font-size:14px;overflow-wrap:anywhere}
+.w-body{padding:22px 20px}
+.w-form{margin-top:14px;display:flex;flex-direction:column;gap:8px;max-width:300px}
+.inp{border:1px solid #d1d5db;border-radius:6px;padding:8px 10px;color:#9ca3af;font-size:15px}
+.w-go{background:#1d4ed8;color:#fff;text-align:center;border-radius:6px;padding:8px;font-weight:700}
+.sp.live{cursor:pointer;border-radius:4px;transition:background .15s}
+.sp.live:hover{background:rgba(233,117,43,.22);outline:2px dashed #e9752b;outline-offset:1px}
+.sp.hl{outline:3px dashed var(--hint);outline-offset:1px;background:rgba(138,91,214,.14)}
+.sp.red{background:rgba(220,38,38,.15);outline:2px solid #dc2626;outline-offset:1px}
+.fakebtn.red{outline:3px solid #dc2626;outline-offset:3px}
+.status{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);background:var(--panel)}
+.status b{color:var(--ink);font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.big button{flex:1;min-width:140px;padding:16px;font-size:1.15rem}
+.opts button.okb{border-color:var(--ok);color:var(--ok)}
+.opts button.hl{border-color:var(--hint);color:var(--hint);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 25%,transparent)}
+.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:.95rem}
+.steps li{padding:5px 9px}
+.ptsf{position:fixed;z-index:70;font-family:var(--f-display);font-size:28px;font-weight:700;color:var(--ok);pointer-events:none;text-shadow:0 0 4px var(--panel),0 0 2px var(--panel);transform:translate(-50%,-100%);animation:riseh 1.3s ease-out forwards}
+@keyframes riseh{to{transform:translate(-50%,-100%) translateY(-60px);opacity:0}}
+/* neon skin, unlocked by a top-3 card */
+.sheet.neon .desk{background:#070b18}
+.sheet.neon .card2{filter:drop-shadow(0 0 14px #ff4fd8)}
+@media (prefers-reduced-motion: reduce){.card2.fresh,.ptsf,.msg.err,.bump{animation:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Фішинг чи ні?</h1>
+      <div class="sub">10 клас · Протидія кіберзагрозам: впізнай фішинг і знайди підозрілу деталь</div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+  </header>
+  <div class="app">
+    <div class="sheet" id="sheet">
+      <div class="desk" id="desk" aria-label="Сторінка документа"></div>
+      <div class="status" id="status"></div>
+    </div>
+    <aside class="panel">
+      <div class="who"><span>Працює: <b id="whoName">...</b></span><button class="linkbtn" id="bName" type="button">змінити</button></div>
+      <div class="hud">
+        <div class="tile"><span>БАЛИ</span><b id="hScore">0</b></div>
+        <div class="tile" id="tStreak"><span>СЕРІЯ</span><b id="hStreak">0</b></div>
+        <div class="tile"><span>ЧАС</span><b id="hTime">0:00</b></div>
+        <div class="tile" id="tRank" hidden><span>МІСЦЕ</span><b id="hRank">-</b></div>
+        <div class="tile" id="tRound" hidden><span>ДО КІНЦЯ</span><b id="hRound">-</b></div>
+      </div>
+      <div class="eyebrow" id="eyebrow"></div>
+      <h2 id="title"></h2>
+      <p class="task" id="task"></p>
+      <p class="why" id="why"></p>
+      <div id="extra"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="btns">
+        <button id="bHint" type="button">Підказка</button>
+        <button id="bReset" type="button">Почати спочатку</button>
+        <button id="bNeon" type="button" hidden>Неоновий режим</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="nameModal" hidden>
+  <form class="card" id="nameForm">
+    <h2>Привіт!</h2>
+    <p>Напиши своє імʼя і прізвище, щоб потрапити в рейтинг класу.</p>
+    <input type="text" id="nameIn" maxlength="40" autocomplete="off" placeholder="Імʼя Прізвище">
+    <div class="selfie">
+      <div class="shot"><video id="vid" playsinline muted hidden></video><img id="selfImg" alt="Твоє селфі" hidden><span id="shotPh">Тут буде твоє селфі для картки</span></div>
+      <div class="btns" style="justify-content:center">
+        <button type="button" id="bCam">Увімкнути камеру</button>
+        <button type="button" id="bSnap" class="primary" hidden>Зробити фото</button>
+        <label class="filebtn" id="fileLbl" hidden>Обрати фото<input type="file" id="fileIn" accept="image/*" capture="user"></label>
+        <button type="button" id="bDropPh" hidden>Без фото</button>
+      </div>
+      <p class="note" id="camNote">Селфі буде на твоїй картці. Фото лишається тільки на цьому компʼютері і нікуди не надсилається.</p>
+    </div>
+    <button class="primary" type="submit">Почати</button>
+    <p class="note">Бали дають за кожну правильну дію. Без помилок підряд набирається серія, і бали ростуть.</p>
+    <p class="note">Перші три місця на кінець уроку отримають колекційні картки:</p>
+    <div class="prizes"><span class="r1">Легендарна</span><span class="r2">Епічна</span><span class="r3">Рідкісна</span></div>
+  </form>
+</div>
+<div class="modal" id="cerModal" hidden><div class="card" id="cerCard"></div></div>
+<canvas id="fx" hidden></canvas>
+
+<script>
+(function(){
+const KEY='ph10-v1', NKEY='ph10-name', LKEY='ph10-local';
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+const SKEY='ph10-selfie', DKEY='ph10-day', SESSKEY='ph10-session';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cm=n=>String(n).replace('.',',');
+
+// ---------- document state ----------
+// every card is invented: fictional brands, made-up domains, nothing that imitates a real service
+// [[id|text]] marks a clickable detail; ids listed in "bad" are the red flags
+const ITEMS=[
+ {t:'SMS про посилку',kind:'sms',from:'NovaSkrynka',trap:1,
+  body:'Ваша посилка затримана на складі. [[pay|Сплатіть 18 грн]] за повторну доставку до [[late|кінця дня]]: [[link|novaskrynka-delivery.top/pay]]',
+  bad:['pay','link','late'],
+  flags:'Справжня служба доставки не просить доплату за посиланням у SMS. Домен .top не є адресою служби. А маленька сума й «до кінця дня» змушують платити не думаючи.',
+  legitErr:'Подивись на посилання: це не сайт служби доставки, а домен .top. І навіщо доплата через SMS?'},
+ {t:'Лист від завуча',kind:'mail',from:'Олена Петрівна <[[snd|zavuch@school36.edu.ua]]>',subj:'Розклад на наступний тиждень',trap:0,
+  body:'Доброго дня! Оновлений розклад лежить у шкільному Google Диску, папка «Розклад». У середу 5 урок замінено на фізкультуру. Гарних вихідних!',
+  ok:'Лист з адреси школи, без посилань на чужі сайти, без вкладень, без прохання ввести пароль чи терміново щось оплатити. Звичайний робочий лист.',
+  trapErr:'Тут немає жодної ознаки пастки: адреса школи, ніяких посилань, вкладень чи прохань ввести дані.'},
+ {t:'Лист від банку',kind:'mail',from:'ЗолотоБанк <[[snd|support@zo1otobank-secure.com]]>',subj:'[[urg|Ваш рахунок заблоковано!]]',trap:1,
+  body:'[[greet|Шановний клієнте]], через підозрілу активність ваш рахунок тимчасово заблоковано. Підтвердіть дані картки [[time|протягом 24 годин]], інакше кошти буде списано.',btn:'Підтвердити дані',
+  bad:['snd','urg','time','greet','btn'],
+  flags:'Адреса zo1otobank: замість літери l цифра 1, і це не домен банку. Лякають блокуванням і дають 24 години. Звертаються безіменно. Банк ніколи не просить дані картки листом.',
+  legitErr:'Придивись до адреси відправника, буква за буквою. І чи просить банк дані картки листом?'},
+ {t:'Сторінка входу',kind:'web',url:'https://[[url|accounts.skrynka.ua.login-check.ru]]/signin',trap:1,
+  body:'Пошта Скринька. Увійдіть, щоб продовжити.',form:1,
+  bad:['url'],
+  flags:'Справжній домен у адресі це те, що стоїть перед першою скісною рискою: тут login-check.ru, а skrynka.ua лише частина імені, щоб обдурити. Пароль тут вводити не можна.',
+  legitErr:'Прочитай адресу до першої скісної риски. Чий це насправді сайт?'},
+ {t:'Повідомлення від друга',kind:'chat',from:'Марко',trap:1,
+  body:'Привіт! Проголосуй за мою сестру в конкурсі, будь ласка 🙏 Там треба ввести [[phone|свій номер телефону]] і [[code|код з SMS]], це швидко!',
+  bad:['code','phone'],
+  flags:'Код з SMS це ключ до твого акаунта. Шахраї зламують акаунт друга і просять у його контактів коди, щоб зламати і їх. Перевір у Марка іншим способом, наприклад зателефонуй.',
+  legitErr:'Навіщо для голосування код з SMS? Хто ним скористається?'},
+ {t:'Код від банку',kind:'sms',from:'ZolotoBank',trap:0,context:'Ти щойно сам входиш у застосунок банку на своєму телефоні.',
+  body:'Код підтвердження: 482913. Нікому не повідомляйте цей код, навіть працівникам банку.',
+  ok:'Ти сам запитав вхід, тому код очікуваний. Сам код не небезпечний. Небезпечно віддати його комусь. Добре, що банк про це нагадує.',
+  trapErr:'Ти сам щойно входив у застосунок, тож код очікуваний. Пастка була б, якби його хтось у тебе попросив.'},
+ {t:'Рахунок у вкладенні',kind:'mail',from:'Бухгалтерія <[[snd|buh.oplata2026@gmail.com]]>',subj:'Рахунок на оплату',trap:1,
+  body:'Добрий день, у вкладенні рахунок, який потрібно оплатити сьогодні.',att:'[[att|Rahunok_oplaty.pdf.exe]]',
+  bad:['att','snd'],
+  flags:'Файл закінчується на .exe: це програма, а не документ. «.pdf» у середині назви лише маскування. Відкривши його, можна запустити шкідливу програму. Ще й лист від незнайомої поштової скриньки.',
+  legitErr:'Подивись уважно на кінець назви файлу у вкладенні.'},
+ {t:'Новий вхід в акаунт',kind:'mail',from:'Пошта Скринька <[[snd|no-reply@skrynka.ua]]>',subj:'Новий вхід у ваш акаунт',trap:0,
+  body:'Хтось увійшов у ваш акаунт з Windows, Львів, сьогодні о 9:14. Якщо це були ви, нічого робити не треба. Якщо ні, перевірте активність у налаштуваннях безпеки на skrynka.ua.',
+  ok:'Лист з домену самої служби, не просить пароль і не дає посилання на чужий сайт. Він радить самому зайти в налаштування. Так виглядають справжні сповіщення.',
+  trapErr:'Тут немає прохання ввести пароль чи посилання на чужий сайт. Лист лише повідомляє і радить самому перевірити налаштування.'},
+ {t:'Ви виграли!',kind:'web',url:'https://[[url|super-priz-2026.click]]/win',trap:1,
+  body:'🎉 Вітаємо! Ви 1 000 000-й відвідувач і виграли смартфон! [[timer|Залишилось 02:59]] щоб забрати приз. [[fee|Оплатіть лише доставку: 99 грн]]',
+  bad:['timer','fee','url'],
+  flags:'Ти нічого не розігрував, а вже виграв. Таймер підганяє. Оплата «лише доставки» це і є мета шахраїв: дані картки і 99 грн. Домен .click теж має насторожити.',
+  legitErr:'Чи брав ти участь у розіграші? І навіщо платити за подарунок?'},
+ {t:'Безкоштовний Wi-Fi',kind:'web',url:'http://[[url|free-wifi-login.net]]',trap:1,context:'Ти в кафе, підключився до мережі «FREE_WIFI», і відкрилася ця сторінка.',
+  body:'Безкоштовний Wi-Fi. Щоб отримати доступ, увійдіть [[mail|через свою пошту: адреса і пароль]].',form:1,
+  bad:['mail','url'],
+  flags:'Для Wi-Fi не потрібен пароль від твоєї пошти. Так крадуть акаунти. Ще й сторінка без https: усе, що ти введеш, передається відкрито.',
+  legitErr:'Навіщо мережі Wi-Fi пароль від твоєї пошти?'}
+];
+const newDoc=()=>({review:null});
+const newState=()=>({done:[],scored:[],score:0,streak:0,bestStreak:0,mistakes:0,hints:0,stepMist:{},clean:true,t0:null,t1:null,bonus:null,doc:newDoc(),attempt:Math.random().toString(36).slice(2,10)});
+let S=newState(), name='';
+let showHint=false, fresh=false, resetArm=false, showBuild=false, down=null;
+let online=false, board=[];
+const clearRubber=()=>{};
+function isDone(id){return S.done.some(x=>x.id===id)}
+
+// ---------- the quiz, card by card ----------
+const STEPS=ITEMS.map((it,i)=>{
+  const ph=[{kind:'verdict',item:i,
+    text:(it.context?'<i>'+esc(it.context)+'</i> ':'')+'Це справжнє повідомлення чи пастка?',
+    opts:[{label:'✅ Справжнє',tid:it.trap?null:'v'+i,err:it.legitErr},{label:'🎣 Пастка',tid:it.trap?'v'+i:null,err:it.trapErr}],
+    done:it.trap?null:'Так, це справжнє!',
+    targets:[{id:'v'+i}]}];
+  if(it.trap)ph.push({kind:'spot',item:i,text:'Так, це пастка! Тепер клацни на <b>підозрілу деталь</b> у повідомленні.',
+    done:'Пастку викрито!',targets:[{id:'s'+i}]});
+  return {t:it.t,phases:ph};
+});
+const TARGET={};{const seen=new Set();STEPS.forEach(s=>s.phases.forEach(p=>p.targets.forEach(t=>{if(seen.has(t.id))throw new Error('duplicate target id '+t.id);seen.add(t.id);TARGET[t.id]=t})));}
+
+function cur(){
+  for(let si=0;si<STEPS.length;si++){const ph=STEPS[si].phases;
+    for(let pi=0;pi<ph.length;pi++)if(ph[pi].targets.some(t=>!isDone(t.id)))return {si,pi,ph:ph[pi]};}
+  return null;
+}
+function phaseDone(ph){return ph.targets.every(t=>isDone(t.id))}
+function stepDone(si){return STEPS[si].phases.every(phaseDone)}
+function stars(si){if(!stepDone(si))return 0;const m=S.stepMist[si]||0;return m===0?3:m<=1?2:1}
+function totalStars(){let s=0;STEPS.forEach((_,i)=>s+=stars(i));return s}
+function secs(){if(!S.t0)return 0;return Math.round(((S.t1||Date.now())-S.t0)/1000)}
+const balW=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'бал':a>=2&&a<=4&&(b<12||b>14)?'бали':'балів'};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function badges(){
+  return [
+    ['Снайпер','жодної помилки',S.t1&&S.mistakes===0],
+    ['Блискавка','швидше за 5 хвилин',S.t1&&secs()<300],
+    ['Серія 10','10 правильних підряд',S.bestStreak>=10],
+    ['Без підказок','жодної підказки',S.t1&&S.hints===0],
+    ['Не параноїк','усі справжні впізнано з першого разу',ITEMS.every((it,i)=>it.trap||(stepDone(i)&&!S.stepMist[i]))]
+  ];
+}
+
+// ---------- the card ----------
+function spots(s,it,live,reveal){
+  return esc(s).replace(/\[\[(\w+)\|([^\]]+)\]\]/g,(m,id,txt)=>{
+    const bad=it.bad&&it.bad.includes(id);
+    const cls='sp'+(live?' live':'')+(reveal&&bad?' red':'')+(showHint&&live&&bad?' hl':'');
+    return '<span class="'+cls+'" data-spot="'+id+'">'+txt+'</span>';
+  });
+}
+function renderPage(){
+  const c=cur(),desk=$('desk');
+  const rv=S.doc.review;
+  const i=rv!=null?rv:(c?c.ph.item:ITEMS.length-1), it=ITEMS[i];
+  const live=rv==null&&!!(c&&c.ph.kind==='spot'&&!timeUp());
+  const reveal=rv!=null||!c;
+  const sp=s=>spots(s,it,live,reveal);
+  let h='<div class="card2 k-'+it.kind+(fresh?' fresh':'')+'">';
+  if(it.kind==='sms'||it.kind==='chat'){
+    h+='<div class="phone"><div class="ph-top">'+(it.kind==='sms'?'💬 Повідомлення':'🟢 Месенджер')+'</div>'+
+       '<div class="ph-from">'+esc(it.from)+'</div><div class="bubble2">'+sp(it.body)+'</div><div class="ph-time">сьогодні, 10:2'+i+'</div></div>';
+  } else if(it.kind==='mail'){
+    h+='<div class="mail"><div class="m-bar">✉️ Вхідні</div>'+
+       '<div class="m-row"><span>Від:</span> '+sp(it.from)+'</div>'+
+       '<div class="m-row"><span>Тема:</span> <b>'+sp(it.subj)+'</b></div>'+
+       '<div class="m-body">'+sp(it.body)+'</div>'+
+       (it.att?'<div class="m-att">📎 '+sp(it.att)+'</div>':'')+
+       (it.btn?'<div class="m-btn"><span class="fakebtn'+(live?' sp live':'')+(reveal?' red':'')+(showHint&&live?' hl':'')+'" data-spot="btn">'+esc(it.btn)+'</span></div>':'')+
+       '</div>';
+  } else {
+    h+='<div class="web"><div class="w-bar"><span class="dots">● ● ●</span><div class="w-url">'+(it.url.startsWith('http://')?'⚠️ ':'🔒 ')+sp(it.url)+'</div></div>'+
+       '<div class="w-body">'+sp(it.body)+(it.form?'<div class="w-form"><div class="inp">Електронна пошта</div><div class="inp">Пароль</div><div class="w-go">Увійти</div></div>':'')+'</div></div>';
+  }
+  h+='</div>';
+  desk.innerHTML=h;
+  $('status').innerHTML='<span>Картка <b>'+(Math.min(i+1,ITEMS.length))+' з '+ITEMS.length+'</b></span><span>Пасток знайдено: <b>'+ITEMS.filter((x,j)=>x.trap&&isDone('s'+j)).length+'</b></span>';
+}
+function render(){renderPage();renderPanel(cur());}
+
+$('desk').addEventListener('click',e=>{
+  const c=cur();if(!c||c.ph.kind!=='spot'||timeUp())return;
+  const s=e.target.closest('[data-spot]');
+  const it=ITEMS[c.ph.item],pos={x:e.clientX,y:e.clientY};
+  if(s&&it.bad.includes(s.dataset.spot)){if(c.ph.item<ITEMS.length-1)S.doc.review=c.ph.item;return accept([c.ph.targets[0].id],pos);}
+  fail(s?'Ця деталь сама по собі не небезпечна. Шукай, що видає пастку: адресу, терміновість, прохання про дані чи гроші.':'Клацни на конкретну деталь у повідомленні: слово, адресу чи кнопку.',c.si);
+});
+
+// ---------- side panel ----------
+function ptE(e){
+  if(!e)return null;
+  if(e.clientX||e.clientY)return {x:e.clientX,y:e.clientY};
+  const t=e.currentTarget||e.target;if(t&&t.getBoundingClientRect){const r=t.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top}}
+  return null;
+}
+function optBtn(o,onClick){
+  const b=document.createElement('button');b.type='button';
+  const done=o.tid&&isDone(o.tid);
+  b.className=(done?'okb ':'')+(showHint&&o.tid&&!done?'hl':'');
+  b.innerHTML='<span>'+esc(o.label)+'</span>';
+  b.onclick=onClick;return b;
+}
+function pick(o,c,e){
+  if(timeUp())return;
+  const pos=ptE(e);
+  if(o.tid){if(isDone(o.tid))return;const it=ITEMS[c.ph.item];if(!it.trap&&c.ph.item<ITEMS.length-1)S.doc.review=c.ph.item;accept([o.tid],pos);}
+  else fail(o.err||'Не те. Спробуй ще.',c.si);
+}
+const RULES=['Перевір адресу відправника і сайту буква за буквою: справжній домен стоїть перед першою скісною рискою.','Терміновість і погрози («24 години», «заблоковано», таймер) це прийом, щоб ти не думав.','Коди з SMS і паролі нікому не віддавай: ні «банку», ні «другові», ні «конкурсу».','Не відкривай файли .exe з листів, навіть якщо в назві є .pdf.','Сумніваєшся? Зайди на сайт сам, не за посиланням, або перепитай людину іншим способом.'];
+function renderPanel(c){
+  const ul=$('steps');ul.innerHTML='';
+  STEPS.forEach((s,i)=>{const li=document.createElement('li');
+    const dn=stepDone(i);
+    li.className=dn?'done':(c&&c.si===i?'cur':'');
+    let st='';
+    if(dn){const n=stars(i);st=' <span class="st">'+'★'.repeat(n)+'<span class="off">'+'★'.repeat(3-n)+'</span></span>';}
+    li.innerHTML='<span class="n">'+(i+1)+'</span>'+st;li.title=s.t;ul.appendChild(li);});
+  const ex=$('extra');ex.innerHTML='';
+  $('bHint').hidden=!c;
+  $('bHint').classList.toggle('on',showHint);
+  $('bHint').textContent=showHint?'Сховати підказку':'Підказка';
+  $('bReset').textContent=resetArm?'Точно? Бали обнуляться':'Почати спочатку';
+  $('bReset').classList.toggle('warn',resetArm);
+  $('bReset').disabled=timeUp();
+  renderHud();
+  if(!c){
+    const b=S.bonus||{time:0,stars:0};
+    $('eyebrow').textContent='Фініш';
+    $('title').textContent='Тебе не впіймали!';
+    $('task').innerHTML='Твій результат: <b>'+S.score+' '+balW(S.score)+'</b> за '+fmt(secs())+'.';
+    $('why').textContent='П’ять правил, які варто запамʼятати:';
+    ex.innerHTML='<ol class="rules">'+RULES.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ol>'+
+      '<div style="margin:12px 0">'+cardHtml(myCardIdx(),name||'Гравець')+'</div>'+
+      '<div class="sum">'+
+        '<div class="tile"><span>ЗІРКИ</span><b>'+totalStars()+' з '+STEPS.length*3+'</b></div>'+
+        '<div class="tile"><span>ПОМИЛКИ</span><b>'+S.mistakes+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЗІРКИ</span><b>+'+b.stars+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЧАС</span><b>+'+b.time+'</b></div>'+
+      '</div>'+
+      '<div class="badges" style="margin-top:10px">'+badges().map(([n,dd,on])=>'<span class="badge'+(on?'':' off')+'" title="'+dd+'">'+n+'</span>').join('')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><div class="lbh"><span>'+(online?'Рейтинг класу':'Мої спроби на цьому компʼютері')+'</span>'+(online&&myRank()?'<span>Ти '+myRank()+'-й</span>':'')+'</div>'+boardHtml(10)+
+      (online?'':'<p class="note">Рейтинг класу працює, коли гру відкрито з учительського ноутбука.</p>')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><p class="note">Наприкінці уроку перші три місця отримають колекційні картки. Ще є час покращити результат!</p>'+
+      '<div class="prizes"><span class="r1">1: Легендарна</span><span class="r2">2: Епічна</span><span class="r3">3: Рідкісна</span></div></div>';
+    const bx=document.createElement('div');bx.className='btns';bx.style.marginTop='12px';
+    const b2=document.createElement('button');b2.type='button';b2.className='primary';b2.textContent='Ще раз, на кращий результат';
+    b2.disabled=timeUp();
+    b2.onclick=()=>{S=newState();showHint=false;save();say('Нова спроба. Цього разу без помилок і швидше!','ok');render();sync();};
+    bx.append(b2);ex.appendChild(bx);
+    return;
+  }
+  if(timeUp()){
+    $('eyebrow').textContent='Таймер';
+    $('title').textContent='Час вийшов!';
+    $('task').textContent='Квіз не завершено, тому в рейтинг він не йде. Зараховуються лише завершені спроби.';
+    $('why').textContent='Подивись на рейтинг на проєкторі.';
+    $('bHint').hidden=true;
+    return;
+  }
+  if(S.doc.review!=null){
+    const it=ITEMS[S.doc.review];
+    $('eyebrow').textContent='Картка '+(S.doc.review+1)+' з '+STEPS.length+' · розбір';
+    $('title').textContent=it.trap?'🎣 Це пастка':'✅ Це справжнє';
+    $('task').textContent=it.trap?'Червоним позначено ознаки пастки:':'Чому це не пастка:';
+    $('why').textContent=it.trap?it.flags:it.ok;
+    $('bHint').hidden=true;
+    const b=document.createElement('button');b.type='button';b.className='primary';b.id='bNext';b.textContent='Далі →';
+    b.onclick=()=>{S.doc.review=null;save();render();};ex.appendChild(b);
+    return;
+  }
+  const s=STEPS[c.si],ph=c.ph;
+  $('eyebrow').textContent='Картка '+(c.si+1)+' з '+STEPS.length;
+  $('title').textContent=s.t;
+  $('task').innerHTML=ph.text;
+  $('why').textContent='';
+  if(ph.kind==='verdict'){
+    const box=document.createElement('div');box.className='opts big';
+    ph.opts.forEach(o=>box.appendChild(optBtn(o,e=>pick(o,c,e))));
+    ex.appendChild(box);
+  }
+  if(ph.kind==='spot'){
+    const p=document.createElement('p');p.className='note';
+    p.textContent='Підійде будь-яка з ознак пастки. Клацай просто на повідомленні.';
+    ex.appendChild(p);
+  }
+}
+
+// ---------- scoring ----------
+const OK=['Так!','Правильно!','Чудово!','Саме так!','Є!','Молодець!'];
+function award(key,base){
+  if(S.scored.includes(key)) return 0;
+  S.scored.push(key);
+  if(!S.t0) S.t0=Date.now();
+  let pts=base;
+  if(base>=10){ S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak); pts+= (S.clean?5:0) + Math.min(S.streak,10); }
+  S.score+=pts; S.clean=true;
+  bump('hScore'); if(base>=10) bump('hStreak');
+  return pts;
+}
+function accept(ids,pos,quiet){
+  if(timeUp())return;
+  const before=cur();
+  let pts=0;
+  ids.forEach(id=>{if(isDone(id))return;S.done.push({id});const t=TARGET[id];if(t&&t.apply)t.apply(S.doc);pts+=award(id,10);});
+  fresh=true; showHint=false; resetArm=false;
+  let m=OK[Math.floor(Math.random()*OK.length)]+(pts?' +'+pts:'');
+  if(S.streak>=3&&pts) m+=' Серія ×'+S.streak+'!';
+  const after=cur();
+  if(before && phaseDone(before.ph)){
+    if(before.ph.done) m=before.ph.done+(pts?' +'+pts:'');
+    if(after && after.si!==before.si){const n=stars(before.si);m+=' Картка '+(before.si+1)+': '+'★'.repeat(n)+'☆'.repeat(3-n);}
+  }
+  if(!after) finish();
+  else if(!quiet) say(m,'ok');
+  save(); render(); sync();
+  setTimeout(()=>{if(fresh){fresh=false;renderPage();}},900);
+  if(pos&&pts) floatPts(pos,'+'+pts);
+}
+function finish(){
+  S.t1=Date.now();
+  const sec=secs();
+  const bt=Math.max(0,Math.round((600-sec)/4)), bs=totalStars()*10;
+  S.bonus={time:bt,stars:bs}; S.score+=bt+bs; S.doc.printed=true;
+  ls.set(LKEY,JSON.stringify(localBoard().concat([{name,score:S.score,finished:true,time:sec}]).sort((a,b)=>b.score-a.score).slice(0,20)));
+  say('Квіз пройдено! Бонус за зірки +'+bs+', за час +'+bt+'.','ok');
+  confetti();
+}
+function fail(text,si){
+  S.mistakes++; S.streak=0; S.clean=false; S.stepMist[si]=(S.stepMist[si]||0)+1;
+  save(); render(); sync();
+  say(text,'err');
+}
+function floatPts(pos,txt){
+  if(!txt||!pos)return;
+  const t=document.createElement('div');t.className='ptsf';t.textContent=txt;
+  t.style.left=pos.x+'px';t.style.top=pos.y+'px';document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1400);
+}
+
+$('bHint').onclick=()=>{showHint=!showHint; if(showHint){S.hints++;S.clean=false;save();} render();};
+$('bReset').onclick=()=>{ if(!resetArm){resetArm=true;render();setTimeout(()=>{if(resetArm){resetArm=false;render();}},3500);return}
+  resetArm=false; S=newState(); showHint=false; save(); say('Новий документ. Почнімо спочатку.',''); render(); sync(); };
+
+function say(t,cls){const m=$('msg');m.className='msg';void m.offsetWidth;m.className='msg '+(cls||'');m.textContent=t;}
+function bump(id){const e=$(id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');}
+function renderHud(){
+  $('hScore').textContent=S.score;
+  $('hStreak').textContent=S.streak?('×'+S.streak):'0';
+  $('tStreak').classList.toggle('hot',S.streak>=3);
+  $('hTime').textContent=fmt(secs());
+  $('whoName').textContent=name||'...';
+  const r=myRank();
+  $('tRank').hidden=!online;
+  $('hRank').textContent=r?r+' з '+board.length:'-';
+}
+function myRank(){const i=board.findIndex(b=>b.finished&&b.name.toLowerCase()===name.toLowerCase());return i<0?0:i+1}
+// ---------- class timer (set by the teacher on the projector page) ----------
+let round=null, clockOff=0, wasUp=false;
+function remaining(){return round?round.ends-(Date.now()+clockOff):null}
+function timeUp(){return !!round&&remaining()<=0}
+function tickRound(){
+  const r=remaining();
+  $('tRound').hidden=r===null;
+  if(r!==null){const s=Math.max(0,Math.ceil(r/1000));$('hRound').textContent=fmt(s);$('tRound').classList.toggle('warn',s<=60);}
+  const up=timeUp();
+  if(up&&!wasUp){wasUp=true;down=null;clearRubber();render();say('Час вийшов! Зараховуються лише завершені спроби.','err');}
+  if(!up&&wasUp){wasUp=false;render();}
+}
+
+function boardHtml(limit){
+  const rows=online?board:localBoard();
+  if(!rows.length) return '<p class="note">Поки що порожньо.</p>';
+  return '<div class="lb">'+rows.slice(0,limit).map((b,i)=>{
+    const me=b.name.toLowerCase()===name.toLowerCase();
+    return '<div class="'+(me?'me':'')+'"><span>'+(b.finished?(i+1)+'.':'')+'</span><span>'+esc(b.name)+(b.finished?'':' · працює')+'</span><span>'+(b.finished?b.score:'—')+'</span></div>';
+  }).join('')+'</div>';
+}
+
+
+// ---------- name ----------
+function askName(){$('nameModal').hidden=false;$('nameIn').value=name;showShot();setTimeout(()=>$('nameIn').focus(),50);}
+$('bName').onclick=askName;
+$('nameForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('nameIn').value.replace(/\s+/g,' ').trim().slice(0,40);
+  if(v.length<2){$('nameIn').focus();return}
+  name=v; ls.set(NKEY,name); stopCam(); $('nameModal').hidden=true;
+  say('Привіт, '+name.split(' ')[0]+'! Перший крок праворуч.','ok');
+  render(); sync();
+});
+
+// ---------- class leaderboard (only when served from the teacher laptop) ----------
+function localBoard(){try{const a=JSON.parse(ls.get(LKEY)||'[]');return Array.isArray(a)?a:[]}catch(_){return[]}}
+function stepNow(){const c=cur();return c?c.si:STEPS.length}
+function sync(){
+  if(!online||!name)return;
+  fetch('api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    session:ls.get(SESSKEY),name,attempt:S.attempt,score:S.score,step:stepNow(),steps:STEPS.length,stars:totalStars(),
+    mistakes:S.mistakes,time:secs(),finished:!!S.t1,badges:badges().filter(b=>b[2]).map(b=>b[0])})})
+  .then(r=>r.json()).then(d=>{if(d&&d.stale){newClass(d.session);return}if(d&&Array.isArray(d.board)){onData(d);if(!cur())render();}}).catch(()=>{});
+}
+function poll(){
+  if(!online)return;
+  fetch('api/board').then(r=>r.json()).then(d=>{if(d&&Array.isArray(d.board))onData(d);}).catch(()=>{});
+}
+function newClass(sess){
+  [KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));
+  ls.set(SESSKEY,sess);
+  S=newState(); name=''; selfie=null; board=[]; showHint=false; showBuild=false; down=null;
+  stopCam(); $('cerModal').hidden=true; applyNeon(); render();
+  say('Новий клас! Напиши своє імʼя, щоб почати.','');
+  askName();
+}
+function onData(d){
+  if(d.session && d.session!==ls.get(SESSKEY)){newClass(d.session);return}
+  board=d.board;
+  if('round' in d){round=d.round; if(d.now) clockOff=d.now-Date.now(); tickRound();}
+  renderHud();
+  if(d.ceremony && d.ceremony.id!==ls.get(CKEY)) showCeremony(d.ceremony);
+}
+
+// ---------- prizes ----------
+const CKEY='ph10-cer', PKEY='ph10-prize', NEONKEY='ph10-neon';
+const PRIZES=[
+  {cls:'r1',rar:'Легендарна',title:'Мисливець на фішерів',aura:'+1000 аури'},
+  {cls:'r2',rar:'Епічна',title:'Цифровий детектив',aura:'+700 аури'},
+  {cls:'r3',rar:'Рідкісна',title:'Неклюйна рибка',aura:'+500 аури'}];
+const COMMON={cls:'r0',rar:'Звичайна',title:'Обережний користувач',aura:'+100 аури'};
+function cardHtml(i,nm){const p=i<0?COMMON:PRIZES[i];
+  const mid=selfie
+    ? '<div class="pphoto" style="background-image:url('+selfie+')">'+(i>=0?'<span class="pplace">'+(i+1)+'</span>':'')+'</div>'
+    : '<div class="pnum">'+(i>=0?i+1:'★')+'</div>';
+  return '<div class="pcard '+p.cls+'"><div class="prar">'+p.rar+' картка</div>'+mid+'<div><div class="ptitle">'+p.title+'</div><div class="pname">'+esc(nm)+'</div></div><div class="paura">'+p.aura+'</div></div>';}
+function myCardIdx(){const v=ls.get(PKEY);return v===null?-1:Number(v)}
+
+// ---------- selfie: stays in this browser only ----------
+let selfie=null, stream=null;
+function showShot(){
+  const img=$('selfImg');
+  if(selfie){img.src=selfie;img.hidden=false;$('shotPh').hidden=true;}
+  else{img.hidden=true;$('shotPh').hidden=!!stream;}
+  $('bDropPh').hidden=!selfie;
+  $('bCam').textContent=selfie?'Перезняти':'Увімкнути камеру';
+}
+function camFallback(t){$('camNote').textContent=t;$('fileLbl').hidden=false;}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('vid').hidden=true;$('bSnap').hidden=true;$('bCam').hidden=false;}
+function toSquare(src,w,h,mirror){
+  const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');const s=Math.min(w,h);
+  if(mirror){x.translate(320,0);x.scale(-1,1);}
+  x.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,320,320);return c.toDataURL('image/jpeg',.82);
+}
+$('bCam').onclick=async()=>{
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camFallback('Камера на цій адресі недоступна. '+(location.protocol==='http:'?'Відкрий апку за адресою з https, яку показує вчитель, або ':'Можна ')+'обери фото з файлу.');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    const v=$('vid');v.srcObject=stream;v.hidden=false;$('selfImg').hidden=true;$('shotPh').hidden=true;await v.play();
+    $('bSnap').hidden=false;$('bCam').hidden=true;
+  }catch(e){stopCam();camFallback('Камеру не вдалося увімкнути. Можна обрати фото з файлу.')}
+};
+$('bSnap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;selfie=toSquare(v,v.videoWidth,v.videoHeight,true);ls.set(SKEY,selfie);stopCam();showShot();};
+$('fileIn').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const img=new Image();
+  img.onload=()=>{selfie=toSquare(img,img.naturalWidth,img.naturalHeight,false);ls.set(SKEY,selfie);URL.revokeObjectURL(img.src);showShot();};
+  img.src=URL.createObjectURL(f);};
+$('bDropPh').onclick=()=>{selfie=null;ls.del(SKEY);showShot();};
+function showCeremony(c){
+  ls.set(CKEY,c.id);
+  const me=c.top.findIndex(t=>t.name.toLowerCase()===name.toLowerCase());
+  const box=$('cerCard');
+  if(me>=0){
+    box.innerHTML='<h2>Вітаємо! '+(me+1)+' місце!</h2>'+cardHtml(me,name)+
+      '<p>Неоновий режим розблоковано. Сфотографуй свою картку!</p>';
+    ls.set(PKEY,String(me)); ls.set(NEONKEY,'1');
+    setTimeout(confetti,400);
+  } else {
+    const r=myRank();
+    box.innerHTML='<h2>Переможці уроку</h2><div class="podium">'+c.top.map((t,i)=>'<div><span>'+(i+1)+'. '+esc(t.name)+'</span><span>'+PRIZES[i].rar+'</span></div>').join('')+'</div>'+
+      '<p>'+(r?'Твоє місце: '+r+'. ':'')+'Наступного разу картка може бути твоєю!</p>';
+  }
+  const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=me>=0?'Забрати приз':'Закрити';
+  b.onclick=()=>{$('cerModal').hidden=true;applyNeon();};
+  box.appendChild(b);
+  $('cerModal').hidden=false;
+}
+function applyNeon(){
+  const unlocked=ls.get(PKEY)!==null;
+  $('bNeon').hidden=!unlocked;
+  const on=unlocked&&ls.get(NEONKEY)==='1';
+  $('sheet').classList.toggle('neon',on);
+  $('bNeon').textContent=on?'Звичайний режим':'Неоновий режим';
+  $('bNeon').classList.toggle('on',on);
+}
+$('bNeon').onclick=()=>{ls.set(NEONKEY,ls.get(NEONKEY)==='1'?'0':'1');applyNeon();};
+function detect(){
+  if(!/^https?:$/.test(location.protocol))return;
+  const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
+  fetch('api/ping',{signal:ctl.signal}).then(r=>r.ok?r.json():null).then(d=>{
+    if(d&&d.app==='phish'){
+      online=true;
+      if(d.session && d.session!==ls.get(SESSKEY)) newClass(d.session);
+      sync();poll();setInterval(poll,3000);renderHud();
+    }
+  }).catch(()=>{});
+}
+
+// ---------- confetti ----------
+function confetti(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('fx');cv.hidden=false;const ctx=cv.getContext('2d');
+  const dpr=window.devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;ctx.scale(dpr,dpr);
+  const cols=['#e9752b','#3a78d6','#2b9a58','#d99a00','#8a5bd6','#d43f3f'];
+  const P=Array.from({length:160},()=>({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  const t0=performance.now();
+  (function f(t){ctx.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore();});
+    if(t-t0<3200)requestAnimationFrame(f);else{ctx.clearRect(0,0,innerWidth,innerHeight);cv.hidden=true;}})(t0);
+}
+
+function save(){ls.set(KEY,JSON.stringify(S))}
+setInterval(()=>{if(S.t0&&!S.t1)$('hTime').textContent=fmt(secs());tickRound();},1000);
+
+function boot(data){
+  const today=new Date().toISOString().slice(0,10);
+  if(ls.get(DKEY)!==today){[KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));ls.set(DKEY,today);}
+  selfie=ls.get(SKEY);
+  if(data && data.S) S=data.S;
+  else { try{const s=JSON.parse(ls.get(KEY)||'null'); if(s&&Array.isArray(s.done)) S=Object.assign(newState(),s);}catch(_){} }
+  name=(data&&data.name)||ls.get(NKEY)||'';
+  say(S.done.length?'Продовжуємо з того місця, де ти зупинився.':'Почнімо! Перший крок праворуч.','');
+  render();
+  applyNeon();
+  if(!name) askName();
+  detect();
+}
+window.__rk={STEPS,ITEMS,cur:()=>cur(),S:()=>S};
+window.claude?.hot?.snapshot?.(()=>({S,name}));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+<!-- © 2026 Yuriy Padlyak. «Класні ігри». Ліцензія CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/ . Комерційне використання лише за окремою ліцензією автора. -->

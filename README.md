@@ -13,6 +13,7 @@
 | Майстер таблиць | 5 | таблиці в текстовому документі: розмір, адреси клітинок, оформлення, рядки, обʼєднання |
 | Налаштуй спрайт | 6 | обʼєкти і властивості в Scratch: x, y, напрям, розмір, образ, видимість |
 | Робот-буквоїд | 8 | мова програмування, синтаксичні й логічні помилки, параметри, print, інтерпретатор і компілятор |
+| Фішинг чи ні? | 10 | протидія кіберзагрозам: ознаки фішингу в SMS, листах і на сторінках входу |
 | Рюкзак героя | 9 | списки в Python: індекси, len, input().split(), append, insert, pop, remove, del |
 | Кулькосвіт | 0 | спільна гра всім класом на планшетах, без читання |
 
@@ -24,7 +25,7 @@
 
 ```sh
 cd klas
-python3 landscape-server.py        # або house-server.py, format-server.py, ryukzak-server.py, robot-server.py, sprite-server.py, table-server.py, poly-server.py, kulky-server.py
+python3 landscape-server.py        # або house-server.py, format-server.py, ryukzak-server.py, robot-server.py, sprite-server.py, table-server.py, poly-server.py, phish-server.py, kulky-server.py
 ```
 
 Учні в тій самій мережі відкривають адресу, яку покаже сервер. На проєкторі відкрийте `http://localhost:8000/board`.
