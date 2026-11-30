@@ -95,6 +95,24 @@ def num(v, lo=0, hi=100000):
         return lo
 
 
+def follow_rename(key, attempt):
+    """A student who changed their name keeps one row: rows from the same attempt move to the new name."""
+    if not attempt:
+        return
+    for k in list(players):
+        q = players[k]
+        if k == key or attempt not in ((q.get("cur") or {}).get("attempt"), (q.get("best") or {}).get("attempt")):
+            continue
+        old = players.pop(k)
+        mine = players.get(key)
+        if mine is None:
+            players[key] = old
+        else:
+            ob, mb = old.get("best"), mine.get("best")
+            if ob and (not mb or ob["score"] > mb["score"]):
+                mine["best"] = ob
+
+
 def board():
     now = time.time()
     rows = []
@@ -288,7 +306,9 @@ class H(BaseHTTPRequestHandler):
             if ceremony or round_closed():  # frozen: award ceremony or time is up
                 return self.json({"ok": True, "frozen": True, "board": board(), "ceremony": ceremony,
                                   "round": round_state(), "now": int(time.time() * 1000)})
-            p = players.setdefault(name.lower(), {"name": name, "best": None})
+            key = name.lower()
+            follow_rename(key, row["attempt"])
+            p = players.setdefault(key, {"name": name, "best": None})
             p["name"], p["cur"], p["seen"] = name, row, time.time()
             if row["finished"] and (not p["best"] or row["score"] > p["best"]["score"]):
                 p["best"] = row
