@@ -44,7 +44,8 @@ tr.top td:first-child{color:var(--gold)}
 .tag{font-size:.75em;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--muted);margin-left:6px}
 .tag.live{color:var(--accent)}
 .tag.fin{color:var(--ok)}
-.badges{font-size:.75em;color:var(--muted)}
+.badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.bd{font-size:.68em;font-weight:700;padding:2px 8px;border-radius:999px;border:1.5px solid var(--gold);color:var(--ink)}
 .empty{color:var(--muted);text-align:center;padding:40px}
 .tw{overflow-x:auto}
 /* podium + holographic prize cards */
@@ -167,7 +168,7 @@ async function tick(){
       const pct=r.finished?100:Math.round(r.step/r.steps*100);
       const tag=r.drawing?'<span class="tag live">працює</span>':(r.finished?'<span class="tag fin">фініш</span>':'');
       return '<tr class="'+(i<3&&r.finished?'top':'')+'"><td>'+(r.finished?i+1:'')+'</td>'+
-        '<td><span class="name">'+esc(r.name)+'</span>'+tag+(r.badges&&r.badges.length?'<div class="badges">'+r.badges.map(esc).join(' · ')+'</div>':'')+'</td>'+
+        '<td><span class="name">'+esc(r.name)+'</span>'+tag+(r.badges&&r.badges.length?'<div class="badges">'+r.badges.map(b=>'<span class="bd">🏅 '+esc(b)+'</span>').join('')+'</div>':'')+'</td>'+
         '<td><div class="bar'+(r.finished?' fin':'')+'"><i style="width:'+pct+'%"></i></div></td>'+
         '<td class="st">'+(r.finished?'★ '+r.stars:'')+'</td>'+
         '<td>'+(r.finished?fmt(r.time):'')+'</td>'+

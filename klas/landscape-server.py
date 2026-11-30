@@ -77,6 +77,24 @@ def num(v, lo=0, hi=100000):
         return lo
 
 
+def follow_rename(key, attempt):
+    """A student who changed their name keeps one row: rows from the same attempt move to the new name."""
+    if not attempt:
+        return
+    for k in list(players):
+        q = players[k]
+        if k == key or attempt not in ((q.get("cur") or {}).get("attempt"), (q.get("best") or {}).get("attempt")):
+            continue
+        old = players.pop(k)
+        mine = players.get(key)
+        if mine is None:
+            players[key] = old
+        else:
+            ob, mb = old.get("best"), mine.get("best")
+            if ob and (not mb or ob["score"] > mb["score"]):
+                mine["best"] = ob
+
+
 def board():
     now = time.time()
     rows = []
@@ -145,11 +163,12 @@ def make_cert(ip):
 
 def public_url():
     ip = lan_ip()
-    return f"{'https' if https_on else 'http'}://{ip}:{PORT}"
+    return f"http://{ip}:{PORT}"  # plain http: no certificate warning that scares students off
 
 
 class DualServer(ThreadingHTTPServer):
     """One port for both http:// and https://: peek at the first byte of each connection."""
+    request_queue_size = 128  # a whole class connects in the same second; the default 5 drops connections
     def finish_request(self, request, client_address):
         if tls_ctx is not None:
             try:
@@ -270,7 +289,9 @@ class H(BaseHTTPRequestHandler):
             if ceremony or round_closed():  # frozen: award ceremony or time is up
                 return self.json({"ok": True, "frozen": True, "board": board(), "ceremony": ceremony,
                                   "round": round_state(), "now": int(time.time() * 1000)})
-            p = players.setdefault(name.lower(), {"name": name, "best": None})
+            key = name.lower()
+            follow_rename(key, row["attempt"])
+            p = players.setdefault(key, {"name": name, "best": None})
             p["name"], p["cur"], p["seen"] = name, row, time.time()
             if row["finished"] and (not p["best"] or row["score"] > p["best"]["score"]):
                 p["best"] = row
@@ -298,8 +319,8 @@ if __name__ == "__main__":
             print(f"  https не запустився: {e}")
     srv = DualServer(("0.0.0.0", PORT), H)
     if https_on:
-        print(f"\n  Учням: https://{ip}:{PORT}   (працює і http://{ip}:{PORT}, але без камери)")
-        print("     браузер попередить про сертифікат: Додатково, потім Перейти / Прийняти ризик")
+        print(f"\n  Учням: http://{ip}:{PORT}")
+        print(f"     для селфі з камерою: https://{ip}:{PORT} (браузер попередить про сертифікат: Додатково, потім Перейти)")
     else:
         print(f"\n  Учням: http://{ip}:{PORT}")
     print(f"  Проєктор:  http://localhost:{PORT}/board")

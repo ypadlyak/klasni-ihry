@@ -181,11 +181,12 @@ def make_cert(ip):
 
 def public_url():
     ip = lan_ip()
-    return f"{'https' if https_on else 'http'}://{ip}:{PORT}"
+    return f"http://{ip}:{PORT}"  # plain http: no certificate warning that scares students off
 
 
 class DualServer(ThreadingHTTPServer):
     """One port for both http:// and https://: peek at the first byte of each connection."""
+    request_queue_size = 128  # a whole class connects in the same second; the default 5 drops connections
     def finish_request(self, request, client_address):
         if tls_ctx is not None:
             try:
@@ -335,8 +336,8 @@ if __name__ == "__main__":
             print(f"  https не запустився: {e}")
     srv = DualServer(("0.0.0.0", PORT), H)
     if https_on:
-        print(f"\n  Учням: https://{ip}:{PORT}   (працює і http://{ip}:{PORT}, але без камери)")
-        print("     браузер попередить про сертифікат: Додатково, потім Перейти / Прийняти ризик")
+        print(f"\n  Учням: http://{ip}:{PORT}")
+        print(f"     для селфі з камерою: https://{ip}:{PORT} (браузер попередить про сертифікат: Додатково, потім Перейти)")
     else:
         print(f"\n  Учням: http://{ip}:{PORT}")
     print(f"  Проєктор:  http://localhost:{PORT}/board")
