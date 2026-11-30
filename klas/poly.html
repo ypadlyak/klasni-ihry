@@ -1,0 +1,774 @@
+<title>Полігональна лисиця</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+/* Layout: a drawing canvas with a low-poly fox on the left, score + instruction card on the right; stacks on phones. */
+:root{
+  --bg:#e7ecef; --panel:#ffffff; --paper:#fbfaf5; --grid:#e9ece6;
+  --ink:#252a31; --muted:#5b6572; --line:#d5dce2;
+  --guide:#3a78d6; --horizon:#6c7f95; --accent:#e9752b; --hint:#8a5bd6;
+  --ok:#2b9a58; --err:#d43f3f; --chip:#f1f4f6; --gold:#d99a00;
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.3rem,2.6vw,1.9rem);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.95rem}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:.85rem;font-weight:600;border:1.5px solid transparent}
+.steps li .n{font-variant-numeric:tabular-nums}
+.steps li.done{color:var(--ink)}
+.steps li .st{color:var(--gold);letter-spacing:-.05em}
+.steps li .st .off{color:var(--line)}
+.steps li.cur{border-color:var(--accent);color:var(--ink);background:var(--panel)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(0,0,0,.35);overflow:hidden;min-width:0}
+#cv{display:block;width:100%;height:auto;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+#cv.filling{cursor:pointer}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.92rem;color:var(--muted)}
+.who b{color:var(--ink)}
+.linkbtn{border:none;background:none;padding:0;color:var(--guide);text-decoration:underline;font-weight:600;font-size:.88rem;cursor:pointer}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px}
+.tile{background:var(--chip);border-radius:6px;padding:7px 9px;display:flex;flex-direction:column;min-width:0}
+.tile b{font-family:var(--f-display);font-weight:500;font-size:1.25rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.03em}
+.tile.hot b{color:var(--accent)}
+.tile.warn{background:var(--err)}
+.tile.warn b,.tile.warn span{color:#fff}
+.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.18)}}
+.eyebrow{font-size:.85rem;letter-spacing:.02em;color:var(--muted);font-weight:700}
+.panel h2{font-family:var(--f-display);font-weight:500;font-size:1.3rem;margin:0;line-height:1.25;text-wrap:balance}
+.task{font-size:1.05rem;margin:0}
+.why{font-size:.92rem;color:var(--muted);margin:0;padding-left:12px;border-left:3px solid var(--line)}
+.msg{min-height:3em;padding:10px 12px;border-radius:6px;background:var(--chip);font-weight:600;font-size:.98rem}
+.msg.ok{color:var(--ok)}
+.msg.err{color:var(--err);animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-size:1.05rem;padding:12px 18px}
+button.on{border-color:var(--hint);color:var(--hint)}
+button.warn{border-color:var(--err);color:var(--err)}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{aspect-ratio:1;max-width:100%;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
+.sw.sel{outline:3px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{flex:none;display:inline-block;width:22px;height:0;border-top:3px solid}
+.legend i.dot{width:12px;height:12px;border:none;border-radius:50%;background:var(--accent)}
+.legend i.g{border-top:2px dashed var(--guide)}
+.legend i.h{border-top:3px dotted var(--hint)}
+.legend i.k{border-top:4px solid var(--ok)}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{padding:4px 10px;border-radius:999px;border:1.5px solid var(--gold);font-weight:700;font-size:.85rem}
+.badge.off{opacity:.35;border-color:var(--line)}
+.lbh{font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;gap:8px}
+.lb{display:flex;flex-direction:column;gap:2px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.lb div{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:4px 8px;border-radius:4px}
+.lb div span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .me{background:var(--chip);font-weight:700}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+/* name dialog */
+.modal{position:fixed;inset:0;background:rgba(12,16,22,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.card{background:var(--panel);color:var(--ink);border-radius:10px;padding:24px;max-width:430px;width:100%;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.card h2{font-family:var(--f-display);font-weight:700;font-size:1.4rem;margin:0}
+.card p{margin:0;color:var(--muted)}
+.card input{font:inherit;font-size:1.15rem;padding:11px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+/* prize cards: a deliberate single look (holographic foil), same in both themes */
+.pcard{position:relative;width:min(260px,70vw);aspect-ratio:5/7;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;overflow:hidden;box-shadow:0 18px 40px -14px rgba(0,0,0,.6);text-shadow:0 1px 3px rgba(0,0,0,.45);margin:0 auto;animation:flipIn .9s cubic-bezier(.2,.9,.3,1.3)}
+.pcard::before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0 20%,rgba(255,255,255,.55) 28%,transparent 36% 70%,rgba(255,255,255,.35) 78%,transparent 86%);animation:spin 4s linear infinite;mix-blend-mode:overlay;pointer-events:none}
+.pcard>*{position:relative}
+.card{max-height:calc(100vh - 32px);overflow-y:auto}
+.selfie{display:flex;flex-direction:column;gap:10px;align-items:center}
+.shot{width:150px;height:150px;border-radius:14px;background:var(--chip);overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8rem;color:var(--muted);padding:0}
+.shot span{padding:12px}
+.shot video,.shot img{width:100%;height:100%;object-fit:cover}
+.shot video{transform:scaleX(-1)}
+.filebtn{font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0}
+.pphoto{flex:1;min-height:0;margin:8px 0;border-radius:10px;background-size:cover;background-position:center;border:3px solid rgba(255,255,255,.75);position:relative}
+.pplace{position:absolute;top:-12px;right:-12px;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.6);font-family:var(--f-display);font-weight:700;font-size:1.4rem;display:flex;align-items:center;justify-content:center}
+.pcard.r0{background:linear-gradient(135deg,#3f4a56,#9aa8b6 50%,#e6edf3 60%,#56606b)}
+.pcard.r1{background:linear-gradient(135deg,#7a4f00,#f5c542 45%,#fff1b8 55%,#b8860b)}
+.pcard.r2{background:linear-gradient(135deg,#3b1670,#9b5cf6 50%,#e3c8ff 60%,#5b21b6)}
+.pcard.r3{background:linear-gradient(135deg,#0b3c74,#3b9cf0 50%,#c8e6ff 60%,#1d4ed8)}
+.prar{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.pnum{font-family:var(--f-display);font-weight:700;font-size:5.5rem;line-height:1;text-align:center}
+.ptitle{font-family:var(--f-display);font-weight:500;font-size:1.05rem;line-height:1.25}
+.pname{font-weight:700;font-size:1.05rem;margin-top:4px}
+.paura{font-family:var(--f-display);font-weight:700;font-size:1.2rem;align-self:flex-end;background:rgba(0,0,0,.28);padding:3px 10px;border-radius:999px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flipIn{from{transform:perspective(800px) rotateY(100deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.prizes{display:flex;flex-wrap:wrap;gap:6px}
+.prizes span{font-size:.8rem;font-weight:700;color:#fff;padding:3px 9px;border-radius:999px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.prizes .r1{background:#c9970f}.prizes .r2{background:#7c3aed}.prizes .r3{background:#2563eb}
+.podium{display:flex;flex-direction:column;gap:4px}
+.podium div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:var(--chip);font-weight:700}
+/* drawing page: the canvas stays white in both themes, like a real sheet */
+:root{--desk:#cfd6dc}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--desk:#0f1317}}
+:root[data-theme="dark"]{--desk:#0f1317}
+.desk{background:var(--desk);padding:20px 16px;display:flex;justify-content:center}
+.page{width:100%;max-width:560px;background:#fff;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.28);padding:12px}
+.page.fresh{animation:pflash .9s ease-out}
+@keyframes pflash{0%{box-shadow:0 0 0 7px var(--ok)}}
+.cvs svg{display:block;width:100%;height:auto;user-select:none;touch-action:manipulation}
+.face{transition:fill .35s}
+.ghost{fill:rgba(138,91,214,.08);stroke:#8a5bd6;stroke-width:3;stroke-dasharray:8 6;pointer-events:none}
+.ghost.sel{fill:none;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{stroke-opacity:.35}}
+.poly{fill:none;stroke:#1d4ed8;stroke-width:3;stroke-linejoin:round}
+.vx{fill:#fff;stroke:#1d4ed8;stroke-width:3;cursor:pointer}
+.vx:hover{fill:#bfdbfe}
+.vx.used{fill:#1d4ed8}
+.vx.close{fill:#22c55e;stroke:#15803d;r:12}
+.vx.hl{stroke:#8a5bd6;stroke-width:5;fill:#ede4ff}
+.status{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);background:var(--panel)}
+.status b{color:var(--ink);font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{padding:12px 16px;font-size:1.02rem;text-align:left}
+.opts button.okb{border-color:var(--ok);color:var(--ok)}
+.opts button.hl,.tones button.hl{border-color:var(--hint);color:var(--hint);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 25%,transparent)}
+.tones{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tones button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px}
+.tones small{font-size:.75rem;color:var(--muted);font-weight:600}
+.sw3{display:block;width:42px;height:42px;border-radius:8px;border:1.5px solid rgba(0,0,0,.2)}
+.ptsf{position:fixed;z-index:70;font-family:var(--f-display);font-size:28px;font-weight:700;color:var(--ok);pointer-events:none;text-shadow:0 0 4px var(--panel),0 0 2px var(--panel);transform:translate(-50%,-100%);animation:riseh 1.3s ease-out forwards}
+@keyframes riseh{to{transform:translate(-50%,-100%) translateY(-60px);opacity:0}}
+/* neon skin, unlocked by a top-3 card */
+.sheet.neon .desk{background:#070b18}
+.sheet.neon .page{background:#0b1020;box-shadow:0 0 26px -4px #ff4fd8}
+.sheet.neon .face{filter:hue-rotate(250deg) saturate(1.6)}
+@media (prefers-reduced-motion: reduce){.page.fresh,.ptsf,.msg.err,.bump,.ghost.sel{animation:none}.face{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Полігональна лисиця</h1>
+      <div class="sub">7 клас · Полігональна графіка: ламана, грані, світло і тінь</div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+  </header>
+  <div class="app">
+    <div class="sheet" id="sheet">
+      <div class="desk" id="desk" aria-label="Сторінка документа"></div>
+      <div class="status" id="status"></div>
+    </div>
+    <aside class="panel">
+      <div class="who"><span>Працює: <b id="whoName">...</b></span><button class="linkbtn" id="bName" type="button">змінити</button></div>
+      <div class="hud">
+        <div class="tile"><span>БАЛИ</span><b id="hScore">0</b></div>
+        <div class="tile" id="tStreak"><span>СЕРІЯ</span><b id="hStreak">0</b></div>
+        <div class="tile"><span>ЧАС</span><b id="hTime">0:00</b></div>
+        <div class="tile" id="tRank" hidden><span>МІСЦЕ</span><b id="hRank">-</b></div>
+        <div class="tile" id="tRound" hidden><span>ДО КІНЦЯ</span><b id="hRound">-</b></div>
+      </div>
+      <div class="eyebrow" id="eyebrow"></div>
+      <h2 id="title"></h2>
+      <p class="task" id="task"></p>
+      <p class="why" id="why"></p>
+      <div id="extra"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="btns">
+        <button id="bHint" type="button">Підказка</button>
+        <button id="bReset" type="button">Почати спочатку</button>
+        <button id="bNeon" type="button" hidden>Неоновий режим</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="nameModal" hidden>
+  <form class="card" id="nameForm">
+    <h2>Привіт!</h2>
+    <p>Напиши своє імʼя і прізвище, щоб потрапити в рейтинг класу.</p>
+    <input type="text" id="nameIn" maxlength="40" autocomplete="off" placeholder="Імʼя Прізвище">
+    <div class="selfie">
+      <div class="shot"><video id="vid" playsinline muted hidden></video><img id="selfImg" alt="Твоє селфі" hidden><span id="shotPh">Тут буде твоє селфі для картки</span></div>
+      <div class="btns" style="justify-content:center">
+        <button type="button" id="bCam">Увімкнути камеру</button>
+        <button type="button" id="bSnap" class="primary" hidden>Зробити фото</button>
+        <label class="filebtn" id="fileLbl" hidden>Обрати фото<input type="file" id="fileIn" accept="image/*" capture="user"></label>
+        <button type="button" id="bDropPh" hidden>Без фото</button>
+      </div>
+      <p class="note" id="camNote">Селфі буде на твоїй картці. Фото лишається тільки на цьому компʼютері і нікуди не надсилається.</p>
+    </div>
+    <button class="primary" type="submit">Почати</button>
+    <p class="note">Бали дають за кожну правильну дію. Без помилок підряд набирається серія, і бали ростуть.</p>
+    <p class="note">Перші три місця на кінець уроку отримають колекційні картки:</p>
+    <div class="prizes"><span class="r1">Легендарна</span><span class="r2">Епічна</span><span class="r3">Рідкісна</span></div>
+  </form>
+</div>
+<div class="modal" id="cerModal" hidden><div class="card" id="cerCard"></div></div>
+<canvas id="fx" hidden></canvas>
+
+<script>
+(function(){
+const KEY='pl7-v1', NKEY='pl7-name', LKEY='pl7-local';
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+const SKEY='pl7-selfie', DKEY='pl7-day', SESSKEY='pl7-session';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cm=n=>String(n).replace('.',',');
+
+// ---------- document state ----------
+// a low-poly fox head: vertices and faces; light comes from the upper left
+const PT={A:[60,40],B:[120,140],C:[40,160],D:[340,40],E:[280,140],F:[360,160],G:[200,170],H:[200,330],I:[90,230],J:[310,230],K:[200,250]};
+const TONE={1:'#f8b878',2:'#ef8e45',3:'#d8661f',4:'#a9480f'};
+const TNAME={1:'найсвітліший',2:'світлий',3:'темний',4:'найтемніший'};
+const FACES={
+  earL:{v:'ABC',side:'L',name:'ліве вухо'}, earR:{v:'DEF',side:'R',tone:4},
+  sideL:{v:'CBI',side:'L',tone:1}, sideR:{v:'FEJ',side:'R',tone:3},
+  top:{v:'BEG',side:'C',tone:1}, F1:{v:'BGI',side:'L',tone:2}, F2:{v:'GEJ',side:'R',name:'права частина лоба'},
+  F3:{v:'IGK',side:'L',name:'ліва частина морди'}, F4:{v:'GJK',side:'R',tone:3},
+  F5:{v:'IKH',side:'L',name:'ліва щелепа'}, F6:{v:'KJH',side:'R',tone:4}
+};
+const ORDER=['earL','earR','sideL','sideR','top','F1','F2','F3','F4','F5','F6'];
+const shared=(a,b)=>[...FACES[a].v].filter(p=>FACES[b].v.includes(p)).length>=2;
+const NEIGH={};ORDER.forEach(a=>NEIGH[a]=ORDER.filter(b=>b!==a&&shared(a,b)));
+const STUDENT=['earL','F2','F3','F5'];
+const newDoc=()=>{const f={};ORDER.forEach(k=>{if(!STUDENT.includes(k))f[k]={tone:FACES[k].tone,line:false}});return {faces:f,path:[],view:null}};
+const newState=()=>({done:[],scored:[],score:0,streak:0,bestStreak:0,mistakes:0,hints:0,stepMist:{},clean:true,t0:null,t1:null,bonus:null,doc:newDoc(),attempt:Math.random().toString(36).slice(2,10)});
+let S=newState(), name='';
+let showHint=false, fresh=false, resetArm=false, showBuild=false, down=null;
+let online=false, board=[];
+const clearRubber=()=>{};
+function isDone(id){return S.done.some(x=>x.id===id)}
+// which tone is right for a face: its side of the light, and not the same as a painted neighbour
+function goodTones(k){
+  const side=FACES[k].side, group=side==='L'?[1,2]:side==='R'?[3,4]:[1,2,3,4];
+  return group.filter(t=>!NEIGH[k].some(n=>S.doc.faces[n]&&S.doc.faces[n].tone===t));
+}
+
+// ---------- the lesson, step by step ----------
+const buildT=k=>({kind:'build',face:k,targets:[{id:'b_'+k,apply:d=>{d.faces[k]={tone:null,line:true};d.path=[]}}]});
+const toneT=k=>({kind:'tone',face:k,targets:[{id:'t_'+k}]});
+const STEPS=[
+ {t:'Що таке полігон',phases:[
+  {kind:'choice',text:'У комп’ютерній графіці полігон це...',
+   why:'Полігон це багатокутник. З багатьох маленьких багатокутників складають обʼємні фігури: так малюють і в іграх, і в полігональній графіці.',
+   opts:[{label:'багатокутник, з яких складають малюнок',tid:'q1'},{label:'одна крапка зображення',err:'Крапка зображення це піксель. Полігон більший: це цілий багатокутник.'},{label:'коло',err:'Коло не має кутів. Полігон це багатокутник.'},{label:'тінь від предмета',err:'Тінь передають кольором полігонів, але сам полігон це багатокутник.'}],
+   targets:[{id:'q1'}]},
+  {kind:'choice',text:'Яка найменша кількість вершин у багатокутника?',
+   why:'Трикутник найпростіший багатокутник. Тому художники найчастіше ріжуть форму саме на трикутники.',
+   opts:[{label:'2',err:'Дві точки дають лише відрізок, а не фігуру.'},{label:'3',tid:'q2'},{label:'4',err:'Чотирикутник можливий, але є фігура з меншою кількістю вершин.'},{label:'5',err:'Значно менше.'}],
+   targets:[{id:'q2'}]}]},
+ {t:'Ламана',phases:[
+  Object.assign(buildT('earL'),{text:'Інструмент «Ламана» малює лінію з відрізків. Клацни по черзі три вершини лівого вуха (воно позначене пунктиром), а потім ще раз <b>першу</b> вершину, щоб замкнути фігуру.',
+   why:'Поки ламана не замкнена, це лише лінія, і залити її не вийде. Замкнена ламана стає багатокутником.'})]},
+ {t:'Заливка і контур',phases:[
+  Object.assign(toneT('earL'),{text:'Залий вухо. Сонце світить <b>зліва згори</b>: ліві грані світлі, праві темні. А сусідні грані мають бути різного кольору.',
+   why:'Різні відтінки сусідніх граней створюють обʼєм. Однаковий колір поруч зливає грані в одну пляму.'}),
+  {kind:'choice',text:'Між гранями видно чорні контури. Що обрати в «Колір лінії», щоб шви зникли?',
+   why:'У полігональному малюнку контур роблять прозорим або такого самого кольору, як заливка.',
+   opts:[{label:'Чорний',err:'Чорний контур саме і видно як шов.'},{label:'Прозорий',tid:'line_off',set:d=>{d.faces.earL.line=false}},{label:'Товстіший',err:'Товстіший контур стане ще помітнішим.'}],
+   targets:[{id:'line_off'}]}]},
+ {t:'Голова лисиці',phases:[
+  Object.assign(buildT('F2'),{text:'Побудуй <b>праву частину лоба</b>: клацни три її вершини і замкни фігуру.',why:'Відтворюючи малюнок, ріж його на трикутники по видимих гранях.'}),
+  Object.assign(toneT('F2'),{text:'Залий праву частину лоба. Згадай: де світло і які кольори вже поруч.',why:'Права сторона в тіні, а темних відтінків два. Обери той, якого ще немає поруч.'}),
+  Object.assign(buildT('F3'),{text:'Тепер <b>ліва частина морди</b>.',why:'Грані мають спільні вершини, тому між ними не лишається дірок.'}),
+  Object.assign(toneT('F3'),{text:'Залий ліву частину морди.',why:'Ліва сторона освітлена: світлий або найсвітліший. Подивись на сусідів.'}),
+  Object.assign(buildT('F5'),{text:'І остання грань: <b>ліва щелепа</b>.',why:'Щелепа сходиться в кінчику носа внизу.'}),
+  Object.assign(toneT('F5'),{text:'Залий ліву щелепу.',why:'Ліва сторона, але сусіди вже мають деякі світлі відтінки.'})]},
+ {t:'Де дірка?',phases:[
+  {kind:'spot',view:'gap',miss:'F4',text:'Так ти перевірятимеш малюнок однокласника. У цієї лисиці бракує одного шматка. Клацни на дірку.',
+   why:'Дірка це місце, де між гранями видно фон. Вершини сусідніх граней мають збігатися.',targets:[{id:'gap'}]},
+  {kind:'spot',view:'same',pair:['F1','F3'],text:'А тут дві сусідні грані однакового кольору, і обʼєм зник. Клацни на будь-яку з них.',
+   why:'Коли сусідні грані одного кольору, вони зливаються в одну пласку пляму.',targets:[{id:'same'}]}]},
+ {t:'Обʼєм',phases:[
+  {kind:'choice',text:'Що буде, якщо всі шматки лисиці зробити одного кольору?',
+   why:'Обʼєм у полігональному малюнку створюють лише відтінки граней.',
+   opts:[{label:'Малюнок стане пласким, як силует',tid:'q3'},{label:'Лисиця стане обʼємнішою',err:'Навпаки: зникнуть світло і тінь, а з ними обʼєм.'},{label:'Нічого не зміниться',err:'Зміниться: зникнуть світло і тінь.'},{label:'Зʼявляться дірки',err:'Дірок не буде, але межі між гранями зникнуть.'}],
+   targets:[{id:'q3'}]},
+  {kind:'choice',text:'Як намалювати полігонами коло?',
+   why:'Коло з полігонів завжди трохи кутасте. Що більше граней, то плавніший край.',
+   opts:[{label:'Не можна ніяк',err:'Можна наблизитися: багато маленьких граней.'},{label:'Одним великим трикутником',err:'Трикутник має кути, колом він не стане.'},{label:'Багатьма маленькими гранями: що більше, то кругліше',tid:'q4'},{label:'Інструментом «Ламана» з двох точок',err:'З двох точок виходить лише відрізок.'}],
+   targets:[{id:'q4'}]}]}
+];
+const TARGET={};{const seen=new Set();STEPS.forEach(s=>s.phases.forEach(p=>p.targets.forEach(t=>{if(seen.has(t.id))throw new Error('duplicate target id '+t.id);seen.add(t.id);TARGET[t.id]=t})));}
+
+function cur(){
+  for(let si=0;si<STEPS.length;si++){const ph=STEPS[si].phases;
+    for(let pi=0;pi<ph.length;pi++)if(ph[pi].targets.some(t=>!isDone(t.id)))return {si,pi,ph:ph[pi]};}
+  return null;
+}
+function phaseDone(ph){return ph.targets.every(t=>isDone(t.id))}
+function stepDone(si){return STEPS[si].phases.every(phaseDone)}
+function stars(si){if(!stepDone(si))return 0;const m=S.stepMist[si]||0;return m===0?3:m<=2?2:1}
+function totalStars(){let s=0;STEPS.forEach((_,i)=>s+=stars(i));return s}
+function secs(){if(!S.t0)return 0;return Math.round(((S.t1||Date.now())-S.t0)/1000)}
+const balW=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'бал':a>=2&&a<=4&&(b<12||b>14)?'бали':'балів'};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function badges(){
+  return [
+    ['Снайпер','жодної помилки',S.t1&&S.mistakes===0],
+    ['Блискавка','швидше за 6 хвилин',S.t1&&secs()<360],
+    ['Серія 10','10 правильних підряд',S.bestStreak>=10],
+    ['Без підказок','жодної підказки',S.t1&&S.hints===0],
+    ['Майстер світла','усі відтінки з першої спроби',stepDone(3)&&!S.stepMist[2]&&!S.stepMist[3]]
+  ];
+}
+
+// ---------- the drawing ----------
+const pts=k=>[...FACES[k].v].map(p=>PT[p].join(',')).join(' ');
+function viewFaces(c){
+  // the spot-the-mistake steps show a ready fox with one flaw
+  if(c&&c.ph.kind==='spot'){
+    const f={};ORDER.forEach(k=>f[k]={tone:FACES[k].tone||{earL:2,F2:4,F3:1,F5:2}[k],line:false});
+    if(c.ph.miss)delete f[c.ph.miss];
+    if(c.ph.pair)f[c.ph.pair[1]].tone=f[c.ph.pair[0]].tone;
+    return f;
+  }
+  return S.doc.faces;
+}
+function renderPage(){
+  const c=cur(),desk=$('desk'),faces=viewFaces(c);
+  const building=c&&c.ph.kind==='build'&&!timeUp();
+  const target=c&&(c.ph.kind==='build'||c.ph.kind==='tone')?c.ph.face:null;
+  let s='<div class="page'+(fresh?' fresh':'')+'"><div class="cvs"><svg viewBox="0 0 400 370" id="svg">';
+  s+='<rect x="0" y="0" width="400" height="370" fill="#fff"/>';
+  s+='<g class="sun"><circle cx="22" cy="22" r="12" fill="#ffd54a"/><path d="M40 30 L70 52" stroke="#e0b100" stroke-width="3" stroke-dasharray="4 4"/></g>';
+  ORDER.forEach(k=>{const f=faces[k];if(!f)return;
+    s+='<polygon class="face" data-face="'+k+'" points="'+pts(k)+'" fill="'+(f.tone?TONE[f.tone]:'none')+'" stroke="'+(f.line?'#222':(f.tone?TONE[f.tone]:'#222'))+'" stroke-width="'+(f.line?2.5:1)+'" stroke-linejoin="round"/>';});
+  if(!building&&faces.F1&&faces.F4)s+='<g class="eyes" pointer-events="none"><ellipse cx="160" cy="196" rx="9" ry="6" fill="#1d1d1d" transform="rotate(20 160 196)"/><ellipse cx="240" cy="196" rx="9" ry="6" fill="#1d1d1d" transform="rotate(-20 240 196)"/><path d="M188 316 L212 316 L200 332 Z" fill="#1d1d1d"/></g>';
+  if(target&&!(faces[target]&&c.ph.kind==='tone'))s+='<polygon class="ghost" points="'+pts(target)+'"/>';
+  if(target&&c.ph.kind==='tone')s+='<polygon class="ghost sel" points="'+pts(target)+'"/>';
+  // the line being drawn
+  const P=S.doc.path;
+  if(building&&P.length)s+='<polyline class="poly" points="'+P.map(p=>PT[p].join(',')).join(' ')+'"/>';
+  if(building||c&&c.ph.kind==='build')Object.keys(PT).forEach(p=>{
+    const inT=target&&FACES[target].v.includes(p), first=P[0]===p, used=P.includes(p);
+    const hl=showHint&&inT&&(P.length===3?first:!used);
+    s+='<circle class="vx'+(used?' used':'')+(first&&P.length>=3?' close':'')+(hl?' hl':'')+'" data-p="'+p+'" cx="'+PT[p][0]+'" cy="'+PT[p][1]+'" r="9"/>';
+  });
+  s+='</svg></div></div>';
+  desk.innerHTML=s;
+  const done=ORDER.filter(k=>S.doc.faces[k]&&S.doc.faces[k].tone).length;
+  $('status').innerHTML='<span>Граней: <b>'+done+' з '+ORDER.length+'</b></span><span>Світло: <b>зліва згори ☀</b></span>'+(building?'<span>Ламана: <b>'+(P.length?P.length+' '+(P.length===1?'вершина':'вершини'):'клацни першу вершину')+'</b></span>':'');
+}
+function render(){renderPage();renderPanel(cur());}
+
+$('desk').addEventListener('click',e=>{
+  const c=cur();if(!c||timeUp())return;
+  const pos={x:e.clientX,y:e.clientY};
+  if(c.ph.kind==='build'){
+    const v=e.target.closest('[data-p]');if(!v)return;
+    const p=v.dataset.p,k=c.ph.face,need=FACES[k].v,P=S.doc.path;
+    if(P.length&&p===P[0]){
+      if(P.length<3)return fail('Багатокутник має щонайменше три вершини. Додай ще одну.',c.si);
+      if(need.split('').every(q=>P.includes(q)))return accept([c.ph.targets[0].id],pos);
+      return fail('Фігура вийшла не та, що позначена пунктиром.',c.si);
+    }
+    if(P.includes(p))return fail('Ця вершина вже є в ламаній. Щоб замкнути фігуру, клацни першу вершину.',c.si);
+    if(!need.includes(p)){S.doc.path=[];return fail('Ця вершина не належить до грані «'+FACES[k].name+'». Ламану скинуто: почни знову з вершин на пунктирі.',c.si)}
+    P.push(p);save();renderPage();
+    say(P.length<3?'Вершина '+P.length+'. Далі наступна.':'Три вершини є. Тепер клацни першу, щоб замкнути фігуру.','');
+    return;
+  }
+  if(c.ph.kind==='spot'){
+    const f=e.target.closest('[data-face]');
+    if(c.ph.miss){
+      const r=$('svg').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*400,y=(e.clientY-r.top)/r.height*370;
+      if(inPoly(x,y,FACES[c.ph.miss].v))return accept(['gap'],pos);
+      return fail(f?'Тут шматок є. Шукай місце, де видно білий фон усередині лисиці.':'Це фон навколо лисиці. Дірка всередині малюнка.',c.si);
+    }
+    if(f&&c.ph.pair.includes(f.dataset.face))return accept(['same'],pos);
+    return fail(f?'Ця грань відрізняється від сусідів. Шукай дві поруч, що злились в одну пляму.':'Клацни на саму лисицю.',c.si);
+  }
+});
+function inPoly(x,y,vs){
+  const P=[...vs].map(p=>PT[p]);let inside=false;
+  for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];
+    if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside;}
+  return inside;
+}
+function pickTone(c,t,e){
+  if(timeUp())return;
+  const k=c.ph.face,good=goodTones(k),pos=ptE(e);
+  if(good.includes(t)){S.doc.faces[k].tone=t;if(k!=='earL')S.doc.faces[k].line=false;return accept([c.ph.targets[0].id],pos)}
+  const side=FACES[k].side;
+  if(side==='L'&&t>2)return fail('Ця грань на лівому боці, а світло зліва: вона освітлена. Потрібен світлий відтінок.',c.si);
+  if(side==='R'&&t<3)return fail('Ця грань на правому боці, у тіні. Потрібен темний відтінок.',c.si);
+  return fail('Поруч уже є грань такого кольору: межа між ними зникне. Візьми інший відтінок з тієї самої групи.',c.si);
+}
+
+// ---------- side panel ----------
+function ptE(e){
+  if(!e)return null;
+  if(e.clientX||e.clientY)return {x:e.clientX,y:e.clientY};
+  const t=e.currentTarget||e.target;if(t&&t.getBoundingClientRect){const r=t.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top}}
+  return null;
+}
+function optBtn(o,onClick){
+  const b=document.createElement('button');b.type='button';
+  const done=o.tid&&isDone(o.tid);
+  b.className=(done?'okb ':'')+(showHint&&o.tid&&!done?'hl':'');
+  b.innerHTML='<span>'+esc(o.label)+'</span>';
+  b.onclick=onClick;return b;
+}
+function pick(o,c,e){
+  if(timeUp())return;
+  const pos=ptE(e);
+  if(o.tid){if(isDone(o.tid))return;if(o.set)o.set(S.doc);accept([o.tid],pos);}
+  else fail(o.err||'Не те. Спробуй ще.',c.si);
+}
+function renderPanel(c){
+  const ul=$('steps');ul.innerHTML='';
+  STEPS.forEach((s,i)=>{const li=document.createElement('li');
+    const dn=stepDone(i);
+    li.className=dn?'done':(c&&c.si===i?'cur':'');
+    let st='';
+    if(dn){const n=stars(i);st=' <span class="st">'+'★'.repeat(n)+'<span class="off">'+'★'.repeat(3-n)+'</span></span>';}
+    li.innerHTML='<span class="n">'+(i+1)+'</span> '+s.t+st;ul.appendChild(li);});
+  const ex=$('extra');ex.innerHTML='';
+  $('bHint').hidden=!c;
+  $('bHint').classList.toggle('on',showHint);
+  $('bHint').textContent=showHint?'Сховати підказку':'Підказка';
+  $('bReset').textContent=resetArm?'Точно? Бали обнуляться':'Почати спочатку';
+  $('bReset').classList.toggle('warn',resetArm);
+  $('bReset').disabled=timeUp();
+  renderHud();
+  if(!c){
+    const b=S.bonus||{time:0,stars:0};
+    $('eyebrow').textContent='Фініш';
+    $('title').textContent='Лисиця готова!';
+    $('task').innerHTML='Твій результат: <b>'+S.score+' '+balW(S.score)+'</b> за '+fmt(secs())+'.';
+    $('why').textContent='Тепер у Google Малюнках: відтвори полігональний малюнок із заняття. Файл назви «Полігони, '+(name||'Прізвище Імʼя')+'», акаунт у класу спільний, чужий файл не відкривай. Ламана, замкнути, залити, прозорий контур, і пам’ятай про світло.';
+    ex.innerHTML=
+      '<div style="margin-bottom:12px">'+cardHtml(myCardIdx(),name||'Гравець')+'</div>'+
+      '<div class="sum">'+
+        '<div class="tile"><span>ЗІРКИ</span><b>'+totalStars()+' з '+STEPS.length*3+'</b></div>'+
+        '<div class="tile"><span>ПОМИЛКИ</span><b>'+S.mistakes+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЗІРКИ</span><b>+'+b.stars+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЧАС</span><b>+'+b.time+'</b></div>'+
+      '</div>'+
+      '<div class="badges" style="margin-top:10px">'+badges().map(([n,dd,on])=>'<span class="badge'+(on?'':' off')+'" title="'+dd+'">'+n+'</span>').join('')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><div class="lbh"><span>'+(online?'Рейтинг класу':'Мої спроби на цьому компʼютері')+'</span>'+(online&&myRank()?'<span>Ти '+myRank()+'-й</span>':'')+'</div>'+boardHtml(10)+
+      (online?'':'<p class="note">Рейтинг класу працює, коли гру відкрито з учительського ноутбука.</p>')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><p class="note">Наприкінці уроку перші три місця отримають колекційні картки і неонову лисицю. Ще є час покращити результат!</p>'+
+      '<div class="prizes"><span class="r1">1: Легендарна</span><span class="r2">2: Епічна</span><span class="r3">3: Рідкісна</span></div></div>';
+    const bx=document.createElement('div');bx.className='btns';bx.style.marginTop='12px';
+    const b2=document.createElement('button');b2.type='button';b2.className='primary';b2.textContent='Ще раз, на кращий результат';
+    b2.disabled=timeUp();
+    b2.onclick=()=>{S=newState();showHint=false;save();say('Нова спроба. Цього разу без помилок і швидше!','ok');render();sync();};
+    bx.append(b2);ex.appendChild(bx);
+    return;
+  }
+  if(timeUp()){
+    $('eyebrow').textContent='Таймер';
+    $('title').textContent='Час вийшов!';
+    $('task').textContent='Цю лисицю не завершено, тому в рейтинг вона не йде. Зараховуються лише завершені спроби.';
+    $('why').textContent='Подивись на рейтинг на проєкторі. Наступного разу не зупиняйся надовго на одному кроці.';
+    $('bHint').hidden=true;
+    return;
+  }
+  const s=STEPS[c.si],ph=c.ph;
+  $('eyebrow').textContent='Крок '+(c.si+1)+' з '+STEPS.length+(s.phases.length>1?' · частина '+(c.pi+1)+' із '+s.phases.length:'');
+  $('title').textContent=s.t;
+  $('task').innerHTML=ph.text;
+  $('why').textContent=ph.why||'';
+  if(ph.kind==='choice'){
+    const box=document.createElement('div');box.className='opts';
+    ph.opts.forEach(o=>box.appendChild(optBtn(o,e=>pick(o,c,e))));
+    ex.appendChild(box);
+  }
+  if(ph.kind==='tone'){
+    const box=document.createElement('div');box.className='tones';
+    const good=goodTones(ph.face);
+    [1,2,3,4].forEach(t=>{const b=document.createElement('button');b.type='button';
+      b.className=showHint&&good.includes(t)?'hl':'';
+      b.innerHTML='<span class="sw3" style="background:'+TONE[t]+'"></span><small>'+TNAME[t]+'</small>';
+      b.onclick=e=>pickTone(c,t,e);box.appendChild(b)});
+    ex.appendChild(box);
+    const nb=NEIGH[ph.face].filter(n=>S.doc.faces[n]&&S.doc.faces[n].tone).map(n=>TNAME[S.doc.faces[n].tone]);
+    const p=document.createElement('p');p.className='note';p.style.marginTop='8px';
+    p.textContent='Грань на '+(FACES[ph.face].side==='L'?'лівому, освітленому':'правому, затіненому')+' боці. Сусіди вже мають: '+([...new Set(nb)].join(', ')||'нічого')+'.';
+    ex.appendChild(p);
+  }
+  if(ph.kind==='build'){
+    const p=document.createElement('p');p.className='note';
+    p.textContent='Клацай вершини просто на малюнку. Перша вершина замикає фігуру.';
+    ex.appendChild(p);
+    if(S.doc.path.length){const b=document.createElement('button');b.type='button';b.textContent='Скинути ламану';b.style.marginTop='8px';
+      b.onclick=()=>{S.doc.path=[];save();render();};ex.appendChild(b)}
+  }
+  if(ph.kind==='spot'&&showHint){const h=document.createElement('p');h.className='note';h.textContent=ph.miss?'Підказка: дірка праворуч від носа, нижче очей.':'Підказка: подивись на ліву половину морди.';ex.appendChild(h)}
+}
+
+// ---------- scoring ----------
+const OK=['Так!','Правильно!','Чудово!','Саме так!','Є!','Молодець!'];
+function award(key,base){
+  if(S.scored.includes(key)) return 0;
+  S.scored.push(key);
+  if(!S.t0) S.t0=Date.now();
+  let pts=base;
+  if(base>=10){ S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak); pts+= (S.clean?5:0) + Math.min(S.streak,10); }
+  S.score+=pts; S.clean=true;
+  bump('hScore'); if(base>=10) bump('hStreak');
+  return pts;
+}
+function accept(ids,pos,quiet){
+  if(timeUp())return;
+  const before=cur();
+  let pts=0;
+  ids.forEach(id=>{if(isDone(id))return;S.done.push({id});const t=TARGET[id];if(t&&t.apply)t.apply(S.doc);pts+=award(id,10);});
+  fresh=true; showHint=false; resetArm=false;
+  let m=OK[Math.floor(Math.random()*OK.length)]+(pts?' +'+pts:'');
+  if(S.streak>=3&&pts) m+=' Серія ×'+S.streak+'!';
+  const after=cur();
+  if(before && phaseDone(before.ph)){
+    if(before.ph.done) m=before.ph.done+(pts?' +'+pts:'');
+    if(after && after.si!==before.si){const n=stars(before.si);m+=' Крок '+(before.si+1)+': '+'★'.repeat(n)+'☆'.repeat(3-n);}
+  }
+  if(!after) finish();
+  else if(!quiet) say(m,'ok');
+  save(); render(); sync();
+  setTimeout(()=>{if(fresh){fresh=false;renderPage();}},900);
+  if(pos&&pts) floatPts(pos,'+'+pts);
+}
+function finish(){
+  S.t1=Date.now();
+  const sec=secs();
+  const bt=Math.max(0,Math.round((600-sec)/4)), bs=totalStars()*10;
+  S.bonus={time:bt,stars:bs}; S.score+=bt+bs; S.doc.printed=true;
+  ls.set(LKEY,JSON.stringify(localBoard().concat([{name,score:S.score,finished:true,time:sec}]).sort((a,b)=>b.score-a.score).slice(0,20)));
+  say('Лисиця готова! Бонус за зірки +'+bs+', за час +'+bt+'.','ok');
+  confetti();
+}
+function fail(text,si){
+  S.mistakes++; S.streak=0; S.clean=false; S.stepMist[si]=(S.stepMist[si]||0)+1;
+  save(); render(); sync();
+  say(text,'err');
+}
+function floatPts(pos,txt){
+  if(!txt||!pos)return;
+  const t=document.createElement('div');t.className='ptsf';t.textContent=txt;
+  t.style.left=pos.x+'px';t.style.top=pos.y+'px';document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1400);
+}
+
+$('bHint').onclick=()=>{showHint=!showHint; if(showHint){S.hints++;S.clean=false;save();} render();};
+$('bReset').onclick=()=>{ if(!resetArm){resetArm=true;render();setTimeout(()=>{if(resetArm){resetArm=false;render();}},3500);return}
+  resetArm=false; S=newState(); showHint=false; save(); say('Новий документ. Почнімо спочатку.',''); render(); sync(); };
+
+function say(t,cls){const m=$('msg');m.className='msg';void m.offsetWidth;m.className='msg '+(cls||'');m.textContent=t;}
+function bump(id){const e=$(id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');}
+function renderHud(){
+  $('hScore').textContent=S.score;
+  $('hStreak').textContent=S.streak?('×'+S.streak):'0';
+  $('tStreak').classList.toggle('hot',S.streak>=3);
+  $('hTime').textContent=fmt(secs());
+  $('whoName').textContent=name||'...';
+  const r=myRank();
+  $('tRank').hidden=!online;
+  $('hRank').textContent=r?r+' з '+board.length:'-';
+}
+function myRank(){const i=board.findIndex(b=>b.finished&&b.name.toLowerCase()===name.toLowerCase());return i<0?0:i+1}
+// ---------- class timer (set by the teacher on the projector page) ----------
+let round=null, clockOff=0, wasUp=false;
+function remaining(){return round?round.ends-(Date.now()+clockOff):null}
+function timeUp(){return !!round&&remaining()<=0}
+function tickRound(){
+  const r=remaining();
+  $('tRound').hidden=r===null;
+  if(r!==null){const s=Math.max(0,Math.ceil(r/1000));$('hRound').textContent=fmt(s);$('tRound').classList.toggle('warn',s<=60);}
+  const up=timeUp();
+  if(up&&!wasUp){wasUp=true;down=null;clearRubber();render();say('Час вийшов! Зараховуються лише завершені спроби.','err');}
+  if(!up&&wasUp){wasUp=false;render();}
+}
+
+function boardHtml(limit){
+  const rows=online?board:localBoard();
+  if(!rows.length) return '<p class="note">Поки що порожньо.</p>';
+  return '<div class="lb">'+rows.slice(0,limit).map((b,i)=>{
+    const me=b.name.toLowerCase()===name.toLowerCase();
+    return '<div class="'+(me?'me':'')+'"><span>'+(b.finished?(i+1)+'.':'')+'</span><span>'+esc(b.name)+(b.finished?'':' · працює')+'</span><span>'+(b.finished?b.score:'—')+'</span></div>';
+  }).join('')+'</div>';
+}
+
+
+// ---------- name ----------
+function askName(){$('nameModal').hidden=false;$('nameIn').value=name;showShot();setTimeout(()=>$('nameIn').focus(),50);}
+$('bName').onclick=askName;
+$('nameForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('nameIn').value.replace(/\s+/g,' ').trim().slice(0,40);
+  if(v.length<2){$('nameIn').focus();return}
+  name=v; ls.set(NKEY,name); stopCam(); $('nameModal').hidden=true;
+  say('Привіт, '+name.split(' ')[0]+'! Перший крок праворуч.','ok');
+  render(); sync();
+});
+
+// ---------- class leaderboard (only when served from the teacher laptop) ----------
+function localBoard(){try{const a=JSON.parse(ls.get(LKEY)||'[]');return Array.isArray(a)?a:[]}catch(_){return[]}}
+function stepNow(){const c=cur();return c?c.si:STEPS.length}
+function sync(){
+  if(!online||!name)return;
+  fetch('api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    session:ls.get(SESSKEY),name,attempt:S.attempt,score:S.score,step:stepNow(),steps:STEPS.length,stars:totalStars(),
+    mistakes:S.mistakes,time:secs(),finished:!!S.t1,badges:badges().filter(b=>b[2]).map(b=>b[0])})})
+  .then(r=>r.json()).then(d=>{if(d&&d.stale){newClass(d.session);return}if(d&&Array.isArray(d.board)){onData(d);if(!cur())render();}}).catch(()=>{});
+}
+function poll(){
+  if(!online)return;
+  fetch('api/board').then(r=>r.json()).then(d=>{if(d&&Array.isArray(d.board))onData(d);}).catch(()=>{});
+}
+function newClass(sess){
+  [KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));
+  ls.set(SESSKEY,sess);
+  S=newState(); name=''; selfie=null; board=[]; showHint=false; showBuild=false; down=null;
+  stopCam(); $('cerModal').hidden=true; applyNeon(); render();
+  say('Новий клас! Напиши своє імʼя, щоб почати.','');
+  askName();
+}
+function onData(d){
+  if(d.session && d.session!==ls.get(SESSKEY)){newClass(d.session);return}
+  board=d.board;
+  if('round' in d){round=d.round; if(d.now) clockOff=d.now-Date.now(); tickRound();}
+  renderHud();
+  if(d.ceremony && d.ceremony.id!==ls.get(CKEY)) showCeremony(d.ceremony);
+}
+
+// ---------- prizes ----------
+const CKEY='pl7-cer', PKEY='pl7-prize', NEONKEY='pl7-neon';
+const PRIZES=[
+  {cls:'r1',rar:'Легендарна',title:'Майстер полігонів',aura:'+1000 аури'},
+  {cls:'r2',rar:'Епічна',title:'Повелитель світла',aura:'+700 аури'},
+  {cls:'r3',rar:'Рідкісна',title:'Мисливець за дірками',aura:'+500 аури'}];
+const COMMON={cls:'r0',rar:'Звичайна',title:'Юний художник',aura:'+100 аури'};
+function cardHtml(i,nm){const p=i<0?COMMON:PRIZES[i];
+  const mid=selfie
+    ? '<div class="pphoto" style="background-image:url('+selfie+')">'+(i>=0?'<span class="pplace">'+(i+1)+'</span>':'')+'</div>'
+    : '<div class="pnum">'+(i>=0?i+1:'★')+'</div>';
+  return '<div class="pcard '+p.cls+'"><div class="prar">'+p.rar+' картка</div>'+mid+'<div><div class="ptitle">'+p.title+'</div><div class="pname">'+esc(nm)+'</div></div><div class="paura">'+p.aura+'</div></div>';}
+function myCardIdx(){const v=ls.get(PKEY);return v===null?-1:Number(v)}
+
+// ---------- selfie: stays in this browser only ----------
+let selfie=null, stream=null;
+function showShot(){
+  const img=$('selfImg');
+  if(selfie){img.src=selfie;img.hidden=false;$('shotPh').hidden=true;}
+  else{img.hidden=true;$('shotPh').hidden=!!stream;}
+  $('bDropPh').hidden=!selfie;
+  $('bCam').textContent=selfie?'Перезняти':'Увімкнути камеру';
+}
+function camFallback(t){$('camNote').textContent=t;$('fileLbl').hidden=false;}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('vid').hidden=true;$('bSnap').hidden=true;$('bCam').hidden=false;}
+function toSquare(src,w,h,mirror){
+  const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');const s=Math.min(w,h);
+  if(mirror){x.translate(320,0);x.scale(-1,1);}
+  x.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,320,320);return c.toDataURL('image/jpeg',.82);
+}
+$('bCam').onclick=async()=>{
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camFallback('Камера на цій адресі недоступна. '+(location.protocol==='http:'?'Відкрий апку за адресою з https, яку показує вчитель, або ':'Можна ')+'обери фото з файлу.');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    const v=$('vid');v.srcObject=stream;v.hidden=false;$('selfImg').hidden=true;$('shotPh').hidden=true;await v.play();
+    $('bSnap').hidden=false;$('bCam').hidden=true;
+  }catch(e){stopCam();camFallback('Камеру не вдалося увімкнути. Можна обрати фото з файлу.')}
+};
+$('bSnap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;selfie=toSquare(v,v.videoWidth,v.videoHeight,true);ls.set(SKEY,selfie);stopCam();showShot();};
+$('fileIn').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const img=new Image();
+  img.onload=()=>{selfie=toSquare(img,img.naturalWidth,img.naturalHeight,false);ls.set(SKEY,selfie);URL.revokeObjectURL(img.src);showShot();};
+  img.src=URL.createObjectURL(f);};
+$('bDropPh').onclick=()=>{selfie=null;ls.del(SKEY);showShot();};
+function showCeremony(c){
+  ls.set(CKEY,c.id);
+  const me=c.top.findIndex(t=>t.name.toLowerCase()===name.toLowerCase());
+  const box=$('cerCard');
+  if(me>=0){
+    box.innerHTML='<h2>Вітаємо! '+(me+1)+' місце!</h2>'+cardHtml(me,name)+
+      '<p>Неонову лисицю розблоковано. Сфотографуй свою картку!</p>';
+    ls.set(PKEY,String(me)); ls.set(NEONKEY,'1');
+    setTimeout(confetti,400);
+  } else {
+    const r=myRank();
+    box.innerHTML='<h2>Переможці уроку</h2><div class="podium">'+c.top.map((t,i)=>'<div><span>'+(i+1)+'. '+esc(t.name)+'</span><span>'+PRIZES[i].rar+'</span></div>').join('')+'</div>'+
+      '<p>'+(r?'Твоє місце: '+r+'. ':'')+'Наступного разу картка може бути твоєю!</p>';
+  }
+  const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=me>=0?'Забрати приз':'Закрити';
+  b.onclick=()=>{$('cerModal').hidden=true;applyNeon();};
+  box.appendChild(b);
+  $('cerModal').hidden=false;
+}
+function applyNeon(){
+  const unlocked=ls.get(PKEY)!==null;
+  $('bNeon').hidden=!unlocked;
+  const on=unlocked&&ls.get(NEONKEY)==='1';
+  $('sheet').classList.toggle('neon',on);
+  $('bNeon').textContent=on?'Звичайна лисиця':'Неоновий режим';
+  $('bNeon').classList.toggle('on',on);
+}
+$('bNeon').onclick=()=>{ls.set(NEONKEY,ls.get(NEONKEY)==='1'?'0':'1');applyNeon();};
+function detect(){
+  if(!/^https?:$/.test(location.protocol))return;
+  const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
+  fetch('api/ping',{signal:ctl.signal}).then(r=>r.ok?r.json():null).then(d=>{
+    if(d&&d.app==='poly'){
+      online=true;
+      if(d.session && d.session!==ls.get(SESSKEY)) newClass(d.session);
+      sync();poll();setInterval(poll,3000);renderHud();
+    }
+  }).catch(()=>{});
+}
+
+// ---------- confetti ----------
+function confetti(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('fx');cv.hidden=false;const ctx=cv.getContext('2d');
+  const dpr=window.devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;ctx.scale(dpr,dpr);
+  const cols=['#e9752b','#3a78d6','#2b9a58','#d99a00','#8a5bd6','#d43f3f'];
+  const P=Array.from({length:160},()=>({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  const t0=performance.now();
+  (function f(t){ctx.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore();});
+    if(t-t0<3200)requestAnimationFrame(f);else{ctx.clearRect(0,0,innerWidth,innerHeight);cv.hidden=true;}})(t0);
+}
+
+function save(){ls.set(KEY,JSON.stringify(S))}
+setInterval(()=>{if(S.t0&&!S.t1)$('hTime').textContent=fmt(secs());tickRound();},1000);
+
+function boot(data){
+  const today=new Date().toISOString().slice(0,10);
+  if(ls.get(DKEY)!==today){[KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));ls.set(DKEY,today);}
+  selfie=ls.get(SKEY);
+  if(data && data.S) S=data.S;
+  else { try{const s=JSON.parse(ls.get(KEY)||'null'); if(s&&Array.isArray(s.done)) S=Object.assign(newState(),s);}catch(_){} }
+  name=(data&&data.name)||ls.get(NKEY)||'';
+  say(S.done.length?'Продовжуємо з того місця, де ти зупинився.':'Почнімо! Перший крок праворуч.','');
+  render();
+  applyNeon();
+  if(!name) askName();
+  detect();
+}
+window.__rk={STEPS,cur:()=>cur(),S:()=>S};
+window.claude?.hot?.snapshot?.(()=>({S,name}));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+<!-- © 2026 Yuriy Padlyak. «Класні ігри». Ліцензія CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/ . Комерційне використання лише за окремою ліцензією автора. -->
