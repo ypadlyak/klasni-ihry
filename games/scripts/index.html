@@ -1,0 +1,728 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- © 2026 Yuriy Padlyak. «Класні ігри». Ліцензія CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/ . Комерційне використання лише за окремою ліцензією автора. -->
+<meta name="description" content="Безкоштовна навчальна гра для 6 класу: програмні обʼєкти в Scratch. Кожному спрайту свій скрипт, події, взаємодія через «торкається», копіювання скрипту на новий спрайт.">
+<link rel="canonical" href="https://ypadlyak.github.io/klasni-ihry/games/scripts/">
+<meta property="og:type" content="website"><meta property="og:locale" content="uk_UA"><meta property="og:site_name" content="Класні ігри">
+<meta property="og:description" content="Безкоштовна навчальна гра для 6 класу: програмні обʼєкти в Scratch. Кожному спрайту свій скрипт, події, взаємодія через «торкається», копіювання скрипту на новий спрайт."><meta property="og:url" content="https://ypadlyak.github.io/klasni-ihry/games/scripts/">
+<meta property="og:title" content="Скрипт для кожного"><meta property="og:image" content="https://ypadlyak.github.io/klasni-ihry/assets/scripts.jpg"><meta property="og:image:width" content="952"><meta property="og:image:height" content="532"><meta name="twitter:card" content="summary_large_image">
+<script data-goatcounter="https://ypadlyak.goatcounter.com/count" async src="../../assets/goatcounter.js"></script>
+<meta name="author" content="Юрій Падляк (Yuriy Padlyak)">
+<title>Скрипт для кожного</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+/* Layout: a Scratch-like stage with sprites and scripts on the left, score + instruction card on the right; stacks on phones. */
+:root{
+  --bg:#e7ecef; --panel:#ffffff; --paper:#fbfaf5; --grid:#e9ece6;
+  --ink:#252a31; --muted:#5b6572; --line:#d5dce2;
+  --guide:#3a78d6; --horizon:#6c7f95; --accent:#e9752b; --hint:#8a5bd6;
+  --ok:#2b9a58; --err:#d43f3f; --chip:#f1f4f6; --gold:#d99a00;
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.3rem,2.6vw,1.9rem);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.95rem}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:.85rem;font-weight:600;border:1.5px solid transparent}
+.steps li .n{font-variant-numeric:tabular-nums}
+.steps li.done{color:var(--ink)}
+.steps li .st{color:var(--gold);letter-spacing:-.05em}
+.steps li .st .off{color:var(--line)}
+.steps li.cur{border-color:var(--accent);color:var(--ink);background:var(--panel)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(0,0,0,.35);overflow:hidden;min-width:0}
+#cv{display:block;width:100%;height:auto;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+#cv.filling{cursor:pointer}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.92rem;color:var(--muted)}
+.who b{color:var(--ink)}
+.linkbtn{border:none;background:none;padding:0;color:var(--guide);text-decoration:underline;font-weight:600;font-size:.88rem;cursor:pointer}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px}
+.tile{background:var(--chip);border-radius:6px;padding:7px 9px;display:flex;flex-direction:column;min-width:0}
+.tile b{font-family:var(--f-display);font-weight:500;font-size:1.25rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.03em}
+.tile.hot b{color:var(--accent)}
+.tile.warn{background:var(--err)}
+.tile.warn b,.tile.warn span{color:#fff}
+.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.18)}}
+.eyebrow{font-size:.85rem;letter-spacing:.02em;color:var(--muted);font-weight:700}
+.panel h2{font-family:var(--f-display);font-weight:500;font-size:1.3rem;margin:0;line-height:1.25;text-wrap:balance}
+.task{font-size:1.05rem;margin:0}
+.why{font-size:.92rem;color:var(--muted);margin:0;padding-left:12px;border-left:3px solid var(--line)}
+.msg{min-height:3em;padding:10px 12px;border-radius:6px;background:var(--chip);font-weight:600;font-size:.98rem}
+.msg.ok{color:var(--ok)}
+.msg.err{color:var(--err);animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-size:1.05rem;padding:12px 18px}
+button.on{border-color:var(--hint);color:var(--hint)}
+button.warn{border-color:var(--err);color:var(--err)}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{aspect-ratio:1;max-width:100%;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
+.sw.sel{outline:3px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{flex:none;display:inline-block;width:22px;height:0;border-top:3px solid}
+.legend i.dot{width:12px;height:12px;border:none;border-radius:50%;background:var(--accent)}
+.legend i.g{border-top:2px dashed var(--guide)}
+.legend i.h{border-top:3px dotted var(--hint)}
+.legend i.k{border-top:4px solid var(--ok)}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{padding:4px 10px;border-radius:999px;border:1.5px solid var(--gold);font-weight:700;font-size:.85rem}
+.badge.off{opacity:.35;border-color:var(--line)}
+.lbh{font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;gap:8px}
+.lb{display:flex;flex-direction:column;gap:2px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.lb div{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:4px 8px;border-radius:4px}
+.lb div span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .me{background:var(--chip);font-weight:700}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+/* name dialog */
+.modal{position:fixed;inset:0;background:rgba(12,16,22,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.card{background:var(--panel);color:var(--ink);border-radius:10px;padding:24px;max-width:430px;width:100%;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.card h2{font-family:var(--f-display);font-weight:700;font-size:1.4rem;margin:0}
+.card p{margin:0;color:var(--muted)}
+.card input{font:inherit;font-size:1.15rem;padding:11px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+/* prize cards: a deliberate single look (holographic foil), same in both themes */
+.pcard{position:relative;width:min(260px,70vw);aspect-ratio:5/7;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;overflow:hidden;box-shadow:0 18px 40px -14px rgba(0,0,0,.6);text-shadow:0 1px 3px rgba(0,0,0,.45);margin:0 auto;animation:flipIn .9s cubic-bezier(.2,.9,.3,1.3)}
+.pcard::before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0 20%,rgba(255,255,255,.55) 28%,transparent 36% 70%,rgba(255,255,255,.35) 78%,transparent 86%);animation:spin 4s linear infinite;mix-blend-mode:overlay;pointer-events:none}
+.pcard>*{position:relative}
+.card{max-height:calc(100vh - 32px);overflow-y:auto}
+.selfie{display:flex;flex-direction:column;gap:10px;align-items:center}
+.shot{width:150px;height:150px;border-radius:14px;background:var(--chip);overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8rem;color:var(--muted);padding:0}
+.shot span{padding:12px}
+.shot video,.shot img{width:100%;height:100%;object-fit:cover}
+.shot video{transform:scaleX(-1)}
+.filebtn{font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0}
+.pphoto{flex:1;min-height:0;margin:8px 0;border-radius:10px;background-size:cover;background-position:center;border:3px solid rgba(255,255,255,.75);position:relative}
+.pplace{position:absolute;top:-12px;right:-12px;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.6);font-family:var(--f-display);font-weight:700;font-size:1.4rem;display:flex;align-items:center;justify-content:center}
+.pcard.r0{background:linear-gradient(135deg,#3f4a56,#9aa8b6 50%,#e6edf3 60%,#56606b)}
+.pcard.r1{background:linear-gradient(135deg,#7a4f00,#f5c542 45%,#fff1b8 55%,#b8860b)}
+.pcard.r2{background:linear-gradient(135deg,#3b1670,#9b5cf6 50%,#e3c8ff 60%,#5b21b6)}
+.pcard.r3{background:linear-gradient(135deg,#0b3c74,#3b9cf0 50%,#c8e6ff 60%,#1d4ed8)}
+.prar{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.pnum{font-family:var(--f-display);font-weight:700;font-size:5.5rem;line-height:1;text-align:center}
+.ptitle{font-family:var(--f-display);font-weight:500;font-size:1.05rem;line-height:1.25}
+.pname{font-weight:700;font-size:1.05rem;margin-top:4px}
+.paura{font-family:var(--f-display);font-weight:700;font-size:1.2rem;align-self:flex-end;background:rgba(0,0,0,.28);padding:3px 10px;border-radius:999px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flipIn{from{transform:perspective(800px) rotateY(100deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.prizes{display:flex;flex-wrap:wrap;gap:6px}
+.prizes span{font-size:.8rem;font-weight:700;color:#fff;padding:3px 9px;border-radius:999px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.prizes .r1{background:#c9970f}.prizes .r2{background:#7c3aed}.prizes .r3{background:#2563eb}
+.podium{display:flex;flex-direction:column;gap:4px}
+.podium div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:var(--chip);font-weight:700}
+/* Scratch-like stage with sprites and colored script blocks */
+:root{--desk:#cfd6dc}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--desk:#0f1317}}
+:root[data-theme="dark"]{--desk:#0f1317}
+.desk{background:var(--desk);padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center;min-height:460px}
+.stage2{position:relative;width:100%;max-width:600px;aspect-ratio:4/3;background:linear-gradient(#dff2ff 0 55%,#cfe8b8 55%);border:2px solid #9aa5b1;border-radius:8px;overflow:hidden}
+.stage2.fresh{animation:pflash .9s ease-out}
+@keyframes pflash{0%{box-shadow:0 0 0 7px var(--ok)}}
+.bg{position:absolute;left:0;right:0;top:44%;text-align:center;font-size:2.2rem;opacity:.7;pointer-events:none}
+.sp2{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px;padding:4px 8px}
+.em2{font-size:clamp(2.2rem,6vw,3.6rem);line-height:1}
+.nm2{font-size:.75rem;font-weight:700;background:rgba(255,255,255,.85);color:#1d1d1d;border-radius:999px;padding:1px 8px}
+.sp2.pickable{cursor:pointer}
+.sp2.pickable:hover{background:rgba(233,117,43,.18);outline:2px dashed #e9752b}
+.sp2.hl{outline:3px dashed var(--hint);background:rgba(138,91,214,.14)}
+.say{position:absolute;bottom:100%;background:#fff;color:#1d1d1d;border:2px solid #1d1d1d;border-radius:12px;padding:2px 10px;font-weight:700;font-size:.9rem;white-space:nowrap}
+.live-bear{animation:walk 3s ease-in-out infinite alternate}
+@keyframes walk{to{transform:translate(calc(-50% + 140px),-50%)}}
+.live-honey{animation:hop 1.6s ease-in-out infinite}
+@keyframes hop{50%{transform:translate(-50%,-75%)}}
+.live-bee{animation:fly 2.4s ease-in-out infinite alternate}
+@keyframes fly{to{transform:translate(calc(-50% - 120px),-30%)}}
+.sprlist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:600px}
+.chip2{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:.9rem}
+.chip2 b{color:var(--ok);font-size:.8rem}
+.lbl3{font-size:.75rem;font-weight:700;color:var(--muted);letter-spacing:.03em;margin:2px 0 4px}
+.script{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+.blk{font:700 .86rem/1.2 Manrope,system-ui,sans-serif;color:#fff;padding:6px 12px;border-radius:6px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.blk.in{margin-left:18px}
+.b-e{background:#ffbf00;color:#3b2b00;border-radius:14px 14px 6px 6px}
+.b-m{background:#4c97ff}.b-l{background:#9966ff}.b-c{background:#ffab19}.b-s{background:#5cb1d6}
+.desk .script{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.variants{display:flex;flex-direction:column;gap:10px}
+.var{text-align:left;padding:10px 12px;background:var(--panel)}
+.var.hl{border-color:var(--hint);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 25%,transparent)}
+.status{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);background:var(--panel)}
+.status b{color:var(--ink);font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{padding:12px 16px;font-size:1.02rem;text-align:left}
+.opts.lib button{font-size:1.15rem}
+.opts button.okb{border-color:var(--ok);color:var(--ok)}
+.opts button.hl{border-color:var(--hint);color:var(--hint);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 25%,transparent)}
+.ptsf{position:fixed;z-index:70;font-family:var(--f-display);font-size:28px;font-weight:700;color:var(--ok);pointer-events:none;text-shadow:0 0 4px var(--panel),0 0 2px var(--panel);transform:translate(-50%,-100%);animation:riseh 1.3s ease-out forwards}
+@keyframes riseh{to{transform:translate(-50%,-100%) translateY(-60px);opacity:0}}
+.sheet.neon .desk{background:#070b18}
+.sheet.neon .stage2{box-shadow:0 0 26px -4px #ff4fd8;border-color:#ff4fd8}
+@media (prefers-reduced-motion: reduce){.stage2.fresh,.ptsf,.msg.err,.bump,.live-bear,.live-honey,.live-bee{animation:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Скрипт для кожного</h1>
+      <div class="sub">6 клас · Програмні обʼєкти в Scratch: свої скрипти, події, взаємодія</div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+  </header>
+  <div class="app">
+    <div class="sheet" id="sheet">
+      <div class="desk" id="desk" aria-label="Сторінка документа"></div>
+      <div class="status" id="status"></div>
+    </div>
+    <aside class="panel">
+      <div class="who"><span>Працює: <b id="whoName">...</b></span><button class="linkbtn" id="bName" type="button">змінити</button></div>
+      <div class="hud">
+        <div class="tile"><span>БАЛИ</span><b id="hScore">0</b></div>
+        <div class="tile" id="tStreak"><span>СЕРІЯ</span><b id="hStreak">0</b></div>
+        <div class="tile"><span>ЧАС</span><b id="hTime">0:00</b></div>
+        <div class="tile" id="tRank" hidden><span>МІСЦЕ</span><b id="hRank">-</b></div>
+        <div class="tile" id="tRound" hidden><span>ДО КІНЦЯ</span><b id="hRound">-</b></div>
+      </div>
+      <div class="eyebrow" id="eyebrow"></div>
+      <h2 id="title"></h2>
+      <p class="task" id="task"></p>
+      <p class="why" id="why"></p>
+      <div id="extra"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="btns">
+        <button id="bHint" type="button">Підказка</button>
+        <button id="bReset" type="button">Почати спочатку</button>
+        <button id="bNeon" type="button" hidden>Неоновий режим</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="nameModal" hidden>
+  <form class="card" id="nameForm">
+    <h2>Привіт!</h2>
+    <p>Напиши своє імʼя і прізвище, щоб потрапити в рейтинг класу.</p>
+    <input type="text" id="nameIn" maxlength="40" autocomplete="off" placeholder="Імʼя Прізвище">
+    <div class="selfie">
+      <div class="shot"><video id="vid" playsinline muted hidden></video><img id="selfImg" alt="Твоє селфі" hidden><span id="shotPh">Тут буде твоє селфі для картки</span></div>
+      <div class="btns" style="justify-content:center">
+        <button type="button" id="bCam">Увімкнути камеру</button>
+        <button type="button" id="bSnap" class="primary" hidden>Зробити фото</button>
+        <label class="filebtn" id="fileLbl" hidden>Обрати фото<input type="file" id="fileIn" accept="image/*" capture="user"></label>
+        <button type="button" id="bDropPh" hidden>Без фото</button>
+      </div>
+      <p class="note" id="camNote">Селфі буде на твоїй картці. Фото лишається тільки на цьому компʼютері і нікуди не надсилається.</p>
+    </div>
+    <button class="primary" type="submit">Почати</button>
+    <p class="note">Бали дають за кожну правильну дію. Без помилок підряд набирається серія, і бали ростуть.</p>
+    <p class="note">Перші три місця на кінець уроку отримають колекційні картки:</p>
+    <div class="prizes"><span class="r1">Легендарна</span><span class="r2">Епічна</span><span class="r3">Рідкісна</span></div>
+  </form>
+</div>
+<div class="modal" id="cerModal" hidden><div class="card" id="cerCard"></div></div>
+<canvas id="fx" hidden></canvas>
+
+<script>
+(function(){
+const KEY='sc6-v1', NKEY='sc6-name', LKEY='sc6-local';
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+const SKEY='sc6-selfie', DKEY='sc6-day', SESSKEY='sc6-session';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cm=n=>String(n).replace('.',',');
+
+// ---------- document state ----------
+// Scratch-like blocks: e event, m motion, l looks, c control, s sensing
+const B=(c,t)=>({c,t});
+const SCRIPTS={
+  walk:{who:'bear',blocks:[B('e','коли натиснуто 🏁'),B('c','завжди'),B('m','  перемістити на 5 кроків'),B('m','  якщо на краю, відбити')],says:'Ведмідь ходить сценою туди-сюди'},
+  meow:{who:'cat',blocks:[B('e','коли спрайт натиснуто'),B('l','сказати «Мяу!» 2 секунди')],says:'Кіт нявкає, коли на нього клацнути'},
+  jump:{who:'honey',blocks:[B('e','коли натиснуто 🏁'),B('m','перейти до випадкової позиції')],says:'Мед на початку гри зʼявляється в новому місці'}
+};
+const SPRITES={bear:{e:'🐻',n:'Ведмідь',x:22,y:62},cat:{e:'🐱',n:'Кіт',x:70,y:66},honey:{e:'🍯',n:'Мед',x:46,y:30},bee:{e:'🐝',n:'Бджола',x:82,y:22}};
+const newDoc=()=>({got:{},bee:false,anim:null});
+const newState=()=>({done:[],scored:[],score:0,streak:0,bestStreak:0,mistakes:0,hints:0,stepMist:{},clean:true,t0:null,t1:null,bonus:null,doc:newDoc(),attempt:Math.random().toString(36).slice(2,10)});
+let S=newState(), name='';
+let showHint=false, fresh=false, resetArm=false, showBuild=false, down=null;
+let online=false, board=[];
+const clearRubber=()=>{};
+function isDone(id){return S.done.some(x=>x.id===id)}
+const blocksHtml=bs=>'<div class="script">'+bs.map(b=>'<div class="blk b-'+b.c+(b.t.startsWith('  ')?' in':'')+'">'+esc(b.t.trim())+'</div>').join('')+'</div>';
+
+// ---------- the lesson, step by step ----------
+const STEPS=[
+ {t:'Обʼєкти на сцені',phases:[
+  {kind:'choice',text:'Подивись на сцену. Скільки на ній <b>спрайтів</b>, тобто обʼєктів, які можуть мати свої скрипти?',
+   why:'Ведмідь, кіт і мед це три окремі спрайти. Фон сцени не спрайт: у нього свої фони замість образів.',
+   opts:[{label:'1',err:'Подивись уважніше: на сцені кілька персонажів і предметів.'},{label:'3',tid:'q1'},{label:'4, разом із фоном',err:'Фон сцени не спрайт. Спрайтів на сцені три.'},{label:'Жодного',err:'Кожен персонаж на сцені це спрайт.'}],
+   targets:[{id:'q1'}]}]},
+ {t:'Кожному свій скрипт',phases:[
+  {kind:'assign',key:'walk',text:'Кожен спрайт має <b>свої</b> скрипти. Цей скрипт: «'+SCRIPTS.walk.says+'». Клацни на спрайт, якому він належить.',
+   why:'Скрипт пишуть для конкретного спрайта: спершу обирають його внизу під сценою, а потім складають блоки.',targets:[{id:'a_walk'}]},
+  {kind:'assign',key:'meow',text:'А цей: «'+SCRIPTS.meow.says+'». Чий він?',
+   why:'Блок «коли спрайт натиснуто» реагує на клацання саме по тому спрайту, якому належить скрипт.',targets:[{id:'a_meow'}]},
+  {kind:'assign',key:'jump',text:'І останній: «'+SCRIPTS.jump.says+'».',
+   why:'Один скрипт, одна поведінка. Скільки треба поведінок, стільки й скриптів.',targets:[{id:'a_jump'}]}]},
+ {t:'Події',phases:[
+  {kind:'choice',text:'Кіт має стрибати, коли гравець натискає <b>пробіл</b>. Яким блоком почати скрипт?',
+   why:'Жовті блоки-«капелюшки» це події: вони вирішують, коли скрипт почне працювати.',
+   opts:[{label:'коли натиснуто 🏁',err:'Прапорець запускає гру, а потрібна реакція на пробіл.'},{label:'коли клавішу пробіл натиснуто',tid:'q2'},{label:'коли спрайт натиснуто',err:'Це реакція на мишку, а не на пробіл.'},{label:'завжди',err:'«Завжди» повторює блоки, але не чекає на пробіл.'}],
+   targets:[{id:'q2'}]},
+  {kind:'choice',text:'Усі спрайти мають почати рух <b>одночасно</b>, на старті гри. Яка подія?',
+   why:'Зелений прапорець запускає водночас усі скрипти, що починаються цим блоком, у всіх спрайтах.',
+   opts:[{label:'коли натиснуто 🏁',tid:'q3'},{label:'коли спрайт натиснуто',err:'Тоді кожен спрайт почне рух, лише коли клацнуть саме на нього.'},{label:'коли клавішу стрілка вгору натиснуто',err:'Так гра стартує не сама, а тільки від стрілки.'}],
+   targets:[{id:'q3'}]}]},
+ {t:'Взаємодія',phases:[
+  {kind:'choice',text:'Ведмідь має сказати «Мед!», коли <b>торкнеться</b> бочки з медом. Який блок це перевіряє?',
+   why:'Блакитні блоки «Датчики» перевіряють, що відбувається: дотик, колір, натиснуті клавіші.',
+   opts:[{label:'торкається «Мед»?',tid:'q4'},{label:'перейти до «Мед»',err:'Цей блок переносить ведмедя до меду, а не перевіряє дотик.'},{label:'сказати «Мед!»',err:'Сказати треба, але спершу перевірити, чи є дотик.'},{label:'чекати 1 секунду',err:'Очікування не перевіряє, чи торкнувся ведмідь меду.'}],
+   targets:[{id:'q4'}]},
+  {kind:'pick',text:'Який скрипт ведмедя працюватиме правильно весь час гри?',
+   why:'Перевірку дотику ставлять усередину «завжди», інакше вона спрацює лише раз, на самому старті, коли ведмідь ще далеко від меду.',
+   variants:[
+     {ok:0,err:'Тут перевірка стоїть до циклу «завжди»: вона спрацює один раз на старті, коли ведмідь ще далеко, і більше не повториться.',
+      blocks:[B('e','коли натиснуто 🏁'),B('c','якщо торкається «Мед»? то'),B('l','  сказати «Мед!»'),B('c','завжди'),B('m','  перемістити на 5 кроків')]},
+     {ok:1,blocks:[B('e','коли натиснуто 🏁'),B('c','завжди'),B('m','  перемістити на 5 кроків'),B('c','  якщо торкається «Мед»? то'),B('l','    сказати «Мед!»')]},
+     {ok:0,err:'Цей скрипт починається, лише коли клацнуть на ведмедя, і перевіряє дотик один раз.',
+      blocks:[B('e','коли спрайт натиснуто'),B('c','якщо торкається «Мед»? то'),B('l','  сказати «Мед!»')]}],
+   targets:[{id:'q5'}]}]},
+ {t:'Передбач',phases:[
+  {kind:'choice',show:[['🐱 Кіт',[B('e','коли натиснуто 🏁'),B('l','сказати «Привіт!» 2 секунди')]],['🐻 Ведмідь',[B('e','коли натиснуто 🏁'),B('c','чекати 2 секунди'),B('l','сказати «Вітаю!» 2 секунди')]]],
+   text:'У кота і ведмедя такі скрипти. Що станеться після натискання прапорця?',
+   why:'Скрипти різних спрайтів працюють одночасно. Ведмідь починає разом із котом, але спершу чекає 2 секунди.',
+   opts:[{label:'Обидва говорять одночасно',err:'Ведмідь спершу чекає 2 секунди.'},{label:'Кіт каже «Привіт!», а коли замовкне, ведмідь каже «Вітаю!»',tid:'q6'},{label:'Спершу ведмідь, потім кіт',err:'Кіт починає одразу, а ведмідь чекає.'},{label:'Говорить лише кіт',err:'Скрипт ведмедя теж запускається від прапорця.'}],
+   targets:[{id:'q6'}]}]},
+ {t:'Новий обʼєкт',phases:[
+  {kind:'choice',lib:1,text:'Створимо ще один обʼєкт. Обери в бібліотеці спрайтів <b>бджолу</b>.',
+   why:'Кнопка «Обрати спрайт» під сценою праворуч. Новий спрайт зʼявиться в списку і на сцені.',
+   opts:[{label:'🐝 Бджола',tid:'add_bee',set:d=>{d.bee=true}},{label:'🦊 Лисиця',err:'Лисиця теж любить мед, але нам потрібна бджола.'},{label:'⚽ Мʼяч',err:'Мʼяч не літає над медом. Потрібна бджола.'}],
+   targets:[{id:'add_bee'}]},
+  {kind:'choice',text:'Бджола має літати так само, як ходить ведмідь. Як найшвидше дати їй такий самий скрипт?',
+   why:'У Scratch скрипт можна перетягнути на інший спрайт у списку внизу, і він скопіюється. Далі в бджоли буде своя копія, яку можна змінювати окремо.',
+   opts:[{label:'Перетягнути скрипт ведмедя на бджолу в списку спрайтів',tid:'q7',set:d=>{d.got.bee=1}},{label:'Видалити ведмедя',err:'Тоді зникне ведмідь, а бджола так і не полетить.'},{label:'Ніяк, кожен скрипт тільки для одного спрайта',err:'Скрипти можна копіювати між спрайтами перетягуванням.'},{label:'Намалювати бджолі новий фон',err:'Фон не змусить бджолу літати. Потрібен скрипт.'}],
+   targets:[{id:'q7'}]}]}
+];
+const TARGET={};{const seen=new Set();STEPS.forEach(s=>s.phases.forEach(p=>p.targets.forEach(t=>{if(seen.has(t.id))throw new Error('duplicate target id '+t.id);seen.add(t.id);TARGET[t.id]=t})));}
+
+function cur(){
+  for(let si=0;si<STEPS.length;si++){const ph=STEPS[si].phases;
+    for(let pi=0;pi<ph.length;pi++)if(ph[pi].targets.some(t=>!isDone(t.id)))return {si,pi,ph:ph[pi]};}
+  return null;
+}
+function phaseDone(ph){return ph.targets.every(t=>isDone(t.id))}
+function stepDone(si){return STEPS[si].phases.every(phaseDone)}
+function stars(si){if(!stepDone(si))return 0;const m=S.stepMist[si]||0;return m===0?3:m<=2?2:1}
+function totalStars(){let s=0;STEPS.forEach((_,i)=>s+=stars(i));return s}
+function secs(){if(!S.t0)return 0;return Math.round(((S.t1||Date.now())-S.t0)/1000)}
+const balW=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'бал':a>=2&&a<=4&&(b<12||b>14)?'бали':'балів'};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function badges(){
+  return [
+    ['Снайпер','жодної помилки',S.t1&&S.mistakes===0],
+    ['Блискавка','швидше за 5 хвилин',S.t1&&secs()<300],
+    ['Серія 10','10 правильних підряд',S.bestStreak>=10],
+    ['Без підказок','жодної підказки',S.t1&&S.hints===0],
+    ['Приборкувач ведмедя','взаємодія без помилок',stepDone(3)&&!S.stepMist[3]]
+  ];
+}
+
+// ---------- the stage ----------
+function renderPage(){
+  const c=cur(),d=S.doc,desk=$('desk');
+  const assign=c&&c.ph.kind==='assign'&&!timeUp();
+  const hintWho=assign&&showHint?SCRIPTS[c.ph.key].who:null;
+  let h='<div class="stage2'+(fresh?' fresh':'')+'"><div class="bg">🌲 🌲&nbsp;&nbsp;&nbsp;🌳 🌲</div>';
+  ['bear','cat','honey','bee'].forEach(k=>{
+    if(k==='bee'&&!d.bee)return;
+    const s=SPRITES[k],live=d.got[k];
+    h+='<div class="sp2'+(assign?' pickable':'')+(hintWho===k?' hl':'')+(live?' live-'+k:'')+'" data-who="'+k+'" style="left:'+s.x+'%;top:'+s.y+'%"><span class="em2">'+s.e+'</span>'+
+       (k==='cat'&&live?'<span class="say">Мяу!</span>':'')+'<span class="nm2">'+s.n+'</span></div>';
+  });
+  h+='</div><div class="sprlist">'+['bear','cat','honey','bee'].filter(k=>k!=='bee'||d.bee).map(k=>'<div class="chip2">'+SPRITES[k].e+' '+SPRITES[k].n+(d.got[k]?' <b>✓ скрипт</b>':'')+'</div>').join('')+'</div>';
+  if(c&&c.ph.kind==='assign')h+='<div class="lbl3">СКРИПТ</div>'+blocksHtml(SCRIPTS[c.ph.key].blocks);
+  desk.innerHTML=h;
+  $('status').innerHTML='<span>Спрайтів: <b>'+(d.bee?4:3)+'</b></span><span>Скриптів роздано: <b>'+Object.keys(d.got).length+'</b></span>';
+}
+function render(){renderPage();renderPanel(cur());}
+
+$('desk').addEventListener('click',e=>{
+  const c=cur();if(!c||c.ph.kind!=='assign'||timeUp())return;
+  const s=e.target.closest('[data-who]');if(!s)return;
+  const sc=SCRIPTS[c.ph.key],pos={x:e.clientX,y:e.clientY};
+  if(s.dataset.who===sc.who){S.doc.got[sc.who]=1;return accept([c.ph.targets[0].id],pos)}
+  fail('Цей скрипт описує, що робить '+SPRITES[sc.who].n.toLowerCase()+'. Перечитай, кому належить поведінка.',c.si);
+});
+
+// ---------- side panel ----------
+function ptE(e){
+  if(!e)return null;
+  if(e.clientX||e.clientY)return {x:e.clientX,y:e.clientY};
+  const t=e.currentTarget||e.target;if(t&&t.getBoundingClientRect){const r=t.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top}}
+  return null;
+}
+function optBtn(o,onClick){
+  const b=document.createElement('button');b.type='button';
+  const done=o.tid&&isDone(o.tid);
+  b.className=(done?'okb ':'')+(showHint&&o.tid&&!done?'hl':'');
+  b.innerHTML='<span>'+esc(o.label)+'</span>';
+  b.onclick=onClick;return b;
+}
+function pick(o,c,e){
+  if(timeUp())return;
+  const pos=ptE(e);
+  if(o.tid){if(isDone(o.tid))return;if(o.set)o.set(S.doc);accept([o.tid],pos);}
+  else fail(o.err||'Не те. Спробуй ще.',c.si);
+}
+function renderPanel(c){
+  const ul=$('steps');ul.innerHTML='';
+  STEPS.forEach((s,i)=>{const li=document.createElement('li');
+    const dn=stepDone(i);
+    li.className=dn?'done':(c&&c.si===i?'cur':'');
+    let st='';
+    if(dn){const n=stars(i);st=' <span class="st">'+'★'.repeat(n)+'<span class="off">'+'★'.repeat(3-n)+'</span></span>';}
+    li.innerHTML='<span class="n">'+(i+1)+'</span> '+s.t+st;ul.appendChild(li);});
+  const ex=$('extra');ex.innerHTML='';
+  $('bHint').hidden=!c;
+  $('bHint').classList.toggle('on',showHint);
+  $('bHint').textContent=showHint?'Сховати підказку':'Підказка';
+  $('bReset').textContent=resetArm?'Точно? Бали обнуляться':'Почати спочатку';
+  $('bReset').classList.toggle('warn',resetArm);
+  $('bReset').disabled=timeUp();
+  renderHud();
+  if(!c){
+    const b=S.bonus||{time:0,stars:0};
+    $('eyebrow').textContent='Фініш';
+    $('title').textContent='Усі спрайти ожили!';
+    $('task').innerHTML='Твій результат: <b>'+S.score+' '+balW(S.score)+'</b> за '+fmt(secs())+'.';
+    $('why').textContent='Тепер у Scratch: пройди заняття Дії «Як приручити ведмедя?». Кожному спрайту свій скрипт, а перевірку дотику став усередину «завжди».';
+    ex.innerHTML=
+      '<div style="margin-bottom:12px">'+cardHtml(myCardIdx(),name||'Гравець')+'</div>'+
+      '<div class="sum">'+
+        '<div class="tile"><span>ЗІРКИ</span><b>'+totalStars()+' з '+STEPS.length*3+'</b></div>'+
+        '<div class="tile"><span>ПОМИЛКИ</span><b>'+S.mistakes+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЗІРКИ</span><b>+'+b.stars+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЧАС</span><b>+'+b.time+'</b></div>'+
+      '</div>'+
+      '<div class="badges" style="margin-top:10px">'+badges().map(([n,dd,on])=>'<span class="badge'+(on?'':' off')+'" title="'+dd+'">'+n+'</span>').join('')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><div class="lbh"><span>'+(online?'Рейтинг класу':'Мої спроби на цьому компʼютері')+'</span>'+(online&&myRank()?'<span>Ти '+myRank()+'-й</span>':'')+'</div>'+boardHtml(10)+
+      (online?'':'<p class="note">Рейтинг класу працює, коли гру відкрито з учительського ноутбука.</p>')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><p class="note">Наприкінці уроку перші три місця отримають колекційні картки. Ще є час покращити результат!</p>'+
+      '<div class="prizes"><span class="r1">1: Легендарна</span><span class="r2">2: Епічна</span><span class="r3">3: Рідкісна</span></div></div>';
+    const bx=document.createElement('div');bx.className='btns';bx.style.marginTop='12px';
+    const b2=document.createElement('button');b2.type='button';b2.className='primary';b2.textContent='Ще раз, на кращий результат';
+    b2.disabled=timeUp();
+    b2.onclick=()=>{S=newState();showHint=false;save();say('Нова спроба. Цього разу без помилок і швидше!','ok');render();sync();};
+    bx.append(b2);ex.appendChild(bx);
+    return;
+  }
+  if(timeUp()){
+    $('eyebrow').textContent='Таймер';
+    $('title').textContent='Час вийшов!';
+    $('task').textContent='Гру не завершено, тому в рейтинг вона не йде. Зараховуються лише завершені спроби.';
+    $('why').textContent='Подивись на рейтинг на проєкторі.';
+    $('bHint').hidden=true;
+    return;
+  }
+  const s=STEPS[c.si],ph=c.ph;
+  $('eyebrow').textContent='Крок '+(c.si+1)+' з '+STEPS.length+(s.phases.length>1?' · частина '+(c.pi+1)+' із '+s.phases.length:'');
+  $('title').textContent=s.t;
+  $('task').innerHTML=ph.text;
+  $('why').textContent=ph.why||'';
+  if(ph.show){const w=document.createElement('div');w.className='twocol';
+    w.innerHTML=ph.show.map(([n,bs])=>'<div><div class="lbl3">'+esc(n)+'</div>'+blocksHtml(bs)+'</div>').join('');ex.appendChild(w);}
+  if(ph.kind==='choice'){
+    const box=document.createElement('div');box.className='opts'+(ph.lib?' lib':'');box.style.marginTop='10px';
+    ph.opts.forEach(o=>box.appendChild(optBtn(o,e=>pick(o,c,e))));
+    ex.appendChild(box);
+  }
+  if(ph.kind==='pick'){
+    const box=document.createElement('div');box.className='variants';
+    ph.variants.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.className='var'+(showHint&&v.ok?' hl':'');
+      b.innerHTML='<div class="lbl3">Варіант '+(i+1)+'</div>'+blocksHtml(v.blocks);
+      b.onclick=e=>{if(timeUp())return;if(v.ok)accept([ph.targets[0].id],ptE(e));else fail(v.err,c.si)};box.appendChild(b)});
+    ex.appendChild(box);
+  }
+  if(ph.kind==='assign'){
+    const p=document.createElement('p');p.className='note';p.textContent='Клацни на спрайт просто на сцені.';ex.appendChild(p);
+  }
+}
+
+// ---------- scoring ----------
+const OK=['Так!','Правильно!','Чудово!','Саме так!','Є!','Молодець!'];
+function award(key,base){
+  if(S.scored.includes(key)) return 0;
+  S.scored.push(key);
+  if(!S.t0) S.t0=Date.now();
+  let pts=base;
+  if(base>=10){ S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak); pts+= (S.clean?5:0) + Math.min(S.streak,10); }
+  S.score+=pts; S.clean=true;
+  bump('hScore'); if(base>=10) bump('hStreak');
+  return pts;
+}
+function accept(ids,pos,quiet){
+  if(timeUp())return;
+  const before=cur();
+  let pts=0;
+  ids.forEach(id=>{if(isDone(id))return;S.done.push({id});const t=TARGET[id];if(t&&t.apply)t.apply(S.doc);pts+=award(id,10);});
+  fresh=true; showHint=false; resetArm=false;
+  let m=OK[Math.floor(Math.random()*OK.length)]+(pts?' +'+pts:'');
+  if(S.streak>=3&&pts) m+=' Серія ×'+S.streak+'!';
+  const after=cur();
+  if(before && phaseDone(before.ph)){
+    if(before.ph.done) m=before.ph.done+(pts?' +'+pts:'');
+    if(after && after.si!==before.si){const n=stars(before.si);m+=' Крок '+(before.si+1)+': '+'★'.repeat(n)+'☆'.repeat(3-n);}
+  }
+  if(!after) finish();
+  else if(!quiet) say(m,'ok');
+  save(); render(); sync();
+  setTimeout(()=>{if(fresh){fresh=false;renderPage();}},900);
+  if(pos&&pts) floatPts(pos,'+'+pts);
+}
+function finish(){
+  S.t1=Date.now();
+  const sec=secs();
+  const bt=Math.max(0,Math.round((600-sec)/4)), bs=totalStars()*10;
+  S.bonus={time:bt,stars:bs}; S.score+=bt+bs; S.doc.printed=true;
+  ls.set(LKEY,JSON.stringify(localBoard().concat([{name,score:S.score,finished:true,time:sec}]).sort((a,b)=>b.score-a.score).slice(0,20)));
+  say('Усі спрайти ожили! Бонус за зірки +'+bs+', за час +'+bt+'.','ok');
+  confetti();
+}
+function fail(text,si){
+  S.mistakes++; S.streak=0; S.clean=false; S.stepMist[si]=(S.stepMist[si]||0)+1;
+  save(); render(); sync();
+  say(text,'err');
+}
+function floatPts(pos,txt){
+  if(!txt||!pos)return;
+  const t=document.createElement('div');t.className='ptsf';t.textContent=txt;
+  t.style.left=pos.x+'px';t.style.top=pos.y+'px';document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1400);
+}
+
+$('bHint').onclick=()=>{showHint=!showHint; if(showHint){S.hints++;S.clean=false;save();} render();};
+$('bReset').onclick=()=>{ if(!resetArm){resetArm=true;render();setTimeout(()=>{if(resetArm){resetArm=false;render();}},3500);return}
+  resetArm=false; S=newState(); showHint=false; save(); say('Новий документ. Почнімо спочатку.',''); render(); sync(); };
+
+function say(t,cls){const m=$('msg');m.className='msg';void m.offsetWidth;m.className='msg '+(cls||'');m.textContent=t;}
+function bump(id){const e=$(id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');}
+function renderHud(){
+  $('hScore').textContent=S.score;
+  $('hStreak').textContent=S.streak?('×'+S.streak):'0';
+  $('tStreak').classList.toggle('hot',S.streak>=3);
+  $('hTime').textContent=fmt(secs());
+  $('whoName').textContent=name||'...';
+  const r=myRank();
+  $('tRank').hidden=!online;
+  $('hRank').textContent=r?r+' з '+board.length:'-';
+}
+function myRank(){const i=board.findIndex(b=>b.finished&&b.name.toLowerCase()===name.toLowerCase());return i<0?0:i+1}
+// ---------- class timer (set by the teacher on the projector page) ----------
+let round=null, clockOff=0, wasUp=false;
+function remaining(){return round?round.ends-(Date.now()+clockOff):null}
+function timeUp(){return !!round&&remaining()<=0}
+function tickRound(){
+  const r=remaining();
+  $('tRound').hidden=r===null;
+  if(r!==null){const s=Math.max(0,Math.ceil(r/1000));$('hRound').textContent=fmt(s);$('tRound').classList.toggle('warn',s<=60);}
+  const up=timeUp();
+  if(up&&!wasUp){wasUp=true;down=null;clearRubber();render();say('Час вийшов! Зараховуються лише завершені спроби.','err');}
+  if(!up&&wasUp){wasUp=false;render();}
+}
+
+function boardHtml(limit){
+  const rows=online?board:localBoard();
+  if(!rows.length) return '<p class="note">Поки що порожньо.</p>';
+  return '<div class="lb">'+rows.slice(0,limit).map((b,i)=>{
+    const me=b.name.toLowerCase()===name.toLowerCase();
+    return '<div class="'+(me?'me':'')+'"><span>'+(b.finished?(i+1)+'.':'')+'</span><span>'+esc(b.name)+(b.finished?'':' · працює')+'</span><span>'+(b.finished?b.score:'—')+'</span></div>';
+  }).join('')+'</div>';
+}
+
+
+// ---------- name ----------
+function askName(){$('nameModal').hidden=false;$('nameIn').value=name;showShot();setTimeout(()=>$('nameIn').focus(),50);}
+$('bName').onclick=askName;
+$('nameForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('nameIn').value.replace(/\s+/g,' ').trim().slice(0,40);
+  if(v.length<2){$('nameIn').focus();return}
+  name=v; ls.set(NKEY,name); stopCam(); $('nameModal').hidden=true;
+  say('Привіт, '+name.split(' ')[0]+'! Перший крок праворуч.','ok');
+  render(); sync();
+});
+
+// ---------- class leaderboard (only when served from the teacher laptop) ----------
+function localBoard(){try{const a=JSON.parse(ls.get(LKEY)||'[]');return Array.isArray(a)?a:[]}catch(_){return[]}}
+function stepNow(){const c=cur();return c?c.si:STEPS.length}
+function sync(){
+  if(!online||!name)return;
+  fetch('api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    session:ls.get(SESSKEY),name,attempt:S.attempt,score:S.score,step:stepNow(),steps:STEPS.length,stars:totalStars(),
+    mistakes:S.mistakes,time:secs(),finished:!!S.t1,badges:badges().filter(b=>b[2]).map(b=>b[0])})})
+  .then(r=>r.json()).then(d=>{if(d&&d.stale){newClass(d.session);return}if(d&&Array.isArray(d.board)){onData(d);if(!cur())render();}}).catch(()=>{});
+}
+function poll(){
+  if(!online)return;
+  fetch('api/board').then(r=>r.json()).then(d=>{if(d&&Array.isArray(d.board))onData(d);}).catch(()=>{});
+}
+function newClass(sess){
+  [KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));
+  ls.set(SESSKEY,sess);
+  S=newState(); name=''; selfie=null; board=[]; showHint=false; showBuild=false; down=null;
+  stopCam(); $('cerModal').hidden=true; applyNeon(); render();
+  say('Новий клас! Напиши своє імʼя, щоб почати.','');
+  askName();
+}
+function onData(d){
+  if(d.session && d.session!==ls.get(SESSKEY)){newClass(d.session);return}
+  board=d.board;
+  if('round' in d){round=d.round; if(d.now) clockOff=d.now-Date.now(); tickRound();}
+  renderHud();
+  if(d.ceremony && d.ceremony.id!==ls.get(CKEY)) showCeremony(d.ceremony);
+}
+
+// ---------- prizes ----------
+const CKEY='sc6-cer', PKEY='sc6-prize', NEONKEY='sc6-neon';
+const PRIZES=[
+  {cls:'r1',rar:'Легендарна',title:'Приборкувач ведмедів',aura:'+1000 аури'},
+  {cls:'r2',rar:'Епічна',title:'Режисер сцени',aura:'+700 аури'},
+  {cls:'r3',rar:'Рідкісна',title:'Знавець подій',aura:'+500 аури'}];
+const COMMON={cls:'r0',rar:'Звичайна',title:'Юний скретчер',aura:'+100 аури'};
+function cardHtml(i,nm){const p=i<0?COMMON:PRIZES[i];
+  const mid=selfie
+    ? '<div class="pphoto" style="background-image:url('+selfie+')">'+(i>=0?'<span class="pplace">'+(i+1)+'</span>':'')+'</div>'
+    : '<div class="pnum">'+(i>=0?i+1:'★')+'</div>';
+  return '<div class="pcard '+p.cls+'"><div class="prar">'+p.rar+' картка</div>'+mid+'<div><div class="ptitle">'+p.title+'</div><div class="pname">'+esc(nm)+'</div></div><div class="paura">'+p.aura+'</div></div>';}
+function myCardIdx(){const v=ls.get(PKEY);return v===null?-1:Number(v)}
+
+// ---------- selfie: stays in this browser only ----------
+let selfie=null, stream=null;
+function showShot(){
+  const img=$('selfImg');
+  if(selfie){img.src=selfie;img.hidden=false;$('shotPh').hidden=true;}
+  else{img.hidden=true;$('shotPh').hidden=!!stream;}
+  $('bDropPh').hidden=!selfie;
+  $('bCam').textContent=selfie?'Перезняти':'Увімкнути камеру';
+}
+function camFallback(t){$('camNote').textContent=t;$('fileLbl').hidden=false;}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('vid').hidden=true;$('bSnap').hidden=true;$('bCam').hidden=false;}
+function toSquare(src,w,h,mirror){
+  const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');const s=Math.min(w,h);
+  if(mirror){x.translate(320,0);x.scale(-1,1);}
+  x.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,320,320);return c.toDataURL('image/jpeg',.82);
+}
+$('bCam').onclick=async()=>{
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camFallback('Камера на цій адресі недоступна. '+(location.protocol==='http:'?'Відкрий апку за адресою з https, яку показує вчитель, або ':'Можна ')+'обери фото з файлу.');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    const v=$('vid');v.srcObject=stream;v.hidden=false;$('selfImg').hidden=true;$('shotPh').hidden=true;await v.play();
+    $('bSnap').hidden=false;$('bCam').hidden=true;
+  }catch(e){stopCam();camFallback('Камеру не вдалося увімкнути. Можна обрати фото з файлу.')}
+};
+$('bSnap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;selfie=toSquare(v,v.videoWidth,v.videoHeight,true);ls.set(SKEY,selfie);stopCam();showShot();};
+$('fileIn').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const img=new Image();
+  img.onload=()=>{selfie=toSquare(img,img.naturalWidth,img.naturalHeight,false);ls.set(SKEY,selfie);URL.revokeObjectURL(img.src);showShot();};
+  img.src=URL.createObjectURL(f);};
+$('bDropPh').onclick=()=>{selfie=null;ls.del(SKEY);showShot();};
+function showCeremony(c){
+  ls.set(CKEY,c.id);
+  const me=c.top.findIndex(t=>t.name.toLowerCase()===name.toLowerCase());
+  const box=$('cerCard');
+  if(me>=0){
+    box.innerHTML='<h2>Вітаємо! '+(me+1)+' місце!</h2>'+cardHtml(me,name)+
+      '<p>Неоновий режим розблоковано. Сфотографуй свою картку!</p>';
+    ls.set(PKEY,String(me)); ls.set(NEONKEY,'1');
+    setTimeout(confetti,400);
+  } else {
+    const r=myRank();
+    box.innerHTML='<h2>Переможці уроку</h2><div class="podium">'+c.top.map((t,i)=>'<div><span>'+(i+1)+'. '+esc(t.name)+'</span><span>'+PRIZES[i].rar+'</span></div>').join('')+'</div>'+
+      '<p>'+(r?'Твоє місце: '+r+'. ':'')+'Наступного разу картка може бути твоєю!</p>';
+  }
+  const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=me>=0?'Забрати приз':'Закрити';
+  b.onclick=()=>{$('cerModal').hidden=true;applyNeon();};
+  box.appendChild(b);
+  $('cerModal').hidden=false;
+}
+function applyNeon(){
+  const unlocked=ls.get(PKEY)!==null;
+  $('bNeon').hidden=!unlocked;
+  const on=unlocked&&ls.get(NEONKEY)==='1';
+  $('sheet').classList.toggle('neon',on);
+  $('bNeon').textContent=on?'Звичайний режим':'Неоновий режим';
+  $('bNeon').classList.toggle('on',on);
+}
+$('bNeon').onclick=()=>{ls.set(NEONKEY,ls.get(NEONKEY)==='1'?'0':'1');applyNeon();};
+function detect(){
+  if(!/^https?:$/.test(location.protocol))return;
+  const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
+  fetch('api/ping',{signal:ctl.signal}).then(r=>r.ok?r.json():null).then(d=>{
+    if(d&&d.app==='scripts'){
+      online=true;
+      if(d.session && d.session!==ls.get(SESSKEY)) newClass(d.session);
+      sync();poll();setInterval(poll,3000);renderHud();
+    }
+  }).catch(()=>{});
+}
+
+// ---------- confetti ----------
+function confetti(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('fx');cv.hidden=false;const ctx=cv.getContext('2d');
+  const dpr=window.devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;ctx.scale(dpr,dpr);
+  const cols=['#e9752b','#3a78d6','#2b9a58','#d99a00','#8a5bd6','#d43f3f'];
+  const P=Array.from({length:160},()=>({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  const t0=performance.now();
+  (function f(t){ctx.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore();});
+    if(t-t0<3200)requestAnimationFrame(f);else{ctx.clearRect(0,0,innerWidth,innerHeight);cv.hidden=true;}})(t0);
+}
+
+function save(){ls.set(KEY,JSON.stringify(S))}
+setInterval(()=>{if(S.t0&&!S.t1)$('hTime').textContent=fmt(secs());tickRound();},1000);
+
+function boot(data){
+  const today=new Date().toISOString().slice(0,10);
+  if(ls.get(DKEY)!==today){[KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));ls.set(DKEY,today);}
+  selfie=ls.get(SKEY);
+  if(data && data.S) S=data.S;
+  else { try{const s=JSON.parse(ls.get(KEY)||'null'); if(s&&Array.isArray(s.done)) S=Object.assign(newState(),s);}catch(_){} }
+  name=(data&&data.name)||ls.get(NKEY)||'';
+  say(S.done.length?'Продовжуємо з того місця, де ти зупинився.':'Почнімо! Перший крок праворуч.','');
+  render();
+  applyNeon();
+  if(!name) askName();
+  detect();
+}
+window.__rk={STEPS,SCRIPTS,cur:()=>cur(),S:()=>S};
+window.claude?.hot?.snapshot?.(()=>({S,name}));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+<p style="margin:24px 16px 20px;text-align:center;font:13px/1.5 Manrope,system-ui,sans-serif;opacity:.7"><a href="../../" style="color:inherit">Класні ігри</a> · © 2026 Юрій Падляк · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.uk" style="color:inherit" rel="license">CC BY-NC-SA 4.0</a> · продаж лише з дозволу автора</p>
+</html>
