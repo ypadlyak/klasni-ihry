@@ -1,0 +1,168 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- © 2026 Yuriy Padlyak. «Класні ігри». Ліцензія CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/ . Комерційне використання лише за окремою ліцензією автора. -->
+<meta name="description" content="Безкоштовна гра для підготовчого класу: клавіші-стрілки. Без читання: знайди таку саму стрілку на клавіатурі і проведи звірятко лабіринтом до яблука. Розминка перед лабіринтом у GCompris.">
+<link rel="canonical" href="https://ypadlyak.github.io/klasni-ihry/games/arrows/">
+<meta property="og:type" content="website"><meta property="og:locale" content="uk_UA"><meta property="og:site_name" content="Класні ігри">
+<meta property="og:description" content="Безкоштовна гра для підготовчого класу: клавіші-стрілки. Без читання: знайди таку саму стрілку на клавіатурі і проведи звірятко лабіринтом до яблука."><meta property="og:url" content="https://ypadlyak.github.io/klasni-ihry/games/arrows/">
+<meta property="og:title" content="Стрілочки"><meta property="og:image" content="https://ypadlyak.github.io/klasni-ihry/assets/arrows.jpg"><meta property="og:image:width" content="952"><meta property="og:image:height" content="532"><meta name="twitter:card" content="summary_large_image">
+<script data-goatcounter="https://ypadlyak.goatcounter.com/count" async src="../../assets/goatcounter.js"></script>
+<meta name="author" content="Юрій Падляк (Yuriy Padlyak)">
+<title>Стрілочки</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700&family=Manrope:wght@600;700&display=swap">
+<style>
+/* Big, picture-only game for 5-6 year olds: no reading, no sound, arrow keys and big on-screen arrows */
+:root{--bg:#fff7e6;--panel:#ffffff;--ink:#2b2b2b;--muted:#7a6f60;--line:#f0dfc0;--accent:#ff8a3d;--ok:#2fa84f;--wall:#8b5e34;--path:#fdeccd;--key:#3b82f6;
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;--f-body:"Manrope",system-ui,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1a1712;--panel:#26221b;--ink:#f6efe3;--muted:#b9ab95;--line:#3a3328;--path:#3a3226;--wall:#a87545;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1712;--panel:#26221b;--ink:#f6efe3;--muted:#b9ab95;--line:#3a3328;--path:#3a3226;--wall:#a87545;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);min-height:100vh;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+.wrap{max-width:980px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 24px;display:flex;flex-direction:column;gap:16px;align-items:center}
+header{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-family:var(--f-display);font-size:clamp(1.4rem,3vw,2rem);margin:0}
+.lv{display:flex;gap:8px}
+.lv span{width:34px;height:34px;border-radius:50%;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:1.1rem}
+.lv span.on{background:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 30%,transparent)}
+.lv span.done{background:#ffd54a}
+.me{font-size:2.4rem;line-height:1;cursor:pointer;background:none;border:none;padding:0}
+.card{background:var(--panel);border-radius:28px;box-shadow:0 10px 30px -14px rgba(0,0,0,.35);padding:24px;width:100%;display:flex;flex-direction:column;align-items:center;gap:20px}
+.animals{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.animals button{font-size:4.5rem;line-height:1;padding:18px 26px;border-radius:24px;border:4px solid var(--line);background:var(--bg);cursor:pointer}
+.animals button:hover,.animals button:focus-visible{border-color:var(--accent);transform:scale(1.05);outline:none}
+.big{font-size:clamp(7rem,22vw,12rem);line-height:1;color:var(--key);font-weight:700;transition:transform .2s}
+.big.shake{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-14px)}40%{transform:translateX(14px)}60%{transform:translateX(-8px)}80%{transform:translateX(6px)}}
+.hero{font-size:4rem;line-height:1}
+.hero.jump{animation:jump .45s}
+@keyframes jump{40%{transform:translateY(-30px) scale(1.1)}}
+.stars{font-size:2rem;letter-spacing:4px;min-height:2.4rem}
+.maze{display:grid;gap:4px;background:var(--line);padding:6px;border-radius:18px;width:min(100%,760px)}
+.c{aspect-ratio:1;border-radius:10px;background:var(--path);display:flex;align-items:center;justify-content:center;font-size:clamp(1.4rem,5vw,2.8rem);line-height:1;position:relative}
+.c.w{background:var(--wall);background-image:repeating-linear-gradient(0deg,transparent 0 46%,rgba(0,0,0,.15) 46% 54%,transparent 54%)}
+.c .who{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.c .who.bump{animation:shake .3s}
+.pad{display:grid;grid-template-columns:repeat(3,84px);grid-template-rows:repeat(2,84px);gap:8px}
+.pad button{font-size:2.6rem;border-radius:20px;border:4px solid var(--line);background:var(--panel);color:var(--key);font-weight:700;cursor:pointer}
+.pad button:active{transform:scale(.94);border-color:var(--key)}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+.win{font-size:6rem;line-height:1;animation:pop .6s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes pop{from{transform:scale(.2) rotate(-20deg);opacity:0}}
+.next{font-size:3rem;padding:12px 40px;border-radius:999px;border:none;background:var(--accent);color:#fff;cursor:pointer}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+@media (prefers-reduced-motion: reduce){.big.shake,.hero.jump,.win,.c .who.bump{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Стрілочки</h1><div class="lv" id="lv" aria-label="Рівні"></div><button class="me" id="me" type="button" aria-label="Змінити звірятко"></button></header>
+  <div class="card" id="card"></div>
+</div>
+<canvas id="fx" hidden></canvas>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}}};
+const ANIMALS=['🐰','🐻','🐱','🐶','🐸','🦊'];
+const KEYS={ArrowUp:[0,-1,'⬆️','↑'],ArrowDown:[0,1,'⬇️','↓'],ArrowLeft:[-1,0,'⬅️','←'],ArrowRight:[1,0,'➡️','→']};
+// mazes: # wall, S start, G apple, * star
+const LEVELS=[
+ {kind:'keys',rounds:8},
+ {kind:'maze',m:['S....G']},
+ {kind:'maze',m:['S..#','##.#','##.G']},
+ {kind:'maze',m:['S.#..','#.#.#','#...#','###.#','G...#']},
+ {kind:'maze',m:['S..#...','##.#.#.','*..*.#.','#.###.#','#....*G']},
+ {kind:'maze',m:['S.#.....','.*#.###.','.##...#.','...##.*.','#*.#...#','##...#.G']}
+];
+let who=ls.get('arr-who'), lvl=Number(ls.get('arr-lvl')||0), stars=0, st=null, busy=false;
+if(!(lvl>=0&&lvl<=LEVELS.length))lvl=0;
+
+function header(){
+  $('lv').innerHTML=LEVELS.map((_,i)=>'<span class="'+(i<lvl?'done':i===lvl?'on':'')+'">'+(i<lvl?'⭐':'')+'</span>').join('');
+  $('me').textContent=who||'';
+}
+function pickAnimal(){
+  header();
+  $('card').innerHTML='<div class="hero">👇</div><div class="animals">'+ANIMALS.map(a=>'<button type="button" data-a="'+a+'" aria-label="звірятко">'+a+'</button>').join('')+'</div>';
+  $('card').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{who=b.dataset.a;ls.set('arr-who',who);start()});
+}
+$('me').onclick=pickAnimal;
+
+function start(){
+  header();
+  if(lvl>=LEVELS.length)return trophy();
+  const L=LEVELS[lvl];
+  if(L.kind==='keys'){st={kind:'keys',left:L.rounds,want:null};nextArrow();}
+  else{
+    const g=L.m.map(r=>[...r]);let x=0,y=0;
+    g.forEach((r,j)=>r.forEach((ch,i)=>{if(ch==='S'){x=i;y=j;g[j][i]='.'}}));
+    st={kind:'maze',g,x,y,stars:0,total:L.m.join('').split('*').length-1};
+    drawMaze();
+  }
+}
+function nextArrow(){
+  const ks=Object.keys(KEYS);let k;do{k=ks[Math.floor(Math.random()*4)]}while(k===st.want&&Math.random()<.7);
+  st.want=k;
+  $('card').innerHTML='<div class="hero" id="hero">'+who+'</div><div class="big" id="big" aria-label="стрілка">'+KEYS[k][3]+'</div><div class="stars">'+'⭐'.repeat(LEVELS[lvl].rounds-st.left)+'</div>'+padHtml();
+  bindPad();
+}
+function padHtml(){return '<div class="pad"><button type="button" class="u" data-k="ArrowUp" aria-label="вгору">↑</button><button type="button" class="l" data-k="ArrowLeft" aria-label="ліворуч">←</button><button type="button" class="d" data-k="ArrowDown" aria-label="вниз">↓</button><button type="button" class="r" data-k="ArrowRight" aria-label="праворуч">→</button></div>'}
+function bindPad(){$('card').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>press(b.dataset.k))}
+function drawMaze(){
+  const g=st.g,W=g[0].length;
+  let h='<div class="stars">'+'⭐'.repeat(st.stars)+'<span style="opacity:.25">'+'⭐'.repeat(st.total-st.stars)+'</span></div>';
+  h+='<div class="maze" style="grid-template-columns:repeat('+W+',1fr);max-width:min('+Math.min(760,W*110)+'px,calc((100vh - 440px) * '+W+' / '+g.length+'))">';
+  g.forEach((r,j)=>r.forEach((ch,i)=>{
+    const here=i===st.x&&j===st.y;
+    h+='<div class="c'+(ch==='#'?' w':'')+'">'+(ch==='G'?'🍎':ch==='*'?'⭐':'')+(here?'<span class="who" id="who">'+who+'</span>':'')+'</div>';
+  }));
+  h+='</div>'+padHtml();
+  $('card').innerHTML=h;bindPad();
+}
+function press(k){
+  if(busy||!st||!KEYS[k])return;
+  if(st.kind==='keys'){
+    if(k===st.want){st.left--;const h=$('hero');h.classList.remove('jump');void h.offsetWidth;h.classList.add('jump');
+      if(!st.left)return win();busy=true;setTimeout(()=>{busy=false;nextArrow()},450);}
+    else{const b=$('big');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');}
+    return;
+  }
+  const [dx,dy]=KEYS[k],g=st.g,nx=st.x+dx,ny=st.y+dy;
+  if(ny<0||ny>=g.length||nx<0||nx>=g[0].length||g[ny][nx]==='#'){const w=$('who');if(w){w.classList.remove('bump');void w.offsetWidth;w.classList.add('bump')}return}
+  st.x=nx;st.y=ny;
+  if(g[ny][nx]==='*'){g[ny][nx]='.';st.stars++}
+  drawMaze();
+  if(g[ny][nx]==='G')win();
+}
+addEventListener('keydown',e=>{if(KEYS[e.key]){e.preventDefault();press(e.key)}});
+function win(){
+  busy=true;lvl++;ls.set('arr-lvl',String(lvl));header();confetti();
+  setTimeout(()=>{
+    $('card').innerHTML='<div class="win">⭐</div><div class="hero">'+who+'</div><button class="next" id="next" type="button" aria-label="далі">▶</button>';
+    busy=false;$('next').onclick=start;$('next').focus();
+  },700);
+}
+function trophy(){
+  st=null;header();
+  $('card').innerHTML='<div class="win">🏆</div><div class="hero">'+who+'</div><div class="stars">'+'⭐'.repeat(LEVELS.length)+'</div><button class="next" id="again" type="button" aria-label="ще раз">🔄</button>';
+  $('again').onclick=()=>{lvl=0;ls.set('arr-lvl','0');start()};
+  confetti();
+}
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('fx');cv.hidden=false;const ctx=cv.getContext('2d');
+  const dpr=devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;ctx.scale(dpr,dpr);
+  const cols=['#ff8a3d','#3b82f6','#2fa84f','#ffd54a','#a855f7','#ef4444'];
+  const P=Array.from({length:140},()=>({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*7+5,c:cols[Math.random()*6|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  const t0=performance.now();
+  (function f(t){ctx.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore();});
+    if(t-t0<2600)requestAnimationFrame(f);else{ctx.clearRect(0,0,innerWidth,innerHeight);cv.hidden=true;}})(t0);
+}
+window.__arr={LEVELS,state:()=>({lvl,st,who})};
+if(who)start();else pickAnimal();
+})();
+</script>
+<p style="margin:24px 16px 20px;text-align:center;font:13px/1.5 Manrope,system-ui,sans-serif;opacity:.7"><a href="../../" style="color:inherit">Класні ігри</a> · © 2026 Юрій Падляк · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.uk" style="color:inherit" rel="license">CC BY-NC-SA 4.0</a> · продаж лише з дозволу автора</p>
+</body></html>
