@@ -10,6 +10,7 @@
 | Пейзаж у перспективі | 7 | одна точка сходу, шари (на задній / передній план) |
 | Полігональна лисиця | 7 | полігональна графіка: ламана, замкнений багатокутник, світло і тінь, грані без дірок |
 | Реферат до друку | 5 | властивості сторінки, форматування, колонтитули, друк |
+| Без паперу | 5 | електронний документообіг: паперові й електронні документи, шлях документа, електронний підпис, безпека пароля |
 | Майстер таблиць | 5 | таблиці в текстовому документі: розмір, адреси клітинок, оформлення, рядки, обʼєднання |
 | Налаштуй спрайт | 6 | обʼєкти і властивості в Scratch: x, y, напрям, розмір, образ, видимість |
 | Робот-буквоїд | 8 | мова програмування, синтаксичні й логічні помилки, параметри, print, інтерпретатор і компілятор |
@@ -25,7 +26,7 @@
 
 ```sh
 cd klas
-python3 landscape-server.py        # або house-server.py, format-server.py, ryukzak-server.py, robot-server.py, sprite-server.py, table-server.py, poly-server.py, phish-server.py, kulky-server.py
+python3 landscape-server.py        # або house-server.py, format-server.py, ryukzak-server.py, robot-server.py, sprite-server.py, table-server.py, poly-server.py, phish-server.py, paperless-server.py, kulky-server.py
 ```
 
 Учні в тій самій мережі відкривають адресу, яку покаже сервер. На проєкторі відкрийте `http://localhost:8000/board`.
