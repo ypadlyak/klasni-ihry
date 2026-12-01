@@ -796,7 +796,11 @@ class H_(BaseHTTPRequestHandler):
         self.send(code, json.dumps(obj, ensure_ascii=False).encode(), "application/json; charset=utf-8")
 
     def is_local(self):
-        return self.client_address[0] in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+        """The teacher laptop: localhost, or the laptop's own network address (the URL shown on the board)."""
+        ip = self.client_address[0]
+        if ip.startswith("::ffff:"):
+            ip = ip[7:]
+        return ip in ("127.0.0.1", "::1") or ip == lan_ip()
 
     def body(self):
         try:
