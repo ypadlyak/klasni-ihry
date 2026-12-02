@@ -255,15 +255,19 @@ function samples(){
   return out;
 }
 const key=(a,b)=>a[0]<b[0]||a[0]===b[0]&&a[1]<b[1]?a+'|'+b:b+'|'+a;
+// the same three points drawn twice is one face, not two neighbours
+const tkey=t=>t.v.map(p=>p.join(',')).sort().join('|');
 function analyse(){
   const d=S.doc,sm=samples();
   const holes=sm.filter(([x,y])=>!d.tris.some(t=>inPoly(x,y,t.v)));
   const cover=sm.length?1-holes.length/sm.length:0;
+  const top={};d.tris.forEach((t,i)=>{top[tkey(t)]=i});
+  const keep=Object.values(top);
   const edges={},same=new Set();
-  d.tris.forEach((t,i)=>{for(let k=0;k<3;k++){const e=key(t.v[k],t.v[(k+1)%3]);(edges[e]=edges[e]||[]).push(i)}});
+  keep.forEach(i=>{const t=d.tris[i];for(let k=0;k<3;k++){const e=key(t.v[k],t.v[(k+1)%3]);(edges[e]=edges[e]||[]).push(i)}});
   Object.values(edges).forEach(l=>{for(let a=0;a<l.length;a++)for(let b=a+1;b<l.length;b++)if(d.tris[l[a]].c===d.tris[l[b]].c){same.add(l[a]);same.add(l[b])}});
-  const shades=new Set(d.tris.map(t=>t.c)).size;
-  return {cover,holes,same:[...same],count:d.tris.length,shades};
+  const shades=new Set(keep.map(i=>d.tris[i].c)).size;
+  return {cover,holes,same:[...same],count:keep.length,shades};
 }
 const GOALS=[
   {id:'g_cover',t:'Покрито щонайменше 85% силуету',ok:a=>a.cover>=0.85},
@@ -341,7 +345,7 @@ $('desk').addEventListener('click',e=>{
   const c=cur();if(!c||timeUp())return;
   const d=S.doc,pos={x:e.clientX,y:e.clientY};
   const t=e.target.closest('[data-t]');
-  if(t&&(c.ph.kind==='build')&&!d.pick.length){d.tris[+t.dataset.t].c=d.color;d.checked=false;save();renderPage();return}
+  if(t&&(c.ph.kind==='build')&&!d.pick.length){const k=tkey(d.tris[+t.dataset.t]);d.tris.forEach(x=>{if(tkey(x)===k)x.c=d.color});d.checked=false;save();renderPage();return}
   const dot=e.target.closest('[data-x]');if(!dot||!(c.ph.kind==='tri'||c.ph.kind==='build'))return;
   const p=[+dot.dataset.x,+dot.dataset.y];
   if(d.pick.some(q=>q[0]===p[0]&&q[1]===p[1])){d.pick=d.pick.filter(q=>!(q[0]===p[0]&&q[1]===p[1]));save();renderPage();return}
@@ -352,6 +356,7 @@ $('desk').addEventListener('click',e=>{
     if(!area){save();renderPage();return fail('Три точки на одній прямій не дають трикутника. Обери точки, які утворюють кут.',c.si)}
     const cx=(a[0]+b[0]+cc[0])/3,cy=(a[1]+b[1]+cc[1])/3;
     if(!inPoly(cx,cy,SIL[d.who].p)){save();renderPage();return fail('Ця грань вийшла за контур персонажа. Будуй усередині пунктирного силуету.',c.si)}
+    if(d.tris.some(x=>tkey(x)===tkey({v:[a,b,cc]}))){save();renderPage();return say('Тут уже є така грань. Щоб змінити її колір, обери колір і клацни на неї.','')}
     d.tris.push({v:[a,b,cc],c:d.color});d.checked=false;
     if(c.ph.kind==='tri')return accept(['first'],pos);
   }
