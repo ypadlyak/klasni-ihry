@@ -126,6 +126,27 @@ button.warn{border-color:var(--err);color:var(--err)}
 .prizes .r1{background:#c9970f}.prizes .r2{background:#7c3aed}.prizes .r3{background:#2563eb}
 .podium{display:flex;flex-direction:column;gap:4px}
 .podium div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:var(--chip);font-weight:700}
+/* model and query */
+.ln{stroke:#2563eb;stroke-width:3;opacity:.7}.ln.we{stroke:#f97316}.ln.wet{stroke:#64748b;stroke-dasharray:6 4}
+.formula{font:600 15px/1.4 ui-monospace,Menlo,monospace;background:#f1f5f9;border-radius:8px;padding:8px 12px;margin-bottom:6px}
+.formula b{color:#1d4ed8}
+.mae{font-size:15px;padding:8px 12px;border-radius:8px;background:#fee2e2;color:#991b1b;margin:6px 0}
+.mae.ok{background:#dcfce7;color:#166534}
+.sls{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+.sl{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.sl input{width:100%;accent-color:#1d4ed8}
+.query{display:flex;flex-direction:column;gap:8px}
+.qrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.qrow>span{min-width:96px;font-weight:700;color:#475569}
+.qrow button{padding:6px 12px;font-size:.9rem}
+.qrow button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.qrow input{width:70px;font:inherit;padding:5px 6px;border:1.5px solid #cbd5e1;border-radius:6px;background:#fff;color:#1d1d1d}
+.qres{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.qres div{background:#eef2ff;border-radius:8px;padding:6px 8px;font-size:13px;text-align:center}
+.qres b{display:block;font-size:20px;color:#1e3a8a}
+.tw2.small{max-height:260px}
+.numf{display:flex;gap:8px}
+.numf input{flex:1;min-width:0;font:inherit;font-size:1.2rem;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper,#fff);color:var(--ink)}
 /* data desk: table and chart stay light in both themes, like a report */
 :root{--desk:#cfd6dc}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--desk:#0f1317}}
@@ -255,72 +276,74 @@ const DAYS=['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
 const TEMP=[8,11,13,9,14,17,19,12,10,15,18,21,23,20,16,13,11,17,22,24,25,19,15,12,18,21,23,26];
 const RAIN=[0,0,1,0,0,0,0,0,1,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0];
 const NOISE=[6,-9,4,-3,8,-5,7,-6,3,5,-8,2,-4,9,-7,4,-2,6,-5,3,-9,7,-3,5,-6,8,-4,2];
-const ROWS=TEMP.map((t,i)=>{const wd=i%7,we=wd>=5;
-  let n=Math.round(70+12*t-110*RAIN[i]+(we?110:0)+NOISE[i]*2);
-  return {id:i,date:(i+2)+'.11',wd,day:DAYS[wd],temp:t,rain:RAIN[i],n};});
-ROWS[9].n=9999;           // a typo: one extra digit
-ROWS[17].temp=null;       // a missing value
-const BROKEN=[9,17];
+let ROWS=TEMP.map((t,i)=>{const wd=i%7,we=wd>=5;
+  return {id:i,date:(i+2)+'.11',wd,day:DAYS[wd],temp:t,rain:RAIN[i],n:Math.round(70+12*t-110*RAIN[i]+(we?110:0)+NOISE[i]*2)};});
+// four quiet problems, the way real data breaks
+ROWS[4].temp=52;                       // a sensor glitch: +52° in November
+ROWS[12].n=-15;                        // a negative count is impossible
+ROWS[17].temp=null;                    // a missing value
+const DUP=Object.assign({},ROWS[20],{id:28});   // the same day entered twice
+ROWS.splice(21,0,DUP);
+const BROKEN=[4,12,17,28];
+const WHY={4:'+52° у листопаді: збій датчика.',12:'Кількість поїздок не буває відʼємною.',17:'Немає температури: пропуск.',28:'Той самий день записано двічі: дубль.'};
 const clean=()=>ROWS.filter(r=>!BROKEN.includes(r.id));
-const mean=a=>Math.round(a.reduce((s,x)=>s+x,0)/a.length);
-const newDoc=()=>({axis:null,seen:{},filter:null,cleaned:false});
+const mean=a=>a.length?Math.round(a.reduce((s,x)=>s+x,0)/a.length):0;
+const CL=clean();
+const Q1=mean(CL.filter(r=>r.wd>=5&&!r.rain).map(r=>r.n));
+const Q2=CL.filter(r=>r.rain).length;
+const Q3=mean(CL.filter(r=>r.wd<5&&!r.rain&&r.temp>=15).map(r=>r.n));
+const MAE_GOAL=25;
+const newDoc=()=>({axis:null,seen:{},q:{days:'all',rain:'all',from:'',to:''},m:{a:100,b:5,c:0,d:0}});
 const newState=()=>({done:[],scored:[],score:0,streak:0,bestStreak:0,mistakes:0,hints:0,stepMist:{},clean:true,t0:null,t1:null,bonus:null,doc:newDoc(),attempt:Math.random().toString(36).slice(2,10)});
 let S=newState(), name='';
 let showHint=false, fresh=false, resetArm=false, showBuild=false, down=null;
 let online=false, board=[];
 const clearRubber=()=>{};
 function isDone(id){return S.done.some(x=>x.id===id)}
-const AVG_RAIN=mean(clean().filter(r=>r.rain).map(r=>r.n)), AVG_DRY=mean(clean().filter(r=>!r.rain).map(r=>r.n));
-const PRED=Math.round(70+12*22+110);
+const model=(m,r)=>m.a+m.b*r.temp+(r.wd>=5?m.c:0)-(r.rain?m.d:0);
+const mae=m=>Math.round(CL.reduce((s,r)=>s+Math.abs(model(m,r)-r.n),0)/CL.length);
+const satPred=m=>m.a+22*m.b+m.c;
 
 // ---------- the lesson, step by step ----------
 const STEPS=[
- {t:'Питання',view:'intro',phases:[
-  {kind:'choice',text:'Компанія прокату самокатів наймає тебе як спеціаліста з даних. Наука про дані починається з <b>питання</b>. Яке питання можна перевірити даними?',
-   why:'Добре питання має відповідь у числах і стосується рішення: скільки самокатів вивезти, коли, куди. Розмите «чи люблять» дані не перевірять.',
-   opts:[{label:'Скільки самокатів треба вивезти на вулиці в суботу?',tid:'q1'},{label:'Чи люблять люди самокати?',err:'Занадто розмито: «любити» не виміряєш. Потрібне питання з числовою відповіддю.'},{label:'Які самокати найкрасивіші?',err:'Красу дані не виміряють. Потрібне питання, на яке відповідять числа.'},{label:'Чому світ такий складний?',err:'На таке питання дані не відповідять. Потрібне конкретне й вимірюване.'}],
-   targets:[{id:'q1'}]}]},
- {t:'Дані',view:'table',phases:[
-  {kind:'choice',text:'Ось дані за 4 тижні. Яку колонку ми хочемо <b>передбачити</b>?',
-   why:'Колонку, яку передбачають, називають цільовою. Решта колонок це ознаки, від яких вона може залежати.',
-   opts:[{label:'Дата',err:'Дата лише позначає день. Передбачити треба, скільки буде поїздок.'},{label:'Температура',err:'Температуру дасть прогноз погоди. Нам треба знати, скільки буде поїздок.'},{label:'Прокатів',tid:'q2'},{label:'День тижня',err:'День тижня ми й так знаємо наперед.'}],
-   targets:[{id:'q2'}]}]},
  {t:'Очищення',view:'table',phases:[
-  {kind:'rows',text:'Перш ніж аналізувати, дані чистять. У таблиці є <b>два зіпсовані записи</b>: знайди їх і клацни по рядках.',
-   why:'Справжні дані завжди брудні: описки, пропуски, збої датчиків. Якщо їх не прибрати, середні значення і прогноз будуть хибними.',
+  {kind:'rows',text:'Компанія прокату самокатів дала тобі дані за 4 тижні. У таблиці <b>чотири</b> зіпсовані записи. Знайди їх: ніхто не скаже, де саме.',
+   why:'Справжні дані брудні: збої датчиків, неможливі значення, пропуски, дублікати. Спеціаліст з даних витрачає на очищення більшу частину часу.',
    targets:BROKEN.map(i=>({id:'r'+i,row:i}))}]},
  {t:'Дослідження',view:'chart',phases:[
-  {kind:'explore',text:'Побудуй діаграму: по вертикалі прокати, а по горизонталі обирай ознаку. Переглянь <b>усі три</b>.',
-   why:'Діаграма показує закономірність, яку в таблиці з 26 рядків не видно. Так спеціалісти з даних шукають, що на що впливає.',
+  {kind:'explore',text:'Тепер дані чисті. Побудуй діаграми: перемикай ознаку по горизонталі і переглянь <b>усі три</b>.',
+   why:'Діаграма показує закономірність, яку в таблиці з 25 рядків не видно.',
    targets:[{id:'e_temp'},{id:'e_rain'},{id:'e_wd'}]},
-  {kind:'choice',text:'Що ти помітив? Як прокати залежать від температури?',
-   why:'Точки на діаграмі йдуть угору: що тепліше, то більше поїздок. Це позитивний звʼязок, кореляція.',
-   opts:[{label:'Що тепліше, то більше прокатів',tid:'q3'},{label:'Що тепліше, то менше прокатів',err:'Подивись на діаграму з температурою ще раз: точки праворуч вищі.'},{label:'Температура ні на що не впливає',err:'Точки чітко йдуть угору. Звʼязок є.'},{label:'Прокатів завжди однаково',err:'Подивись на діаграму: між холодними й теплими днями різниця в кілька сотень.'}],
-   targets:[{id:'q3'}]},
-  {kind:'choice',text:'А який день тижня найпопулярніший для прокату?',
-   why:'У вихідні люди катаються для відпочинку, тому прокатів більше. Це ще одна ознака для прогнозу.',
-   opts:[{label:'Понеділок',err:'Подивись на діаграму з днями тижня: стовпці праворуч вищі.'},{label:'Середа',err:'Середа звичайний робочий день.'},{label:'Субота і неділя',tid:'q4'},{label:'Усі однаково',err:'Вихідні помітно вищі за будні.'}],
-   targets:[{id:'q4'}]}]},
- {t:'Закономірність',view:'chart',phases:[
-  {kind:'choice',text:'Скористайся фільтром на діаграмі «Дощ». У середньому скільки прокатів у <b>дощовий</b> день?',
-   why:'Середнє значення по групах допомагає оцінити вплив однієї ознаки. Дощ майже вдвічі зменшує кількість поїздок.',
-   optsFn:()=>[{label:'Приблизно '+AVG_DRY+' у дощ, як і без дощу',err:'Порівняй середні на діаграмі «Дощ»: у дощ стовпець нижчий.'},{label:'Приблизно '+(AVG_RAIN)+' (у дощ) проти '+AVG_DRY+' (без дощу)',tid:'q5'},{label:'Приблизно 9999',err:'Це та сама описка, яку ми прибрали під час очищення.'},{label:'0: у дощ ніхто не їздить',err:'Їздять, але менше.'}],
-   targets:[{id:'q5'}]}]},
- {t:'Прогноз',view:'chart',phases:[
-  {kind:'choice',text:'Прогноз погоди на суботу: <b>+22°, без дощу</b>. Скільки самокатів компанії варто вивезти на вулиці?',
-   why:'Прогноз поєднує закономірності: тепло дає більше поїздок, дощу немає, а субота додає ще. Так працює модель: з минулих даних вгадує майбутнє.',
-   optsFn:()=>[{label:'Близько 100',err:'Так мало буває в холодні дощові будні.'},{label:'Близько '+Math.round(AVG_RAIN/10)*10,err:'Стільки буває в дощ. А в суботу сухо й тепло.'},{label:'Близько '+Math.round(PRED/10)*10,tid:'q6'},{label:'Близько 2000',err:'Таких чисел у даних не було навіть у найкращі дні.'}],
-   targets:[{id:'q6'}]}]},
+  {kind:'choice',text:'Аналітик кавʼярні помітив: у дні, коли продають більше морозива, прокатів самокатів теж більше. Отже, морозиво спонукає людей кататися?',
+   why:'Кореляція не означає причину. Морозиво і самокати повʼязані з третьою ознакою, теплом. Плутати це одна з найчастіших помилок в аналізі даних.',
+   opts:[{label:'Так, це доводять дані',err:'Дані показують лише, що два числа зростають разом. Причина може бути спільна.'},{label:'Ні: обидва залежать від температури',tid:'q_cause'},{label:'Так, якщо днів у даних понад 20',err:'Кількість днів не перетворює збіг на причину.'},{label:'Ні, бо морозиво взимку не їдять',err:'Справа не в сезоні, а в тому, що в обох одна спільна причина.'}],
+   targets:[{id:'q_cause'}]}]},
+ {t:'Запити',view:'query',phases:[
+  {kind:'num',text:'Скористайся фільтрами ліворуч. Яка <b>середня</b> кількість прокатів у <b>сухі вихідні</b>?',
+   why:'Запит до даних це фільтр плюс підсумок. Так у таблицях, базах даних і Python відповідають на конкретні питання.',
+   ans:Q1,tol:3,targets:[{id:'n1'}]},
+  {kind:'num',text:'Скільки в даних <b>дощових днів</b>?',why:'Підрахунок рядків за умовою: найпростіший і найчастіший запит.',
+   ans:Q2,tol:0,targets:[{id:'n2'}]},
+  {kind:'num',text:'Середня кількість прокатів у <b>сухі будні</b> з температурою <b>від 15°</b>?',
+   why:'Кілька умов одночасно звужують вибірку. Що вужча вибірка, то менше в ній рядків, і то обережніше з висновками.',
+   ans:Q3,tol:3,targets:[{id:'n3'}]}]},
+ {t:'Модель',view:'model',phases:[
+  {kind:'model',text:'Збудуй модель: <code>прокати = a + b · температура + c · вихідний − d · дощ</code>. Рухай повзунки, щоб <b>середня помилка</b> стала не більшою за '+MAE_GOAL+'. Тоді натисни «Перевірити модель».',
+   why:'Навчання моделі це пошук чисел, за яких вона найменше помиляється на відомих даних. Компʼютер робить те саме, тільки дуже швидко.',
+   targets:[{id:'model'}]}]},
+ {t:'Прогноз',view:'model',phases:[
+  {kind:'pred',text:'Прогноз погоди на суботу: <b>+22°, без дощу</b>. Порахуй за <b>своєю</b> моделлю, скільки самокатів вивезти, і введи число.',
+   why:'Модель це формула: підстав температуру, познач, що це вихідний і що дощу немає.',
+   targets:[{id:'pred'}]}]},
+ {t:'Межі моделі',view:'model',phases:[
+  {kind:'choiceFn',text:'Компанія хоче прогнозувати твоєю моделлю лютий, коли буває <b>−10°</b>. Що скажеш?',
+   why:'Модель знає лише те, що бачила. У даних були температури від 8° до 26°, тож поза цим діапазоном формула може давати нісенітниці.',
+   targets:[{id:'q_range'}]}]},
  {t:'Етика',view:'intro',phases:[
-  {kind:'choice',text:'У повних даних компанії є номери телефонів клієнтів і їхні маршрути. Компанія хоче передати дані місту, щоб планувати велодоріжки. Що зробити спершу?',
-   why:'Знеособлення прибирає з даних усе, що вказує на конкретну людину. Місту для планування доріжок досить маршрутів, а знати, хто саме їздив, не потрібно.',
-   opts:[{label:'Нічого: дані ж корисні',err:'Маршрути разом з номерами телефонів розкривають, де живе і бував кожен клієнт.'},{label:'Знеособити: прибрати номери телефонів та імена',tid:'q7'},{label:'Викласти все в інтернет, щоб кожен міг допомогти',err:'Так особисті дані тисяч людей стануть доступні будь-кому.'},{label:'Видалити всі дані',err:'Тоді місто не отримає користі. Досить прибрати особисте.'}],
-   targets:[{id:'q7'}]}]},
- {t:'Застосування',view:'intro',phases:[
-  {kind:'choice',text:'Де ще працює той самий цикл «питання, дані, очищення, закономірність, прогноз»?',
-   why:'Наука про дані пронизує всі галузі: лікарні прогнозують завантаження, магазини запаси, спортивні клуби форму гравців, міста затори.',
-   opts:[{label:'Лише в компаніях самокатів',err:'Той самий підхід працює всюди, де є дані.'},{label:'Ніде, це лише навчальний приклад',err:'Навпаки, так працюють справжні компанії й служби.'},{label:'У лікарнях, магазинах, спорті, транспорті і ще багато де',tid:'q8'},{label:'Тільки в науці про космос',err:'Не тільки: будь-яка галузь, де є дані.'}],
-   targets:[{id:'q8'}]}]}
+  {kind:'choice',text:'У повних даних компанії є номери телефонів і маршрути клієнтів. Місто просить дані для планування велодоріжок. Як правильно?',
+   why:'Знеособлення прибирає все, що вказує на конкретну людину. Місту досить маршрутів, а знати, хто саме їздив, не потрібно. Ще краще передавати узагальнене: скільки поїздок по кожній вулиці.',
+   opts:[{label:'Передати все як є: дані ж корисні',err:'Маршрути разом з номерами розкривають, де живе і бував кожен клієнт.'},{label:'Знеособити і передати узагальнені маршрути',tid:'q_eth'},{label:'Викласти у відкритий доступ',err:'Так особисті дані тисяч людей стануть доступні будь-кому.'},{label:'Відмовити місту',err:'Користь можна отримати і без особистих даних.'}],
+   targets:[{id:'q_eth'}]}]}
 ];
 const TARGET={};{const seen=new Set();STEPS.forEach(s=>s.phases.forEach(p=>p.targets.forEach(t=>{if(seen.has(t.id))throw new Error('duplicate target id '+t.id);seen.add(t.id);TARGET[t.id]=t})));}
 
@@ -339,59 +362,86 @@ const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function badges(){
   return [
     ['Снайпер','жодної помилки',S.t1&&S.mistakes===0],
-    ['Блискавка','швидше за 8 хвилин',S.t1&&secs()<480],
-    ['Серія 10','10 правильних підряд',S.bestStreak>=10],
+    ['Чистильник','усі аномалії без помилок',stepDone(0)&&!S.stepMist[0]],
+    ['Точна модель','середня помилка до 15',S.t1&&mae(S.doc.m)<=15],
     ['Без підказок','жодної підказки',S.t1&&S.hints===0],
-    ['Чистильник','обидва зіпсовані записи без помилок',stepDone(2)&&!S.stepMist[2]]
+    ['Аналітик','запити без помилок',stepDone(2)&&!S.stepMist[2]]
   ];
 }
 
-// ---------- the desk: intro, table or chart ----------
-function viewOf(c){return c?STEPS[c.si].view:'chart'}
+// ---------- the desk ----------
 function tableHtml(c){
   const clickable=c&&c.ph.kind==='rows'&&!timeUp();
   const ht=showHint&&clickable?c.ph.targets.find(t=>!isDone(t.id)):null;
   return '<div class="tw2"><table class="data'+(clickable?' click':'')+'"><thead><tr><th>Дата</th><th>День</th><th>Температура, °C</th><th>Дощ</th><th class="tgt">Прокатів</th></tr></thead><tbody>'+
     ROWS.map(r=>{const bad=BROKEN.includes(r.id)&&isDone('r'+r.id);
-      return '<tr data-row="'+r.id+'" class="'+(bad?'bad':'')+(ht&&ht.row===r.id?' hl':'')+'"><td>'+r.date+'</td><td>'+r.day+'</td><td>'+(r.temp===null?'<i class="na"></i>':r.temp)+'</td><td>'+(r.rain?'🌧 так':'ні')+'</td><td class="tgt">'+r.n+'</td></tr>'}).join('')+
+      return '<tr data-row="'+r.id+'" class="'+(bad?'bad':'')+(ht&&ht.row===r.id?' hl':'')+'"'+(bad?' title="'+esc(WHY[r.id])+'"':'')+'><td>'+r.date+'</td><td>'+r.day+'</td><td>'+(r.temp===null?'<i class="na"></i>':r.temp)+'</td><td>'+(r.rain?'🌧 так':'ні')+'</td><td class="tgt">'+r.n+'</td></tr>'}).join('')+
     '</tbody></table></div>';
 }
-function chartHtml(){
-  const d=S.doc,rows=clean(),W=560,H=310,L=48,B=36,T=30,R=14;
-  const ymax=600,y=v=>T+(H-T-B)*(1-v/ymax);
-  let s='<div class="axes">'+['temp','rain','wd'].map(a=>'<button type="button" data-axis="'+a+'" class="'+(d.axis===a?'on':'')+(showHint&&!d.seen[a]&&cur()&&cur().ph.kind==='explore'?' hl':'')+'">'+{temp:'🌡 Температура',rain:'🌧 Дощ',wd:'📅 День тижня'}[a]+'</button>').join('')+'</div>';
-  s+='<svg viewBox="0 0 '+W+' '+H+'" class="chart">';
-  for(let v=0;v<=ymax;v+=100)s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" class="gl"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" class="tk" text-anchor="end">'+v+'</text>';
+const W=560,H=310,L=48,B=36,T=30,R=14,YMAX=600;
+const yy=v=>T+(H-T-B)*(1-v/YMAX), xx=v=>L+(W-L-R)*(v-5)/25;
+function axesSvg(){
+  let s='';
+  for(let v=0;v<=YMAX;v+=100)s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy(v)+'" y2="'+yy(v)+'" class="gl"/><text x="'+(L-6)+'" y="'+(yy(v)+4)+'" class="tk" text-anchor="end">'+v+'</text>';
   s+='<text x="8" y="14" class="al">прокатів</text>';
-  if(!d.axis){s+='<text x="'+(W/2)+'" y="'+(H/2)+'" class="hint2" text-anchor="middle">Обери ознаку для горизонтальної осі ↑</text>';}
-  else if(d.axis==='temp'){
-    const x=v=>L+(W-L-R)*(v-5)/25;
-    for(let v=5;v<=30;v+=5)s+='<text x="'+x(v)+'" y="'+(H-B+16)+'" class="tk" text-anchor="middle">'+v+'°</text>';
-    s+='<text x="'+(W-R)+'" y="'+(H-4)+'" class="al" text-anchor="end">температура, °C</text>';
-    rows.forEach(r=>{s+='<circle cx="'+x(r.temp)+'" cy="'+y(r.n)+'" r="6" class="pt'+(r.rain?' wet':'')+(r.wd>=5?' we':'')+'"><title>'+r.date+' '+r.day+': '+r.temp+'°, '+r.n+'</title></circle>'});
-    s+='<g class="lg"><circle cx="'+(L+16)+'" cy="'+(T+14)+'" r="6" class="pt"/><text x="'+(L+26)+'" y="'+(T+18)+'">будній</text><circle cx="'+(L+90)+'" cy="'+(T+14)+'" r="6" class="pt we"/><text x="'+(L+100)+'" y="'+(T+18)+'">вихідний</text><circle cx="'+(L+180)+'" cy="'+(T+14)+'" r="6" class="pt wet"/><text x="'+(L+190)+'" y="'+(T+18)+'">дощ</text></g>';
-  } else {
-    const groups=d.axis==='rain'?[['Без дощу',rows.filter(r=>!r.rain)],['Дощ',rows.filter(r=>r.rain)]]:DAYS.map((n,i)=>[n,rows.filter(r=>r.wd===i)]);
-    const bw=(W-L-R)/groups.length;
-    groups.forEach(([n,g],i)=>{const m=mean(g.map(r=>r.n)),x0=L+i*bw+bw*.18,w=bw*.64;
-      s+='<rect x="'+x0+'" y="'+y(m)+'" width="'+w+'" height="'+(y(0)-y(m))+'" class="bar'+(d.axis==='rain'&&i===1||d.axis==='wd'&&i>=5?' alt':'')+'"/>';
-      s+='<text x="'+(x0+w/2)+'" y="'+(y(m)-6)+'" class="val" text-anchor="middle">'+m+'</text>';
-      s+='<text x="'+(x0+w/2)+'" y="'+(H-B+16)+'" class="tk" text-anchor="middle">'+n+'</text>';
-      g.forEach((r,k)=>{s+='<circle cx="'+(x0+w/2+(k-(g.length-1)/2)*7)+'" cy="'+y(r.n)+'" r="3" class="dot2"/>'});});
-    s+='<text x="'+(W-R)+'" y="'+(H-4)+'" class="al" text-anchor="end">стовпець = середнє, крапки = окремі дні</text>';
-  }
-  s+='</svg>';
   return s;
 }
+function scatterSvg(m){
+  let s='<svg viewBox="0 0 '+W+' '+H+'" class="chart">'+axesSvg();
+  for(let v=5;v<=30;v+=5)s+='<text x="'+xx(v)+'" y="'+(H-B+16)+'" class="tk" text-anchor="middle">'+v+'°</text>';
+  s+='<text x="'+(W-R)+'" y="'+(H-4)+'" class="al" text-anchor="end">температура, °C</text>';
+  if(m){[[0,0,'ln'],[1,0,'ln we'],[0,1,'ln wet']].forEach(([we,rain,cls])=>{
+    const f=t=>m.a+m.b*t+(we?m.c:0)-(rain?m.d:0);
+    s+='<line x1="'+xx(5)+'" y1="'+yy(Math.max(-50,Math.min(700,f(5))))+'" x2="'+xx(30)+'" y2="'+yy(Math.max(-50,Math.min(700,f(30))))+'" class="'+cls+'"/>';});}
+  CL.forEach(r=>{s+='<circle cx="'+xx(r.temp)+'" cy="'+yy(r.n)+'" r="6" class="pt'+(r.rain?' wet':'')+(r.wd>=5?' we':'')+'"><title>'+r.date+' '+r.day+': '+r.temp+'°, '+r.n+'</title></circle>'});
+  s+='<g class="lg"><circle cx="'+(L+16)+'" cy="'+(T-12)+'" r="6" class="pt"/><text x="'+(L+26)+'" y="'+(T-8)+'">будній</text><circle cx="'+(L+90)+'" cy="'+(T-12)+'" r="6" class="pt we"/><text x="'+(L+100)+'" y="'+(T-8)+'">вихідний</text><circle cx="'+(L+180)+'" cy="'+(T-12)+'" r="6" class="pt wet"/><text x="'+(L+190)+'" y="'+(T-8)+'">дощ</text></g>';
+  return s+'</svg>';
+}
+function chartHtml(){
+  const d=S.doc;
+  let s='<div class="axes">'+['temp','rain','wd'].map(a=>'<button type="button" data-axis="'+a+'" class="'+(d.axis===a?'on':'')+(showHint&&!d.seen[a]&&cur()&&cur().ph.kind==='explore'?' hl':'')+'">'+{temp:'🌡 Температура',rain:'🌧 Дощ',wd:'📅 День тижня'}[a]+'</button>').join('')+'</div>';
+  if(!d.axis)return s+'<svg viewBox="0 0 '+W+' '+H+'" class="chart">'+axesSvg()+'<text x="'+(W/2)+'" y="'+(H/2)+'" class="hint2" text-anchor="middle">Обери ознаку для горизонтальної осі ↑</text></svg>';
+  if(d.axis==='temp')return s+scatterSvg(null);
+  const groups=d.axis==='rain'?[['Без дощу',CL.filter(r=>!r.rain)],['Дощ',CL.filter(r=>r.rain)]]:DAYS.map((n,i)=>[n,CL.filter(r=>r.wd===i)]);
+  const bw=(W-L-R)/groups.length;
+  s+='<svg viewBox="0 0 '+W+' '+H+'" class="chart">'+axesSvg();
+  groups.forEach(([n,g],i)=>{const m=mean(g.map(r=>r.n)),x0=L+i*bw+bw*.18,w=bw*.64;
+    s+='<rect x="'+x0+'" y="'+yy(m)+'" width="'+w+'" height="'+(yy(0)-yy(m))+'" class="bar'+(d.axis==='rain'&&i===1||d.axis==='wd'&&i>=5?' alt':'')+'"/>';
+    s+='<text x="'+(x0+w/2)+'" y="'+(H-B+16)+'" class="tk" text-anchor="middle">'+n+'</text>';
+    g.forEach((r,k)=>{s+='<circle cx="'+(x0+w/2+(k-(g.length-1)/2)*7)+'" cy="'+yy(r.n)+'" r="3" class="dot2"/>'});});
+  return s+'<text x="'+(W-R)+'" y="'+(H-4)+'" class="al" text-anchor="end">стовпець = середнє, крапки = окремі дні</text></svg>';
+}
+function queryHtml(){
+  const q=S.doc.q;
+  const rows=CL.filter(r=>(q.days==='all'||(q.days==='we')===(r.wd>=5))&&(q.rain==='all'||(q.rain==='yes')===!!r.rain)&&(q.from===''||r.temp>=+q.from)&&(q.to===''||r.temp<=+q.to));
+  const sel=(k,v,l)=>'<button type="button" data-q="'+k+'" data-v="'+v+'" class="'+(q[k]===v?'on':'')+'">'+l+'</button>';
+  const ns=rows.map(r=>r.n);
+  return '<div class="query"><div class="qrow"><span>Дні</span>'+sel('days','all','усі')+sel('days','wd','будні')+sel('days','we','вихідні')+'</div>'+
+    '<div class="qrow"><span>Дощ</span>'+sel('rain','all','усі')+sel('rain','yes','так')+sel('rain','no','ні')+'</div>'+
+    '<div class="qrow"><span>Температура</span>від <input type="number" data-qt="from" value="'+esc(q.from)+'"> до <input type="number" data-qt="to" value="'+esc(q.to)+'"> °C</div>'+
+    '<div class="qres"><div><b>'+rows.length+'</b> рядків</div><div>середнє <b>'+(rows.length?mean(ns):'-')+'</b></div><div>мін <b>'+(rows.length?Math.min(...ns):'-')+'</b></div><div>макс <b>'+(rows.length?Math.max(...ns):'-')+'</b></div></div>'+
+    '<div class="tw2 small">'+'<table class="data"><thead><tr><th>Дата</th><th>День</th><th>°C</th><th>Дощ</th><th class="tgt">Прокатів</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+r.date+'</td><td>'+r.day+'</td><td>'+r.temp+'</td><td>'+(r.rain?'🌧':'')+'</td><td class="tgt">'+r.n+'</td></tr>').join('')+'</tbody></table></div></div>';
+}
+function formulaHtml(m){return 'прокати = <b>'+m.a+'</b> + <b>'+m.b+'</b> · температура + <b>'+m.c+'</b> · вихідний − <b>'+m.d+'</b> · дощ'}
+function maeHtml(m){const e=mae(m);return 'Середня помилка моделі: <b>'+e+'</b> прокатів на день'+(e<=MAE_GOAL?' ✓':' (треба ≤ '+MAE_GOAL+')')}
+function modelHtml(c){
+  const m=S.doc.m,live=c&&c.ph.kind==='model'&&!timeUp();
+  const sl=(k,min,max,step)=>'<label class="sl"><span>'+k+' = <b id="v_'+k+'">'+m[k]+'</b></span><input type="range" data-m="'+k+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+m[k]+'"'+(live?'':' disabled')+'></label>';
+  return '<div class="formula" id="formula">'+formulaHtml(m)+'</div><div id="mchart">'+scatterSvg(m)+'</div>'+
+    '<div class="mae'+(mae(m)<=MAE_GOAL?' ok':'')+'" id="maeBox">'+maeHtml(m)+'</div>'+
+    '<div class="sls">'+sl('a',0,200,5)+sl('b',0,25,1)+sl('c',0,200,5)+sl('d',0,200,5)+'</div>';
+}
 function renderPage(){
-  const c=cur(),desk=$('desk'),v=viewOf(c);
+  const c=cur(),desk=$('desk'),v=c?STEPS[c.si].view:'model';
   let h='<div class="board2'+(fresh?' fresh':'')+'">';
-  if(v==='intro')h+='<div class="intro2"><div class="big2">🛴📊</div><div class="facts2"><div><b>'+ROWS.length+'</b> днів даних</div><div><b>5</b> колонок</div><div><b>1</b> питання</div></div></div>';
+  if(v==='intro')h+='<div class="intro2"><div class="big2">🛴📊🔒</div></div>';
   if(v==='table')h+=tableHtml(c);
   if(v==='chart')h+=chartHtml();
+  if(v==='query')h+=queryHtml();
+  if(v==='model')h+=modelHtml(c);
   h+='</div>';
   desk.innerHTML=h;
-  $('status').innerHTML='<span>Набір даних: <b>прокат самокатів, '+ROWS.length+' днів</b></span><span>Очищено: <b>'+(BROKEN.every(i=>isDone('r'+i))?'так':'ні')+'</b></span>';
+  $('status').innerHTML='<span>Набір даних: <b>прокат самокатів, '+ROWS.length+' записів</b></span><span>Аномалій знайдено: <b>'+BROKEN.filter(i=>isDone('r'+i)).length+' з 4</b></span>';
 }
 function render(){renderPage();renderPanel(cur());}
 
@@ -402,12 +452,25 @@ $('desk').addEventListener('click',e=>{
   if(ax){S.doc.axis=ax.dataset.axis;S.doc.seen[ax.dataset.axis]=1;save();
     if(c.ph.kind==='explore'&&!isDone('e_'+ax.dataset.axis))return accept(['e_'+ax.dataset.axis],pos);
     return render();}
+  const qb=e.target.closest('[data-q]');
+  if(qb){S.doc.q[qb.dataset.q]=qb.dataset.v;save();renderPage();return}
   const tr=e.target.closest('[data-row]');
   if(tr&&c.ph.kind==='rows'){
     const id=+tr.dataset.row;
     if(BROKEN.includes(id)){if(isDone('r'+id))return;return accept(['r'+id],pos)}
-    return fail('Цей рядок виглядає правдоподібно. Шукай число, яке не схоже на інші, або порожню клітинку.',c.si);
+    return fail('Цей запис правдоподібний. Шукай неможливі значення, порожні клітинки і повтори.',c.si);
   }
+});
+$('desk').addEventListener('input',e=>{
+  const s=e.target.closest('[data-m]');
+  if(s){const m=S.doc.m;m[s.dataset.m]=+s.value;save();
+    $('v_'+s.dataset.m).textContent=m[s.dataset.m];$('formula').innerHTML=formulaHtml(m);$('mchart').innerHTML=scatterSvg(m);
+    const box=$('maeBox');box.innerHTML=maeHtml(m);box.classList.toggle('ok',mae(m)<=MAE_GOAL);
+    if($('msg').classList.contains('err'))say('');}
+});
+$('desk').addEventListener('change',e=>{
+  const t=e.target.closest('[data-qt]');
+  if(t){S.doc.q[t.dataset.qt]=t.value.trim();save();renderPage();}
 });
 
 // ---------- side panel ----------
@@ -430,6 +493,13 @@ function pick(o,c,e){
   if(o.tid){if(isDone(o.tid))return;accept([o.tid],pos);}
   else fail(o.err||'Не те. Спробуй ще.',c.si);
 }
+function rangeOpts(){
+  const m=S.doc.m,v=Math.round(m.a-10*m.b);
+  return [{label:'Можна: підставлю −10 у формулу і отримаю '+v,err:'У даних не було жодного дня нижче 8°. Модель не знає, як люди поводяться в мороз, і формула може дати навіть відʼємні прокати.'},
+          {label:'Не можна покладатися: таких температур у даних не було, потрібні дані за зиму',tid:'q_range'},
+          {label:'Можна, якщо додати ще кілька листопадових днів',err:'Листопадові дні не розкажуть, що буває в мороз. Потрібні саме зимові дані.'},
+          {label:'Модель точна, бо помилка менша за '+MAE_GOAL,err:'Помилка мала лише на тих даних, які модель бачила. Поза ними вона нічого не гарантує.'}];
+}
 function renderPanel(c){
   const ul=$('steps');ul.innerHTML='';
   STEPS.forEach((s,i)=>{const li=document.createElement('li');
@@ -450,8 +520,8 @@ function renderPanel(c){
     const b=S.bonus||{time:0,stars:0};
     $('eyebrow').textContent='Фініш';
     $('title').textContent='Справу розкрито!';
-    $('task').innerHTML='Твій результат: <b>'+S.score+' '+balW(S.score)+'</b> за '+fmt(secs())+'.';
-    $('why').textContent='Ти пройшов увесь цикл науки про дані: питання, дані, очищення, дослідження, закономірність, прогноз і етика. Запиши в зошит цей цикл і один приклад, де його можна застосувати у твоєму житті.';
+    $('task').innerHTML='Твій результат: <b>'+S.score+' '+balW(S.score)+'</b> за '+fmt(secs())+'. Твоя модель: помилка '+mae(S.doc.m)+'.';
+    $('why').textContent='Ти пройшов цикл науки про дані: очищення, дослідження, запити, модель, прогноз, межі моделі, етика. Запиши в зошит свою формулу і поясни, що означає кожне з чисел a, b, c, d.';
     ex.innerHTML=
       '<div style="margin-bottom:12px">'+cardHtml(myCardIdx(),name||'Гравець')+'</div>'+
       '<div class="sum">'+
@@ -463,7 +533,7 @@ function renderPanel(c){
       '<div class="badges" style="margin-top:10px">'+badges().map(([n,dd,on])=>'<span class="badge'+(on?'':' off')+'" title="'+dd+'">'+n+'</span>').join('')+'</div>'+
       '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><div class="lbh"><span>'+(online?'Рейтинг класу':'Мої спроби на цьому компʼютері')+'</span>'+(online&&myRank()?'<span>Ти '+myRank()+'-й</span>':'')+'</div>'+boardHtml(10)+
       (online?'':'<p class="note">Рейтинг класу працює, коли гру відкрито з учительського ноутбука.</p>')+'</div>'+
-      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><p class="note">Наприкінці уроку перші три місця отримають колекційні картки. Ще є час покращити результат!</p>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><p class="note">Наприкінці уроку перші три місця отримають колекційні картки.</p>'+
       '<div class="prizes"><span class="r1">1: Легендарна</span><span class="r2">2: Епічна</span><span class="r3">3: Рідкісна</span></div></div>';
     const bx=document.createElement('div');bx.className='btns';bx.style.marginTop='12px';
     const b2=document.createElement('button');b2.type='button';b2.className='primary';b2.textContent='Ще раз, на кращий результат';
@@ -475,7 +545,7 @@ function renderPanel(c){
   if(timeUp()){
     $('eyebrow').textContent='Таймер';
     $('title').textContent='Час вийшов!';
-    $('task').textContent='Розслідування не завершено, тому в рейтинг воно не йде. Зараховуються лише завершені спроби.';
+    $('task').textContent='Розслідування не завершено, тому в рейтинг воно не йде.';
     $('why').textContent='Подивись на рейтинг на проєкторі.';
     $('bHint').hidden=true;
     return;
@@ -485,11 +555,33 @@ function renderPanel(c){
   $('title').textContent=s.t;
   $('task').innerHTML=ph.text;
   $('why').textContent=ph.why||'';
-  if(ph.kind==='choice'){
+  if(ph.kind==='choice'||ph.kind==='choiceFn'){
     const box=document.createElement('div');box.className='opts';
-    (ph.optsFn?ph.optsFn():ph.opts).forEach(o=>box.appendChild(optBtn(o,e=>pick(o,c,e))));
+    (ph.kind==='choiceFn'?rangeOpts():ph.opts).forEach(o=>box.appendChild(optBtn(o,e=>pick(o,c,e))));
     ex.appendChild(box);
-  } else {
+  }
+  if(ph.kind==='num'||ph.kind==='pred'){
+    const f=document.createElement('form');f.className='numf';
+    f.innerHTML='<input type="number" id="numIn" placeholder="число" autocomplete="off"><button type="submit" class="primary">Відповісти</button>';
+    f.onsubmit=e=>{e.preventDefault();if(timeUp())return;const raw=$('numIn').value.trim();if(raw==='')return;const v=+raw;
+      const want=ph.kind==='pred'?satPred(S.doc.m):ph.ans, tol=ph.kind==='pred'?2:ph.tol;
+      if(Math.abs(v-want)<=tol)return accept([ph.targets[0].id],ptE(e.submitter||e));
+      if(ph.kind==='pred')return fail('За твоєю моделлю виходить інакше. Підстав: a + b · 22 + c · 1 − d · 0.',c.si);
+      fail(v>want?'Забагато. Перевір фільтри: чи всі умови виставлено?':'Замало. Перевір фільтри: чи всі умови виставлено?',c.si)};
+    ex.appendChild(f);
+    if(showHint){const h=document.createElement('p');h.className='note';h.style.marginTop='8px';
+      h.textContent=ph.kind==='pred'?'Підказка: '+S.doc.m.a+' + '+S.doc.m.b+' · 22 + '+S.doc.m.c+'.':'Підказка: відповідь '+ph.ans+'.';ex.appendChild(h)}
+    setTimeout(()=>{const i=$('numIn');if(i)i.focus()},50);
+  }
+  if(ph.kind==='model'){
+    const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='Перевірити модель';
+    b.onclick=e=>{if(timeUp())return;const err=mae(S.doc.m);
+      if(err<=MAE_GOAL)return accept(['model'],ptE(e));
+      fail('Помилка '+err+', а треба не більше '+MAE_GOAL+'. Подивись, які точки далеко від своєї лінії: сині будні, помаранчеві вихідні, сірі дощ.',c.si)};
+    ex.appendChild(b);
+    if(showHint){const h=document.createElement('p');h.className='note';h.style.marginTop='8px';h.textContent='Підказка: почни з b (нахил синьої лінії будніх), потім c підніми помаранчеву лінію до вихідних, а d опусти сіру до дощових днів.';ex.appendChild(h)}
+  }
+  if(ph.kind==='rows'||ph.kind==='explore'){
     const p=document.createElement('p');p.className='note';
     p.textContent=ph.kind==='rows'?'Клацай рядки просто в таблиці ліворуч.':'Перемикай кнопки над діаграмою.';
     ex.appendChild(p);
