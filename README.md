@@ -8,6 +8,7 @@
 |---|---|---|
 | Будинок у перспективі | 7 | лінійна перспектива з двома точками сходу, графічний редактор |
 | Пейзаж у перспективі | 7 | одна точка сходу, шари (на задній / передній план) |
+| Полігональна рибка | 7 | власний полігональний персонаж: трикутники на сітці, покриття без дірок, різні кольори сусідів |
 | Полігональна лисиця | 7 | полігональна графіка: ламана, замкнений багатокутник, світло і тінь, грані без дірок |
 | Реферат до друку | 5 | властивості сторінки, форматування, колонтитули, друк |
 | Без паперу | 5 | електронний документообіг: паперові й електронні документи, шлях документа, електронний підпис, безпека пароля |
@@ -26,7 +27,7 @@
 
 ```sh
 cd klas
-python3 landscape-server.py        # або house-server.py, format-server.py, ryukzak-server.py, robot-server.py, sprite-server.py, table-server.py, poly-server.py, phish-server.py, paperless-server.py, kulky-server.py
+python3 landscape-server.py        # або house-server.py, format-server.py, ryukzak-server.py, robot-server.py, sprite-server.py, table-server.py, poly-server.py, phish-server.py, paperless-server.py, fish-server.py, kulky-server.py
 ```
 
 Учні в тій самій мережі відкривають адресу, яку покаже сервер. На проєкторі відкрийте `http://localhost:8000/board`.
