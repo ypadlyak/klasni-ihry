@@ -4,3 +4,5 @@ kulky-world.json
 .house-cert/
 __pycache__/
 .DS_Store
+.pyodide/
+.scratch-gui/
