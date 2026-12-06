@@ -5,3 +5,4 @@ kulky-world.json
 __pycache__/
 .DS_Store
 .pyodide/
+.scratch-gui/
