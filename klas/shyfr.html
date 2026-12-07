@@ -1,0 +1,902 @@
+<title>Шифрувальня</title>
+<link rel="icon" href="data:,">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+/* Layout: a cipher workbench on the left, score + instruction card on the right; stacks on phones. */
+:root{
+  --bg:#e7ecef; --panel:#ffffff; --paper:#fbfaf5; --grid:#e9ece6;
+  --ink:#252a31; --muted:#5b6572; --line:#d5dce2;
+  --guide:#3a78d6; --horizon:#6c7f95; --accent:#e9752b; --hint:#8a5bd6;
+  --ok:#2b9a58; --err:#d43f3f; --chip:#f1f4f6; --gold:#d99a00;
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.3rem,2.6vw,1.9rem);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.95rem}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:.85rem;font-weight:600;border:1.5px solid transparent}
+.steps li .n{font-variant-numeric:tabular-nums}
+.steps li.done{color:var(--ink)}
+.steps li .st{color:var(--gold);letter-spacing:-.05em}
+.steps li .st .off{color:var(--line)}
+.steps li.cur{border-color:var(--accent);color:var(--ink);background:var(--panel)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(0,0,0,.35);overflow:hidden;min-width:0}
+#cv{display:block;width:100%;height:auto;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+#cv.filling{cursor:pointer}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.92rem;color:var(--muted)}
+.who b{color:var(--ink)}
+.linkbtn{border:none;background:none;padding:0;color:var(--guide);text-decoration:underline;font-weight:600;font-size:.88rem;cursor:pointer}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px}
+.tile{background:var(--chip);border-radius:6px;padding:7px 9px;display:flex;flex-direction:column;min-width:0}
+.tile b{font-family:var(--f-display);font-weight:500;font-size:1.25rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.03em}
+.tile.hot b{color:var(--accent)}
+.tile.warn{background:var(--err)}
+.tile.warn b,.tile.warn span{color:#fff}
+.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.18)}}
+.eyebrow{font-size:.85rem;letter-spacing:.02em;color:var(--muted);font-weight:700}
+.panel h2{font-family:var(--f-display);font-weight:500;font-size:1.3rem;margin:0;line-height:1.25;text-wrap:balance}
+.task{font-size:1.05rem;margin:0}
+.why{font-size:.92rem;color:var(--muted);margin:0;padding-left:12px;border-left:3px solid var(--line)}
+.msg{min-height:3em;padding:10px 12px;border-radius:6px;background:var(--chip);font-weight:600;font-size:.98rem}
+.msg.ok{color:var(--ok)}
+.msg.err{color:var(--err);animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-size:1.05rem;padding:12px 18px}
+button.on{border-color:var(--hint);color:var(--hint)}
+button.warn{border-color:var(--err);color:var(--err)}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{aspect-ratio:1;max-width:100%;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
+.sw.sel{outline:3px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{flex:none;display:inline-block;width:22px;height:0;border-top:3px solid}
+.legend i.dot{width:12px;height:12px;border:none;border-radius:50%;background:var(--accent)}
+.legend i.g{border-top:2px dashed var(--guide)}
+.legend i.h{border-top:3px dotted var(--hint)}
+.legend i.k{border-top:4px solid var(--ok)}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{padding:4px 10px;border-radius:999px;border:1.5px solid var(--gold);font-weight:700;font-size:.85rem}
+.badge.off{opacity:.35;border-color:var(--line)}
+.lbh{font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;gap:8px}
+.lb{display:flex;flex-direction:column;gap:2px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.lb div{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:4px 8px;border-radius:4px}
+.lb div span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .me{background:var(--chip);font-weight:700}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+/* name dialog */
+.modal{position:fixed;inset:0;background:rgba(12,16,22,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.card{background:var(--panel);color:var(--ink);border-radius:10px;padding:24px;max-width:430px;width:100%;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.card h2{font-family:var(--f-display);font-weight:700;font-size:1.4rem;margin:0}
+.card p{margin:0;color:var(--muted)}
+.card input{font:inherit;font-size:1.15rem;padding:11px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+/* prize cards: a deliberate single look (holographic foil), same in both themes */
+.pcard{position:relative;width:min(260px,70vw);aspect-ratio:5/7;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;overflow:hidden;box-shadow:0 18px 40px -14px rgba(0,0,0,.6);text-shadow:0 1px 3px rgba(0,0,0,.45);margin:0 auto;animation:flipIn .9s cubic-bezier(.2,.9,.3,1.3)}
+.pcard::before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0 20%,rgba(255,255,255,.55) 28%,transparent 36% 70%,rgba(255,255,255,.35) 78%,transparent 86%);animation:spin 4s linear infinite;mix-blend-mode:overlay;pointer-events:none}
+.pcard>*{position:relative}
+.card{max-height:calc(100vh - 32px);overflow-y:auto}
+.selfie{display:flex;flex-direction:column;gap:10px;align-items:center}
+.shot{width:150px;height:150px;border-radius:14px;background:var(--chip);overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8rem;color:var(--muted);padding:0}
+.shot span{padding:12px}
+.shot video,.shot img{width:100%;height:100%;object-fit:cover}
+.shot video{transform:scaleX(-1)}
+.filebtn{font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0}
+.pphoto{flex:1;min-height:0;margin:8px 0;border-radius:10px;background-size:cover;background-position:center;border:3px solid rgba(255,255,255,.75);position:relative}
+.pplace{position:absolute;top:-12px;right:-12px;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.6);font-family:var(--f-display);font-weight:700;font-size:1.4rem;display:flex;align-items:center;justify-content:center}
+.pcard.r0{background:linear-gradient(135deg,#3f4a56,#9aa8b6 50%,#e6edf3 60%,#56606b)}
+.pcard.r1{background:linear-gradient(135deg,#7a4f00,#f5c542 45%,#fff1b8 55%,#b8860b)}
+.pcard.r2{background:linear-gradient(135deg,#3b1670,#9b5cf6 50%,#e3c8ff 60%,#5b21b6)}
+.pcard.r3{background:linear-gradient(135deg,#0b3c74,#3b9cf0 50%,#c8e6ff 60%,#1d4ed8)}
+.prar{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.pnum{font-family:var(--f-display);font-weight:700;font-size:5.5rem;line-height:1;text-align:center}
+.ptitle{font-family:var(--f-display);font-weight:500;font-size:1.05rem;line-height:1.25}
+.pname{font-weight:700;font-size:1.05rem;margin-top:4px}
+.paura{font-family:var(--f-display);font-weight:700;font-size:1.2rem;align-self:flex-end;background:rgba(0,0,0,.28);padding:3px 10px;border-radius:999px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flipIn{from{transform:perspective(800px) rotateY(100deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.prizes{display:flex;flex-wrap:wrap;gap:6px}
+.prizes span{font-size:.8rem;font-weight:700;color:#fff;padding:3px 9px;border-radius:999px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.prizes .r1{background:#c9970f}.prizes .r2{background:#7c3aed}.prizes .r3{background:#2563eb}
+.podium{display:flex;flex-direction:column;gap:4px}
+.podium div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:var(--chip);font-weight:700}
+/* cipher workbench: bits, truth tables, the Caesar strip, hidden messages */
+:root{--desk:#cfd6dc}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--desk:#0f1317}}
+:root[data-theme="dark"]{--desk:#0f1317}
+.desk{background:var(--desk);padding:24px 16px;display:flex;justify-content:center;min-height:440px;align-items:flex-start}
+.bench{width:100%;max-width:680px;background:#10151c;color:#e6edf3;border-radius:12px;padding:20px 18px;box-shadow:0 10px 30px -14px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:14px;align-items:center;font-family:ui-monospace,Menlo,Consolas,monospace}
+.bench.fresh{animation:pflash .9s ease-out}
+@keyframes pflash{0%{box-shadow:0 0 0 7px var(--ok)}}
+.bench .cap{margin:0;color:#8b98a8;font-family:var(--f-body);font-size:.9rem;text-align:center}
+.bench .big{font-size:4rem}
+.brow{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.blab{width:120px;text-align:right;color:#8b98a8;font-family:var(--f-body);font-size:.85rem;padding-right:6px}
+.bit{width:52px;height:60px;padding:0;border-radius:8px;border:2px solid #2c3644;background:#18202b;color:#7d8a9b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:inherit}
+.bit small{font-size:.7rem;color:#6b7788;font-weight:600}
+.bit b{font-size:1.5rem}
+.bit.on{background:#1f6f43;border-color:#3ccf7d;color:#fff}
+.bit.on small{color:#c6f6d8}
+.bit.live{cursor:pointer}
+.bit.live:hover{border-color:#f9a03f}
+.bit:not(.live){cursor:default}
+.bsum{font-size:1.4rem;color:#f9e2af;padding-left:10px;min-width:90px}
+.xline{color:#f9a03f;font-weight:700;letter-spacing:.2em;align-self:center}
+.tt{border-collapse:collapse;font-size:1.4rem}
+.tt th,.tt td{border:1px solid #2c3644;padding:6px 22px;text-align:center}
+.tt th{color:#8b98a8;font-size:1rem}
+.cell{font-family:inherit;font-size:1.4rem;width:56px;padding:4px;background:#18202b;color:#fff;border-color:#3a4656}
+.cell.q{color:#f9a03f}
+.cell.hl{outline:3px dashed var(--hint);outline-offset:2px}
+.vals{display:flex;gap:22px;font-size:1.4rem}
+.vals b{color:#f9e2af}
+.expr{font-size:1.8rem;color:#fff;background:#18202b;border-radius:8px;padding:12px 22px}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.keys>div{background:#18202b;border-radius:8px;padding:10px;text-align:center;font-family:var(--f-body)}
+.keys p{font-size:1.8rem;margin:4px 0}
+.keys span{font-size:.82rem;color:#8b98a8}
+.scen{background:#f6f1e3;color:#2a2418;border-radius:8px;padding:14px 16px;font-family:var(--f-body);font-size:1.05rem;line-height:1.5;width:100%;box-sizing:border-box}
+.ct{font-size:1.8rem;letter-spacing:.12em;color:#f9e2af;text-align:center;word-break:break-word}
+.ct.try{color:#a6e3a1}
+.shift{display:flex;align-items:center;gap:14px;font-family:var(--f-body);font-size:1.05rem}
+.shift b{font-size:1.4rem;color:#f9a03f;display:inline-block;min-width:2ch;text-align:center}
+.shift button{background:#18202b;color:#fff;border-color:#3a4656;font-size:1.1rem;padding:6px 16px}
+.strip{display:flex;flex-direction:column;gap:2px;max-width:100%;overflow-x:auto;padding-bottom:4px}
+.srow{display:flex}
+.srow span{flex:none;width:17px;text-align:center;font-size:.95rem;padding:3px 0;background:#18202b;border-right:1px solid #10151c}
+.srow.sh span{background:#2a2140;color:#e3c8ff}
+.srow .slab{width:58px;box-sizing:border-box;text-align:right;padding:3px 6px;background:none!important;color:#8b98a8;font-family:var(--f-body);font-size:.72rem;white-space:nowrap;position:sticky;left:0;background:#10151c!important;z-index:1}
+.note2{background:#f6f1e3;color:#2a2418;border-radius:8px;padding:12px 16px;font-family:var(--f-body);font-size:1.05rem;width:100%;box-sizing:border-box}
+.note2 p{margin:4px 0}
+.note2 .cap{color:#7a6f58;text-align:left}
+.note2 mark{background:#f9a03f;color:#000;border-radius:3px;padding:0 2px}
+.pix{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pix div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pix i{width:52px;height:52px;border-radius:6px;border:1px solid #3a4656}
+.pix b{font-size:1.05rem}
+.pix small{color:#f9a03f;font-weight:700}
+.ascii{display:grid;grid-template-columns:repeat(13,1fr);gap:3px;width:100%}
+.ascii span{background:#18202b;border-radius:4px;text-align:center;font-size:.72rem;color:#8b98a8;padding:2px 0;display:flex;flex-direction:column}
+.ascii b{color:#fff;font-size:.95rem}
+.status{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);background:var(--panel)}
+.status b{color:var(--ink);font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.big button{flex:1;min-width:140px;padding:16px;font-size:1.1rem}
+.opts.col{flex-direction:column}
+.opts.col button{text-align:left;padding:12px 14px}
+.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:.95rem}
+.tip{margin:0;padding:10px 12px;border-radius:6px;background:color-mix(in srgb,var(--hint) 12%,var(--panel));border-left:3px solid var(--hint);font-size:.95rem}
+.ansf{display:flex;flex-direction:column;gap:8px}
+.ansf input{font:inherit;font-size:1.2rem;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);text-transform:uppercase}
+.steps li{padding:5px 11px}
+.ptsf{position:fixed;z-index:70;font-family:var(--f-display);font-size:28px;font-weight:700;color:var(--ok);pointer-events:none;text-shadow:0 0 4px var(--panel),0 0 2px var(--panel);transform:translate(-50%,-100%);animation:riseh 1.3s ease-out forwards}
+@keyframes riseh{to{transform:translate(-50%,-100%) translateY(-60px);opacity:0}}
+/* neon skin, unlocked by a top-3 card */
+.sheet.neon .desk{background:#070b18}
+.sheet.neon .bench{box-shadow:0 0 0 3px #ff4fd8,0 0 30px #ff4fd8}
+@media (prefers-reduced-motion: reduce){.bench.fresh,.ptsf,.msg.err,.bump{animation:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Шифрувальня</h1>
+      <div class="sub">10 клас · Математика в кібербезпеці: біти, логіка, ключі, шифри і сховані повідомлення</div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+  </header>
+  <div class="app">
+    <div class="sheet" id="sheet">
+      <div class="desk" id="desk" aria-label="Робочий стіл шифрувальника"></div>
+      <div class="status" id="status"></div>
+    </div>
+    <aside class="panel">
+      <div class="who"><span>Працює: <b id="whoName">...</b></span><button class="linkbtn" id="bName" type="button">змінити</button></div>
+      <div class="hud">
+        <div class="tile"><span>БАЛИ</span><b id="hScore">0</b></div>
+        <div class="tile" id="tStreak"><span>СЕРІЯ</span><b id="hStreak">0</b></div>
+        <div class="tile"><span>ЧАС</span><b id="hTime">0:00</b></div>
+        <div class="tile" id="tRank" hidden><span>МІСЦЕ</span><b id="hRank">-</b></div>
+        <div class="tile" id="tRound" hidden><span>ДО КІНЦЯ</span><b id="hRound">-</b></div>
+      </div>
+      <div class="eyebrow" id="eyebrow"></div>
+      <h2 id="title"></h2>
+      <p class="task" id="task"></p>
+      <p class="why" id="why"></p>
+      <div id="extra"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="btns">
+        <button id="bHint" type="button">Підказка</button>
+        <button id="bReset" type="button">Почати спочатку</button>
+        <button id="bNeon" type="button" hidden>Неоновий режим</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="nameModal" hidden>
+  <form class="card" id="nameForm">
+    <h2>Привіт!</h2>
+    <p>Напиши своє імʼя і прізвище, щоб потрапити в рейтинг класу.</p>
+    <input type="text" id="nameIn" maxlength="40" autocomplete="off" placeholder="Імʼя Прізвище">
+    <div class="selfie">
+      <div class="shot"><video id="vid" playsinline muted hidden></video><img id="selfImg" alt="Твоє селфі" hidden><span id="shotPh">Тут буде твоє селфі для картки</span></div>
+      <div class="btns" style="justify-content:center">
+        <button type="button" id="bCam">Увімкнути камеру</button>
+        <button type="button" id="bSnap" class="primary" hidden>Зробити фото</button>
+        <label class="filebtn" id="fileLbl" hidden>Обрати фото<input type="file" id="fileIn" accept="image/*" capture="user"></label>
+        <button type="button" id="bDropPh" hidden>Без фото</button>
+      </div>
+      <p class="note" id="camNote">Селфі буде на твоїй картці. Фото лишається тільки на цьому компʼютері і нікуди не надсилається.</p>
+    </div>
+    <button class="primary" type="submit">Почати</button>
+    <p class="note">Бали дають за кожну правильну дію. Без помилок підряд набирається серія, і бали ростуть.</p>
+    <p class="note">Перші три місця на кінець уроку отримають колекційні картки:</p>
+    <div class="prizes"><span class="r1">Легендарна</span><span class="r2">Епічна</span><span class="r3">Рідкісна</span></div>
+  </form>
+</div>
+<div class="modal" id="cerModal" hidden><div class="card" id="cerCard"></div></div>
+<canvas id="fx" hidden></canvas>
+
+<script>
+(function(){
+const KEY='shf10-v1', NKEY='shf10-name', LKEY='shf10-local';
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+const SKEY='shf10-selfie', DKEY='shf10-day', SESSKEY='shf10-session';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cm=n=>String(n).replace('.',',');
+
+// ---------- document state ----------
+// every student gets own numbers and words: they are generated from the attempt id, so a reload keeps them
+const UA='АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
+if([...UA].length!==33)throw new Error('alphabet');
+const W=[128,64,32,16,8,4,2,1];
+const newDoc=()=>({ph:null,bits:[0,0,0,0,0,0,0,0],tbl:[null,null,null,null],shift:0});
+const newState=()=>({done:[],scored:[],score:0,streak:0,bestStreak:0,mistakes:0,hints:0,stepMist:{},clean:true,t0:null,t1:null,bonus:null,doc:newDoc(),attempt:Math.random().toString(36).slice(2,10)});
+let S=newState(), name='';
+let showHint=false, fresh=false, resetArm=false, showBuild=false, down=null;
+let online=false, board=[];
+const clearRubber=()=>{};
+function isDone(id){return S.done.some(x=>x.id===id)}
+
+function rng(seed){let h=1779033703;for(const ch of seed)h=Math.imul(h^ch.charCodeAt(0),3432918353),h=h<<13|h>>>19;
+  let a=h>>>0;return ()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const toBits=n=>W.map(w=>(n&w)?1:0);
+const fromBits=b=>b.reduce((s,x,i)=>s+(x?W[i]:0),0);
+const bstr=n=>toBits(n).join('');
+const L=c=>String.fromCharCode(c);
+function caesar(t,k){return [...t].map(ch=>{const i=UA.indexOf(ch);return i<0?ch:UA[(i+k%33+33)%33]}).join('')}
+const normT=s=>String(s).toUpperCase().replace(/[ʼ'’`]/g,'').replace(/[^А-ЯҐЄІЇA-Z0-9]/g,'');
+
+const WORDS=['КЛЮЧ','ШИФР','СЕЙФ','ЗАМОК','ПАРОЛЬ','ЗАХИСТ','СЕКРЕТ','СИГНАЛ','ТАЄМНИЦЯ','КОДУВАННЯ','АЛГОРИТМ','ВІРУС'];
+const PHRASES=['ПАРОЛЬ ПІД КИЛИМКОМ','ЗУСТРІЧ БІЛЯ ФОНТАНУ','КЛЮЧ У СКРИНЬЦІ','СЕЙФ ЗА КАРТИНОЮ','КОД ЗАХОВАНО В КНИЗІ','ЧЕКАЮ НА ВОКЗАЛІ','ФЛЕШКА В РЮКЗАКУ','ПАРОЛЬ ЗМІНЕНО ВЧОРА','ЗУСТРІЧ ПІСЛЯ УРОКІВ','ЛИСТ У ТРЕТІЙ ШУХЛЯДІ','СХОВОК ПІД СХОДАМИ','КАРТА В БІБЛІОТЕЦІ'];
+const ACRO=[
+ {w:'ШИФР',lines:['Шкільний хор репетирує в середу.','Ігри на перерві лише в спортзалі.','Фотографії з походу вже в чаті.','Розклад на завтра не змінився.']},
+ {w:'КЛЮЧ',lines:['Книжку треба повернути до бібліотеки.','Лабораторну з хімії перенесли на четвер.','Юлія принесе фарби для плаката.','Чай у термосі не забудь.']},
+ {w:'СЕЙФ',lines:['Сьогодні після уроків тренування.','Екскурсію до музею перенесли.','Йогурт у буфеті вже закінчився.','Футбол у неділю о десятій.']},
+ {w:'ЗАМОК',lines:['Завтра виїжджаємо о восьмій.','Автобус чекатиме біля школи.','Мама дасть бутерброди на всіх.','Обідати будемо в парку.','Квитки купить класний керівник.']},
+];
+const SCEN=[
+ {t:'Ти пакуєш файл в архів з паролем і надсилаєш другові. Той самий пароль і запаковує, і розпаковує.',sym:1},
+ {t:'Шифр Цезаря: ви з другом заздалегідь домовились про зсув 3 і шифруєте, і розшифровуєте ним.',sym:1},
+ {t:'Ви з подругою домовились про байт-ключ і шифруєте повідомлення через XOR, а вона тим самим ключем розшифровує.',sym:1},
+ {t:'Месенджер публікує твій відкритий ключ. Друзі шифрують ним повідомлення тобі, а прочитати їх можеш лише ти своїм закритим ключем.',sym:0},
+ {t:'Електронний підпис: документ підписують закритим ключем, а перевірити підпис може кожен за відкритим ключем.',sym:0},
+ {t:'Сайт банку надсилає браузерові відкритий ключ. Зашифрувати ним може будь-хто, а розшифрувати лише сервер банку своїм закритим ключем.',sym:0},
+];
+const KEYQ=[
+ {q:'Оля хоче надіслати Тарасові таємне повідомлення асиметричним шифром. Яким ключем вона його <b>шифрує</b>?',ok:'Відкритим ключем Тараса',
+  opts:['Відкритим ключем Тараса','Закритим ключем Тараса','Своїм закритим ключем','Паролем, про який вони домовились'],
+  why:'Шифрують відкритим ключем одержувача: його не шкода показати всім. Закритий ключ Тараса є лише в Тараса, тож прочитати зможе тільки він.'},
+ {q:'Тарас отримав від Олі повідомлення, зашифроване асиметричним шифром для нього. Яким ключем він його <b>розшифровує</b>?',ok:'Своїм закритим ключем',
+  opts:['Своїм закритим ключем','Своїм відкритим ключем','Відкритим ключем Олі','Закритим ключем Олі'],
+  why:'Розшифровує той, у кого закритий ключ: тільки одержувач. Відкритий ключ знають усі, тому ним розшифрувати не можна.'},
+];
+const EXPR=[
+ {s:'(A І B) АБО C',f:(a,b,c)=>(a&b)|c},
+ {s:'A І НЕ B',f:(a,b,c)=>a&(1-b)},
+ {s:'НЕ (A АБО C)',f:(a,b,c)=>1-(a|c)},
+ {s:'(A АБО B) І НЕ C',f:(a,b,c)=>(a|b)&(1-c)},
+ {s:'A XOR B XOR C',f:(a,b,c)=>a^b^c},
+];
+const OPS={AND:{n:'І (AND)',f:(a,b)=>a&b,why:'І дає 1, лише коли обидва входи 1.'},OR:{n:'АБО (OR)',f:(a,b)=>a|b,why:'АБО дає 1, коли хоч один вхід 1.'},
+  XOR:{n:'Виключне АБО (XOR)',f:(a,b)=>a^b,why:'XOR дає 1, коли входи різні, і 0, коли однакові.'}};
+
+let D=null, Dfor=null, keep={id:null,v:''};
+function data(){
+  if(D&&Dfor===S.attempt)return D;
+  const r=rng(S.attempt||'x'), ri=(a,b)=>a+Math.floor(r()*(b-a+1)), pick=a=>a[Math.floor(r()*a.length)];
+  const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const ones=n=>toBits(n).reduce((s,x)=>s+x,0);
+  let n1;do n1=ri(37,250);while(ones(n1)<3||ones(n1)>6);
+  let n2;do n2=ri(37,250);while(ones(n2)<3||ones(n2)>6||n2===n1);
+  const c1=ri(65,90);
+  let cx;do cx=ri(65,90);while(cx===c1);
+  let key;do key=ri(20,235);while(ones(key)<3||ones(key)>5);
+  const sy=shuffle(SCEN.filter(x=>x.sym)),as=shuffle(SCEN.filter(x=>!x.sym));
+  const scen=shuffle([sy[0],as[0],r()<.5?sy[1]:as[1]]);
+  const ex=pick(EXPR);let v;
+  for(let i=0;i<20;i++){v=[ri(0,1),ri(0,1),ri(0,1)];if(i>8||ex.f(...v)===1||r()<.5)break;}
+  const cw=pick(WORDS),ck=ri(2,6);
+  const bp=pick(PHRASES),bk=ri(7,27);
+  const ac=pick(ACRO);
+  const cl=ri(65,90),pix=toBits(cl).map(b=>{let x=ri(60,245);if((x&1)!==b)x+=x<245?1:-1;return x});
+  const kq0=pick(KEYQ),kq=Object.assign({},kq0,{opts:shuffle(kq0.opts)});
+  D={n1,n2,c1,cx,key,op:r()<.5?'AND':'OR',ex,v,scen,kq,cw,ck,bp,bk,ac,cl,pix};Dfor=S.attempt;
+  return D;
+}
+
+// ---------- the lesson: phases follow the order of the Diia lesson ----------
+const STEPS=[
+ {t:'Двійкова математика',diia:'Двійкова математика',phases:[
+  {id:'bin1',kind:'bits',title:'Число в байт',
+   text:d=>'Компʼютер зберігає все як біти: 0 або 1. Вісім бітів утворюють <b>байт</b>. Клацай по клітинках ліворуч і збери число <b>'+d.n1+'</b>.',
+   why:'Кожна клітинка має свою вагу: 128, 64, 32 і так далі. Увімкнений біт додає свою вагу до суми.',
+   hint:d=>'Почни з найбільшої ваги, що не більша за '+d.n1+', і віднімай: '+d.n1+' = '+W.filter((w,i)=>toBits(d.n1)[i]).join(' + ')+'.',
+   want:d=>toBits(d.n1),sum:true,
+   err:(d,b)=>{const s=fromBits(b);return 'Зараз сума '+s+', а треба '+d.n1+'. '+(s>d.n1?'Забагато: вимкни якийсь біт.':'Замало: увімкни ще біт.')}},
+  {id:'bin2',kind:'text',title:'Байт у число',
+   text:d=>'А тепер навпаки. Байт ліворуч уже заповнено. Яке це число в десятковій системі?',
+   why:'Додай ваги тих клітинок, де стоїть 1.',
+   hint:d=>'Одиниці стоять під вагами '+W.filter((w,i)=>toBits(d.n2)[i]).join(', ')+'. Додай їх.',
+   bitsShow:d=>toBits(d.n2),place:'Число',
+   check:(d,v)=>Number(v.trim())===d.n2?null:(/^\d+$/.test(v.trim())?'Не те число. Перерахуй: додай ваги лише тих клітинок, де 1.':'Напиши число цифрами, наприклад 77.')},
+  {id:'bin3',kind:'bits',title:'Літера як байт',
+   text:d=>'Літери теж числа. У таблиці ASCII (American Standard Code for Information Interchange, Американський стандартний код обміну інформацією) латинська <b>'+L(d.c1)+'</b> має код <b>'+d.c1+'</b>. Збери її байт.',
+   why:'Так кожен текст стає рядком бітів, а з бітами вже працюють шифри.',
+   hint:d=>d.c1+' = '+W.filter((w,i)=>toBits(d.c1)[i]).join(' + ')+'.',
+   want:d=>toBits(d.c1),sum:true,
+   err:(d,b)=>'Зараз сума '+fromBits(b)+', а код літери '+L(d.c1)+' це '+d.c1+'.'},
+ ]},
+ {t:'Алгебра логіки',diia:'Алгебра логіки',phases:[
+  {id:'tbl1',kind:'table',title:'Таблиця істинності',
+   text:d=>'Заповни стовпчик результату для операції <b>'+OPS[d.op].n+'</b>. Клацай по клітинках зі знаком питання.',
+   why:d=>OPS[d.op].why,op:d=>d.op,
+   hint:d=>OPS[d.op].why},
+  {id:'tbl2',kind:'table',title:'Виключне АБО',
+   text:d=>'Головна операція шифрування: <b>XOR</b>, виключне АБО. Заповни її таблицю.',
+   why:'XOR знадобиться вже на наступному кроці.',op:()=>'XOR',
+   hint:()=>OPS.XOR.why},
+  {id:'expr',kind:'choice',title:'Обчисли вираз',
+   text:d=>'A = '+d.v[0]+', B = '+d.v[1]+', C = '+d.v[2]+'. Чому дорівнює вираз ліворуч?',
+   why:'Спершу НЕ, потім І, потім АБО. Дужки виконуються першими.',
+   hint:d=>'Підстав числа по черзі. НЕ 1 = 0, НЕ 0 = 1.',
+   opts:d=>{const r=d.ex.f(...d.v);return [{label:'0',ok:r===0},{label:'1',ok:r===1}]},
+   err:()=>'Не так. Обчислюй по кроку: спершу дужки і НЕ, потім І, потім АБО.'},
+ ]},
+ {t:'Шифр XOR',diia:'Криптографія',phases:[
+  {id:'xor1',kind:'xor',title:'Зашифруй літеру',
+   text:d=>'Байт літери <b>'+L(d.cx)+'</b> (код '+d.cx+') у першому рядку, секретний ключ у другому. Заповни третій рядок: XOR кожної пари бітів.',
+   why:'Однакові біти дають 0, різні дають 1. Без ключа шифр виглядає як випадкове число.',
+   hint:()=>'Дивись стовпчик за стовпчиком: якщо біти в рядках однакові, пиши 0, якщо різні, 1.',
+   rows:d=>[['Повідомлення',toBits(d.cx)],['Ключ',toBits(d.key)]],want:d=>toBits(d.cx^d.key),
+   err:(d,b)=>'Неправильних стовпчиків: '+toBits(d.cx^d.key).filter((x,i)=>x!==b[i]).length+'. Перевір: однакові біти дають 0.'},
+  {id:'xor2',kind:'xor',title:'Розшифруй назад',
+   text:d=>'Тепер ти одержувач. У першому рядку твій шифр, у другому <b>той самий</b> ключ. Зроби XOR ще раз.',
+   why:'Тим самим ключем шифрують і розшифровують. Такий метод називають симетричним.',
+   hint:()=>'Та сама дія: однакові біти дають 0, різні дають 1.',
+   rows:d=>[['Шифр',toBits(d.cx^d.key)],['Ключ',toBits(d.key)]],want:d=>toBits(d.cx),
+   done:d=>'Повернулась літера '+L(d.cx)+'! Ключ відкрив те, що закрив.',
+   err:(d,b)=>'Неправильних стовпчиків: '+toBits(d.cx).filter((x,i)=>x!==b[i]).length+'. Має вийти байт літери '+L(d.cx)+'.'},
+ ]},
+ {t:'Типи криптографічних методів',diia:'Типи криптографічних методів',phases:[0,1,2].map(i=>(
+  {id:'sc'+i,kind:'choice',title:'Симетричне чи асиметричне?',
+   text:d=>d.scen[i].t,
+   why:'Симетричне: один спільний ключ і для шифрування, і для розшифрування. Асиметричне: пара ключів, відкритий для всіх і закритий для власника.',
+   hint:()=>'Шукай: скільки тут ключів? Якщо ключ один і його знають обидва, це симетричне.',
+   opts:d=>[{label:'Симетричне',ok:!!d.scen[i].sym},{label:'Асиметричне',ok:!d.scen[i].sym}],
+   err:d=>d.scen[i].sym?'Тут обидві сторони знають той самий ключ. Що це за метод?':'Тут є два різні ключі: відкритий і закритий. Що це за метод?'})).concat([
+  {id:'keyq',kind:'choice',title:'Який ключ?',
+   text:d=>d.kq.q,why:d=>d.kq.why,
+   hint:()=>'Відкритий ключ знають усі. Закритий лише його власник.',
+   opts:d=>d.kq.opts.map(o=>({label:o,ok:o===d.kq.ok})),
+   err:()=>'Ні. Подумай: хто має прочитати повідомлення і що є лише в нього?'}])},
+ {t:'Шифр Цезаря',diia:'Шифри та шифрування',phases:[
+  {id:'cz1',kind:'text',caesar:'tool',title:'Розшифруй слово',
+   text:d=>'Юлій Цезар зсував кожну літеру абетки на кілька позицій. Слово ліворуч зашифровано зі зсувом <b>'+d.ck+'</b>. Постав зсув на смужці і розшифруй.',
+   why:'Абетка українська, 33 літери, від А до Я. Після Я знову йде А.',
+   hint:d=>'Знайди першу літеру шифру в нижньому рядку смужки «Шифр», а над нею в рядку «Текст» буде справжня літера. Перша літера слова: '+d.cw[0]+'.',
+   place:'Розшифроване слово',
+   check:(d,v)=>{const a=normT(v);if(a===d.cw)return null;if(a===caesar(caesar(d.cw,d.ck),d.ck))return 'Ти зсунув ще раз уперед. Для розшифрування треба зсувати назад.';
+     return 'Не те слово. Знайди кожну літеру шифру в рядку «Шифр» і бери літеру над нею з рядка «Текст».'}},
+  {id:'cz2',kind:'text',caesar:'brute',title:'Зламай шифр',
+   text:'Перехоплено повідомлення, але зсув невідомий. Крути зсув на смужці, поки не зʼявиться осмислений текст. Що там написано?',
+   why:'Ключів у Цезаря лише 32, тому компʼютер перебирає їх за мить. Цей злам так і називають: повний перебір.',
+   hint:d=>'Зсув більший за 6. Перша літера повідомлення: '+d.bp[0]+'.',
+   place:'Текст повідомлення',
+   check:(d,v)=>normT(v)===normT(d.bp)?null:'Ще не те. Крути зсув, поки всі слова не стануть справжніми.',
+   done:d=>'Зламано! Зсув був '+d.bk+'. Тепер ясно, чому Цезар давно не захищає.'},
+ ]},
+ {t:'Стеганографія',diia:'Стеганографія',phases:[
+  {id:'st1',kind:'text',stego:'acro',title:'Таємне в тексті',
+   text:'Стеганографія не шифрує, а <b>ховає</b> сам факт повідомлення. Ліворуч звичайна записка з чату класу. Яке слово в ній заховано?',
+   why:'Шифр видно одразу, а стеганографію не помічають. Тому нею користуються й шкідливі програми.',
+   hint:'Подивись на першу літеру кожного рядка.',place:'Заховане слово',
+   check:(d,v)=>normT(v)===d.ac.w?null:'Не те. Подивись на початки рядків.'},
+  {id:'st2',kind:'text',stego:'lsb',title:'Таємне в картинці',
+   text:'У картинці вісім пікселів. Яскравість кожного це число від 0 до 255. В останній біт кожного числа заховано біт повідомлення. Яку латинську літеру сховано?',
+   why:'Зміна яскравості на 1 непомітна оку, тому в кожен піксель можна сховати біт.',
+   hint:'Останній біт числа: парне число дає 0, непарне дає 1. Збери 8 бітів, порахуй число і знайди літеру в таблиці.',
+   place:'Літера',
+   check:(d,v)=>{const a=v.trim().toUpperCase();if(a===L(d.cl))return null;if(/^\d+$/.test(a))return Number(a)===d.cl?'Число правильне! Тепер знайди за ним літеру в таблиці.':'Не те число. Парне дає 0, непарне 1.';
+     return 'Не та літера. Парне число дає 0, непарне дає 1. Збери байт і знайди код у таблиці.'}},
+ ]},
+];
+const TARGET={};{const seen=new Set();STEPS.forEach(s=>s.phases.forEach(p=>{p.targets=[{id:p.id}];if(seen.has(p.id))throw new Error('duplicate target id '+p.id);seen.add(p.id);TARGET[p.id]=p.targets[0]}));}
+const val=(x,d)=>typeof x==='function'?x(d):x;
+
+function cur(){
+  for(let si=0;si<STEPS.length;si++){const ph=STEPS[si].phases;
+    for(let pi=0;pi<ph.length;pi++)if(ph[pi].targets.some(t=>!isDone(t.id)))return {si,pi,ph:ph[pi]};}
+  return null;
+}
+function phaseDone(ph){return ph.targets.every(t=>isDone(t.id))}
+function stepDone(si){return STEPS[si].phases.every(phaseDone)}
+function stars(si){if(!stepDone(si))return 0;const m=S.stepMist[si]||0;return m===0?3:m<=2?2:1}
+function totalStars(){let s=0;STEPS.forEach((_,i)=>s+=stars(i));return s}
+function secs(){if(!S.t0)return 0;return Math.round(((S.t1||Date.now())-S.t0)/1000)}
+const balW=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'бал':a>=2&&a<=4&&(b<12||b>14)?'бали':'балів'};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function badges(){
+  return [
+    ['Снайпер','жодної помилки',S.t1&&S.mistakes===0],
+    ['Блискавка','швидше за 12 хвилин',S.t1&&secs()<720],
+    ['Серія 10','10 правильних підряд',S.bestStreak>=10],
+    ['Без підказок','жодної підказки',S.t1&&S.hints===0],
+    ['Зламник','Цезар зламано без помилок',stepDone(4)&&!S.stepMist[4]]
+  ];
+}
+
+// ---------- the workbench on the left ----------
+function syncDoc(c){
+  const id=c?c.ph.id:null;
+  if(S.doc.ph!==id){S.doc.ph=id;S.doc.bits=[0,0,0,0,0,0,0,0];S.doc.tbl=[null,null,null,null];S.doc.shift=0;}
+}
+function bitRow(label,bits,live,opt){
+  opt=opt||{};
+  let h='<div class="brow">'+(label?'<div class="blab">'+esc(label)+'</div>':'');
+  bits.forEach((b,i)=>{h+='<button type="button" class="bit'+(b?' on':'')+(live?' live':'')+'"'+(live?' data-bit="'+i+'"':' tabindex="-1"')+'>'+
+    (opt.w?'<small>'+W[i]+'</small>':'')+'<b>'+b+'</b></button>'});
+  if(opt.sum!=null)h+='<div class="bsum">= <b>'+opt.sum+'</b></div>';
+  return h+'</div>';
+}
+function strip(k){
+  let a='<div class="strip"><div class="srow"><span class="slab">Текст</span>'+[...UA].map(ch=>'<span>'+ch+'</span>').join('')+'</div>';
+  a+='<div class="srow sh"><span class="slab">Шифр</span>'+[...UA].map((_,i)=>'<span>'+UA[(i+k)%33]+'</span>').join('')+'</div></div>';
+  return a;
+}
+function asciiTable(){let h='<div class="ascii">';for(let c=65;c<=90;c++)h+='<span><b>'+L(c)+'</b>'+c+'</span>';return h+'</div>'}
+function renderPage(){
+  const c=cur(),desk=$('desk'),d=data();syncDoc(c);
+  const ph=c?c.ph:null,live=!!ph&&!timeUp();
+  let h='<div class="bench'+(fresh?' fresh':'')+'">';
+  if(!ph){
+    h+='<div class="big">🔐</div><p class="cap">Усі замки відкрито. Подивись на свій результат праворуч.</p>';
+  } else if(ph.kind==='bits'){
+    h+='<p class="cap">Байт: 8 бітів. Над кожною клітинкою її вага.</p>'+bitRow('',S.doc.bits,live,{w:1,sum:fromBits(S.doc.bits)});
+    if(ph.id==='bin3')h+=asciiTable();
+  } else if(ph.id==='bin2'){
+    h+='<p class="cap">Цей байт треба прочитати.</p>'+bitRow('',ph.bitsShow(d),false,{w:1});
+  } else if(ph.kind==='table'){
+    const op=ph.op(d),f=OPS[op].f;
+    h+='<p class="cap">'+esc(OPS[op].n)+'</p><table class="tt"><thead><tr><th>A</th><th>B</th><th>A '+op+' B</th></tr></thead><tbody>';
+    [[0,0],[0,1],[1,0],[1,1]].forEach(([a,b],i)=>{const v=S.doc.tbl[i];
+      h+='<tr><td>'+a+'</td><td>'+b+'</td><td><button type="button" class="cell'+(v==null?' q':'')+(showHint&&v!==f(a,b)?' hl':'')+'" data-cell="'+i+'"'+(live?'':' disabled')+'>'+(v==null?'?':v)+'</button></td></tr>'});
+    h+='</tbody></table>';
+  } else if(ph.id==='expr'){
+    h+='<p class="cap">Значення</p><div class="vals"><span>A = <b>'+d.v[0]+'</b></span><span>B = <b>'+d.v[1]+'</b></span><span>C = <b>'+d.v[2]+'</b></span></div>'+
+      '<div class="expr">'+esc(d.ex.s)+'</div><p class="cap">І це AND, АБО це OR, НЕ це NOT, XOR це виключне АБО.</p>';
+  } else if(ph.kind==='xor'){
+    ph.rows(d).forEach(([lab,b])=>h+=bitRow(lab,b,false));
+    h+='<div class="xline">XOR</div>'+bitRow('Результат',S.doc.bits,live);
+  } else if(ph.id.startsWith('sc')||ph.id==='keyq'){
+    h+='<div class="keys"><div><b>Симетричне</b><p>🔑 ⟷ 🔑</p><span>один спільний ключ</span></div><div><b>Асиметричне</b><p>🔓 ⟶ 🔐</p><span>відкритий шифрує, закритий розшифровує</span></div></div>';
+    if(ph.id!=='keyq')h+='<div class="scen">'+esc(d.scen[+ph.id.slice(2)].t)+'</div>';
+  } else if(ph.caesar){
+    const ct=ph.caesar==='tool'?caesar(d.cw,d.ck):caesar(d.bp,d.bk);
+    h+='<p class="cap">Перехоплений шифр</p><div class="ct">'+esc(ct)+'</div>'+
+      '<div class="shift"><button type="button" data-sh="-1"'+(live?'':' disabled')+'>◀</button><span>Зсув <b>'+S.doc.shift+'</b></span><button type="button" data-sh="1"'+(live?'':' disabled')+'>▶</button></div>'+strip(S.doc.shift);
+    if(ph.caesar==='brute')h+='<p class="cap">Спроба розшифрувати зі зсувом '+S.doc.shift+':</p><div class="ct try">'+esc(caesar(ct,-S.doc.shift))+'</div>';
+  } else if(ph.stego==='acro'){
+    h+='<div class="note2"><p class="cap">💬 Чат класу</p>'+d.ac.lines.map(l=>'<p>'+(showHint?'<mark>'+esc(l[0])+'</mark>'+esc(l.slice(1)):esc(l))+'</p>').join('')+'</div>';
+  } else if(ph.stego==='lsb'){
+    h+='<p class="cap">Вісім пікселів і їхня яскравість</p><div class="pix">'+d.pix.map(x=>'<div><i style="background:rgb('+x+','+x+','+x+')"></i><b>'+x+'</b>'+(showHint?'<small>'+(x&1)+'</small>':'')+'</div>').join('')+'</div>'+asciiTable();
+  }
+  h+='</div>';
+  desk.innerHTML=h;
+  const done=STEPS.reduce((s,st)=>s+st.phases.filter(phaseDone).length,0),all=STEPS.reduce((s,st)=>s+st.phases.length,0);
+  $('status').innerHTML='<span>Крок <b>'+(c?c.si+1:STEPS.length)+' з '+STEPS.length+'</b></span><span>Завдань виконано: <b>'+done+' з '+all+'</b></span>'+(c?'<span>Розділ у Дії: <b>'+esc(STEPS[c.si].diia)+'</b></span>':'');
+}
+function render(){renderPage();renderPanel(cur());}
+
+$('desk').addEventListener('click',e=>{
+  const c=cur();if(!c||timeUp())return;
+  const b=e.target.closest('[data-bit]');
+  if(b){const i=+b.dataset.bit;S.doc.bits[i]=S.doc.bits[i]?0:1;save();renderPage();return}
+  const t=e.target.closest('[data-cell]');
+  if(t){const i=+t.dataset.cell,v=S.doc.tbl[i];S.doc.tbl[i]=v==null?0:v===0?1:null;save();renderPage();return}
+  const s=e.target.closest('[data-sh]');
+  if(s){S.doc.shift=(S.doc.shift+ +s.dataset.sh+33)%33;save();renderPage();return}
+});
+
+// ---------- side panel ----------
+function ptE(e){
+  if(!e)return null;
+  if(e.clientX||e.clientY)return {x:e.clientX,y:e.clientY};
+  const t=e.currentTarget||e.target;if(t&&t.getBoundingClientRect){const r=t.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top}}
+  return null;
+}
+function doneMsg(ph){const d=data();return ph.done?val(ph.done,d):null}
+function check(c,e){
+  if(timeUp())return;
+  const ph=c.ph,d=data(),pos=ptE(e);
+  let err=null;
+  if(ph.kind==='bits'||ph.kind==='xor'){const w=ph.want(d);if(S.doc.bits.some((x,i)=>x!==w[i]))err=ph.err(d,S.doc.bits);}
+  else if(ph.kind==='table'){const op=ph.op(d),f=OPS[op].f,P=[[0,0],[0,1],[1,0],[1,1]];
+    if(S.doc.tbl.some(v=>v==null))err='Заповни всі чотири клітинки результату.';
+    else{const bad=P.findIndex(([a,b],i)=>S.doc.tbl[i]!==f(a,b));if(bad>=0)err='Рядок A = '+P[bad][0]+', B = '+P[bad][1]+' неправильний. '+OPS[op].why;}}
+  else if(ph.kind==='text'){const v=$('ans').value;if(!v.trim()){$('ans').focus();say('Спершу впиши відповідь.','err');return}
+    err=ph.check(d,v);}
+  if(err){fail(err,c.si);return}
+  const dm=doneMsg(ph);
+  accept([ph.id],pos,!!dm);
+  if(dm&&cur())say(dm,'ok');
+}
+function pick(o,c,e){
+  if(timeUp())return;
+  if(o.ok){const dm=doneMsg(c.ph);accept([c.ph.id],ptE(e),!!dm);if(dm&&cur())say(dm,'ok');}
+  else fail(val(c.ph.err,data())||'Не те. Спробуй ще.',c.si);
+}
+const RULES=['Компʼютер зберігає числа, літери й картинки як байти з восьми бітів.','XOR із ключем шифрує, а XOR з тим самим ключем розшифровує.','Симетричне шифрування: один спільний ключ. Асиметричне: відкритий ключ для всіх і закритий лише для власника.','Шифр Цезаря має лише 32 ключі, тому повний перебір ламає його миттєво.','Стеганографія ховає сам факт повідомлення: у перших літерах, в останніх бітах пікселів.'];
+function renderPanel(c){
+  const ul=$('steps');ul.innerHTML='';
+  STEPS.forEach((s,i)=>{const li=document.createElement('li');
+    const dn=stepDone(i);
+    li.className=dn?'done':(c&&c.si===i?'cur':'');
+    let st='';
+    if(dn){const n=stars(i);st=' <span class="st">'+'★'.repeat(n)+'<span class="off">'+'★'.repeat(3-n)+'</span></span>';}
+    li.innerHTML='<span class="n">'+(i+1)+'</span> '+esc(s.t)+st;li.title=s.t;ul.appendChild(li);});
+  const ex=$('extra');ex.innerHTML='';
+  $('bHint').hidden=!c;
+  $('bHint').classList.toggle('on',showHint);
+  $('bHint').textContent=showHint?'Сховати підказку':'Підказка';
+  $('bReset').textContent=resetArm?'Точно? Бали обнуляться':'Почати спочатку';
+  $('bReset').classList.toggle('warn',resetArm);
+  $('bReset').disabled=timeUp();
+  renderHud();
+  if(!c){
+    const b=S.bonus||{time:0,stars:0};
+    $('eyebrow').textContent='Фініш';
+    $('title').textContent='Усі замки відкрито!';
+    $('task').innerHTML='Твій результат: <b>'+S.score+' '+balW(S.score)+'</b> за '+fmt(secs())+'.';
+    $('why').textContent='Що варто запамʼятати:';
+    ex.innerHTML='<ol class="rules">'+RULES.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ol>'+
+      '<div style="margin:12px 0">'+cardHtml(myCardIdx(),name||'Гравець')+'</div>'+
+      '<div class="sum">'+
+        '<div class="tile"><span>ЗІРКИ</span><b>'+totalStars()+' з '+STEPS.length*3+'</b></div>'+
+        '<div class="tile"><span>ПОМИЛКИ</span><b>'+S.mistakes+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЗІРКИ</span><b>+'+b.stars+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЧАС</span><b>+'+b.time+'</b></div>'+
+      '</div>'+
+      '<div class="badges" style="margin-top:10px">'+badges().map(([n,dd,on])=>'<span class="badge'+(on?'':' off')+'" title="'+dd+'">'+n+'</span>').join('')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><div class="lbh"><span>'+(online?'Рейтинг класу':'Мої спроби на цьому компʼютері')+'</span>'+(online&&myRank()?'<span>Ти '+myRank()+'-й</span>':'')+'</div>'+boardHtml(10)+
+      (online?'':'<p class="note">Рейтинг класу працює, коли гру відкрито з учительського ноутбука.</p>')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><p class="note">Наприкінці уроку перші три місця отримають колекційні картки. Нова спроба дасть нові числа й слова.</p>'+
+      '<div class="prizes"><span class="r1">1: Легендарна</span><span class="r2">2: Епічна</span><span class="r3">3: Рідкісна</span></div></div>';
+    const bx=document.createElement('div');bx.className='btns';bx.style.marginTop='12px';
+    const b2=document.createElement('button');b2.type='button';b2.className='primary';b2.textContent='Ще раз, на кращий результат';
+    b2.disabled=timeUp();
+    b2.onclick=()=>{S=newState();showHint=false;save();say('Нова спроба з новими числами. Цього разу без помилок і швидше!','ok');render();sync();};
+    bx.append(b2);ex.appendChild(bx);
+    return;
+  }
+  if(timeUp()){
+    $('eyebrow').textContent='Таймер';
+    $('title').textContent='Час вийшов!';
+    $('task').textContent='Шифрувальню не завершено, тому в рейтинг спроба не йде. Зараховуються лише завершені спроби.';
+    $('why').textContent='Подивись на рейтинг на проєкторі.';
+    $('bHint').hidden=true;
+    return;
+  }
+  const s=STEPS[c.si],ph=c.ph,d=data();
+  $('eyebrow').textContent='Крок '+(c.si+1)+' з '+STEPS.length+' · '+s.t+' · завдання '+(c.pi+1)+' з '+s.phases.length;
+  $('title').textContent=ph.title;
+  $('task').innerHTML=val(ph.text,d);
+  $('why').textContent=val(ph.why,d)||'';
+  if(showHint&&ph.hint){const p=document.createElement('p');p.className='tip';p.textContent='💡 '+val(ph.hint,d);ex.appendChild(p);}
+  if(ph.kind==='choice'){
+    const box=document.createElement('div');box.className='opts'+(ph.id==='keyq'?' col':' big');
+    ph.opts(d).forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.label;b.onclick=e=>pick(o,c,e);box.appendChild(b);});
+    ex.appendChild(box);return;
+  }
+  const f=document.createElement('form');f.className='ansf';
+  if(ph.kind==='text'){const i=document.createElement('input');i.id='ans';i.type='text';i.autocomplete='off';i.spellcheck=false;i.placeholder=ph.place||'Відповідь';f.appendChild(i);}
+  else{const p=document.createElement('p');p.className='note';p.textContent=ph.kind==='table'?'Клацай по клітинці: ?, потім 0, потім 1.':'Клацай по бітах ліворуч, щоб вмикати й вимикати.';f.appendChild(p);}
+  const b=document.createElement('button');b.type='submit';b.className='primary';b.id='bCheck';b.textContent='Перевірити';f.appendChild(b);
+  f.onsubmit=e=>{e.preventDefault();check(c,e.submitter?{currentTarget:e.submitter}:null);};
+  ex.appendChild(f);
+  if(ph.kind==='text'){const a=$('ans');if(keep.id===ph.id)a.value=keep.v;a.oninput=()=>{keep={id:ph.id,v:a.value}};if($('nameModal').hidden)setTimeout(()=>a.focus(),0);}
+}
+
+// ---------- scoring ----------
+const OK=['Так!','Правильно!','Чудово!','Саме так!','Є!','Молодець!'];
+function award(key,base){
+  if(S.scored.includes(key)) return 0;
+  S.scored.push(key);
+  if(!S.t0) S.t0=Date.now();
+  let pts=base;
+  if(base>=10){ S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak); pts+= (S.clean?5:0) + Math.min(S.streak,10); }
+  S.score+=pts; S.clean=true;
+  bump('hScore'); if(base>=10) bump('hStreak');
+  return pts;
+}
+function accept(ids,pos,quiet){
+  if(timeUp())return;
+  const before=cur();
+  let pts=0;
+  ids.forEach(id=>{if(isDone(id))return;S.done.push({id});const t=TARGET[id];if(t&&t.apply)t.apply(S.doc);pts+=award(id,10);});
+  fresh=true; showHint=false; resetArm=false;
+  let m=OK[Math.floor(Math.random()*OK.length)]+(pts?' +'+pts:'');
+  if(S.streak>=3&&pts) m+=' Серія ×'+S.streak+'!';
+  const after=cur();
+  if(before && phaseDone(before.ph)){
+    if(before.ph.done) m=before.ph.done+(pts?' +'+pts:'');
+    if(after && after.si!==before.si){const n=stars(before.si);m+=' Крок '+(before.si+1)+': '+'★'.repeat(n)+'☆'.repeat(3-n);}
+  }
+  if(!after) finish();
+  else if(!quiet) say(m,'ok');
+  save(); render(); sync();
+  setTimeout(()=>{if(fresh){fresh=false;renderPage();}},900);
+  if(pos&&pts) floatPts(pos,'+'+pts);
+}
+function finish(){
+  S.t1=Date.now();
+  const sec=secs();
+  const bt=Math.max(0,Math.round((1200-sec)/6)), bs=totalStars()*10;
+  S.bonus={time:bt,stars:bs}; S.score+=bt+bs; S.doc.printed=true;
+  ls.set(LKEY,JSON.stringify(localBoard().concat([{name,score:S.score,finished:true,time:sec}]).sort((a,b)=>b.score-a.score).slice(0,20)));
+  say('Шифрувальню пройдено! Бонус за зірки +'+bs+', за час +'+bt+'.','ok');
+  confetti();
+}
+function fail(text,si){
+  S.mistakes++; S.streak=0; S.clean=false; S.stepMist[si]=(S.stepMist[si]||0)+1;
+  save(); render(); sync();
+  say(text,'err');
+}
+function floatPts(pos,txt){
+  if(!txt||!pos)return;
+  const t=document.createElement('div');t.className='ptsf';t.textContent=txt;
+  t.style.left=pos.x+'px';t.style.top=pos.y+'px';document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1400);
+}
+
+$('bHint').onclick=()=>{showHint=!showHint; if(showHint){S.hints++;S.clean=false;save();} render();};
+$('bReset').onclick=()=>{ if(!resetArm){resetArm=true;render();setTimeout(()=>{if(resetArm){resetArm=false;render();}},3500);return}
+  resetArm=false; S=newState(); showHint=false; save(); say('Нова спроба з новими числами. Почнімо спочатку.',''); render(); sync(); };
+
+function say(t,cls){const m=$('msg');m.className='msg';void m.offsetWidth;m.className='msg '+(cls||'');m.textContent=t;}
+function bump(id){const e=$(id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');}
+function renderHud(){
+  $('hScore').textContent=S.score;
+  $('hStreak').textContent=S.streak?('×'+S.streak):'0';
+  $('tStreak').classList.toggle('hot',S.streak>=3);
+  $('hTime').textContent=fmt(secs());
+  $('whoName').textContent=name||'...';
+  const r=myRank();
+  $('tRank').hidden=!online;
+  $('hRank').textContent=r?r+' з '+board.length:'-';
+}
+function myRank(){const i=board.findIndex(b=>b.finished&&b.name.toLowerCase()===name.toLowerCase());return i<0?0:i+1}
+// ---------- class timer (set by the teacher on the projector page) ----------
+let round=null, clockOff=0, wasUp=false;
+function remaining(){return round?round.ends-(Date.now()+clockOff):null}
+function timeUp(){return !!round&&remaining()<=0}
+function tickRound(){
+  const r=remaining();
+  $('tRound').hidden=r===null;
+  if(r!==null){const s=Math.max(0,Math.ceil(r/1000));$('hRound').textContent=fmt(s);$('tRound').classList.toggle('warn',s<=60);}
+  const up=timeUp();
+  if(up&&!wasUp){wasUp=true;down=null;clearRubber();render();say('Час вийшов! Зараховуються лише завершені спроби.','err');}
+  if(!up&&wasUp){wasUp=false;render();}
+}
+
+function boardHtml(limit){
+  const rows=online?board:localBoard();
+  if(!rows.length) return '<p class="note">Поки що порожньо.</p>';
+  return '<div class="lb">'+rows.slice(0,limit).map((b,i)=>{
+    const me=b.name.toLowerCase()===name.toLowerCase();
+    return '<div class="'+(me?'me':'')+'"><span>'+(b.finished?(i+1)+'.':'')+'</span><span>'+esc(b.name)+(b.finished?'':' · працює')+'</span><span>'+(b.finished?b.score:'—')+'</span></div>';
+  }).join('')+'</div>';
+}
+
+
+// ---------- name ----------
+function askName(){$('nameModal').hidden=false;$('nameIn').value=name;showShot();setTimeout(()=>$('nameIn').focus(),50);}
+$('bName').onclick=askName;
+$('nameForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('nameIn').value.replace(/\s+/g,' ').trim().slice(0,40);
+  if(v.length<2){$('nameIn').focus();return}
+  name=v; ls.set(NKEY,name); stopCam(); $('nameModal').hidden=true;
+  say('Привіт, '+name.split(' ')[0]+'! Завдання праворуч, робочий стіл ліворуч.','ok');
+  render(); sync();
+});
+
+// ---------- class leaderboard (only when served from the teacher laptop) ----------
+function localBoard(){try{const a=JSON.parse(ls.get(LKEY)||'[]');return Array.isArray(a)?a:[]}catch(_){return[]}}
+function stepNow(){const c=cur();return c?c.si:STEPS.length}
+function sync(){
+  if(!online||!name)return;
+  fetch('api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    session:ls.get(SESSKEY),name,attempt:S.attempt,score:S.score,step:stepNow(),steps:STEPS.length,stars:totalStars(),
+    mistakes:S.mistakes,time:secs(),finished:!!S.t1,badges:badges().filter(b=>b[2]).map(b=>b[0])})})
+  .then(r=>r.json()).then(d=>{if(d&&d.stale){newClass(d.session);return}if(d&&Array.isArray(d.board)){onData(d);if(!cur())render();}}).catch(()=>{});
+}
+function poll(){
+  if(!online)return;
+  fetch('api/board').then(r=>r.json()).then(d=>{if(d&&Array.isArray(d.board))onData(d);}).catch(()=>{});
+}
+function newClass(sess){
+  [KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));
+  ls.set(SESSKEY,sess);
+  S=newState(); name=''; selfie=null; board=[]; showHint=false; showBuild=false; down=null;
+  stopCam(); $('cerModal').hidden=true; applyNeon(); render();
+  say('Новий клас! Напиши своє імʼя, щоб почати.','');
+  askName();
+}
+function onData(d){
+  if(d.session && d.session!==ls.get(SESSKEY)){newClass(d.session);return}
+  board=d.board;
+  if('round' in d){round=d.round; if(d.now) clockOff=d.now-Date.now(); tickRound();}
+  renderHud();
+  if(d.ceremony && d.ceremony.id!==ls.get(CKEY)) showCeremony(d.ceremony);
+}
+
+// ---------- prizes ----------
+const CKEY='shf10-cer', PKEY='shf10-prize', NEONKEY='shf10-neon';
+const PRIZES=[
+  {cls:'r1',rar:'Легендарна',title:'Головний криптограф',aura:'+1000 аури'},
+  {cls:'r2',rar:'Епічна',title:'Зламник Цезаря',aura:'+700 аури'},
+  {cls:'r3',rar:'Рідкісна',title:'Володар ключів',aura:'+500 аури'}];
+const COMMON={cls:'r0',rar:'Звичайна',title:'Юний шифрувальник',aura:'+100 аури'};
+function cardHtml(i,nm){const p=i<0?COMMON:PRIZES[i];
+  const mid=selfie
+    ? '<div class="pphoto" style="background-image:url('+selfie+')">'+(i>=0?'<span class="pplace">'+(i+1)+'</span>':'')+'</div>'
+    : '<div class="pnum">'+(i>=0?i+1:'★')+'</div>';
+  return '<div class="pcard '+p.cls+'"><div class="prar">'+p.rar+' картка</div>'+mid+'<div><div class="ptitle">'+p.title+'</div><div class="pname">'+esc(nm)+'</div></div><div class="paura">'+p.aura+'</div></div>';}
+function myCardIdx(){const v=ls.get(PKEY);return v===null?-1:Number(v)}
+
+// ---------- selfie: stays in this browser only ----------
+let selfie=null, stream=null;
+function showShot(){
+  const img=$('selfImg');
+  if(selfie){img.src=selfie;img.hidden=false;$('shotPh').hidden=true;}
+  else{img.hidden=true;$('shotPh').hidden=!!stream;}
+  $('bDropPh').hidden=!selfie;
+  $('bCam').textContent=selfie?'Перезняти':'Увімкнути камеру';
+}
+function camFallback(t){$('camNote').textContent=t;$('fileLbl').hidden=false;}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('vid').hidden=true;$('bSnap').hidden=true;$('bCam').hidden=false;}
+function toSquare(src,w,h,mirror){
+  const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');const s=Math.min(w,h);
+  if(mirror){x.translate(320,0);x.scale(-1,1);}
+  x.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,320,320);return c.toDataURL('image/jpeg',.82);
+}
+$('bCam').onclick=async()=>{
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camFallback('Камера на цій адресі недоступна. '+(location.protocol==='http:'?'Відкрий апку за адресою з https, яку показує вчитель, або ':'Можна ')+'обери фото з файлу.');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    const v=$('vid');v.srcObject=stream;v.hidden=false;$('selfImg').hidden=true;$('shotPh').hidden=true;await v.play();
+    $('bSnap').hidden=false;$('bCam').hidden=true;
+  }catch(e){stopCam();camFallback('Камеру не вдалося увімкнути. Можна обрати фото з файлу.')}
+};
+$('bSnap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;selfie=toSquare(v,v.videoWidth,v.videoHeight,true);ls.set(SKEY,selfie);stopCam();showShot();};
+$('fileIn').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const img=new Image();
+  img.onload=()=>{selfie=toSquare(img,img.naturalWidth,img.naturalHeight,false);ls.set(SKEY,selfie);URL.revokeObjectURL(img.src);showShot();};
+  img.src=URL.createObjectURL(f);};
+$('bDropPh').onclick=()=>{selfie=null;ls.del(SKEY);showShot();};
+function showCeremony(c){
+  ls.set(CKEY,c.id);
+  const me=c.top.findIndex(t=>t.name.toLowerCase()===name.toLowerCase());
+  const box=$('cerCard');
+  if(me>=0){
+    box.innerHTML='<h2>Вітаємо! '+(me+1)+' місце!</h2>'+cardHtml(me,name)+
+      '<p>Неоновий режим розблоковано. Сфотографуй свою картку!</p>';
+    ls.set(PKEY,String(me)); ls.set(NEONKEY,'1');
+    setTimeout(confetti,400);
+  } else {
+    const r=myRank();
+    box.innerHTML='<h2>Переможці уроку</h2><div class="podium">'+c.top.map((t,i)=>'<div><span>'+(i+1)+'. '+esc(t.name)+'</span><span>'+PRIZES[i].rar+'</span></div>').join('')+'</div>'+
+      '<p>'+(r?'Твоє місце: '+r+'. ':'')+'Наступного разу картка може бути твоєю!</p>';
+  }
+  const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=me>=0?'Забрати приз':'Закрити';
+  b.onclick=()=>{$('cerModal').hidden=true;applyNeon();};
+  box.appendChild(b);
+  $('cerModal').hidden=false;
+}
+function applyNeon(){
+  const unlocked=ls.get(PKEY)!==null;
+  $('bNeon').hidden=!unlocked;
+  const on=unlocked&&ls.get(NEONKEY)==='1';
+  $('sheet').classList.toggle('neon',on);
+  $('bNeon').textContent=on?'Звичайний режим':'Неоновий режим';
+  $('bNeon').classList.toggle('on',on);
+}
+$('bNeon').onclick=()=>{ls.set(NEONKEY,ls.get(NEONKEY)==='1'?'0':'1');applyNeon();};
+function detect(){
+  if(!/^https?:$/.test(location.protocol))return;
+  const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
+  fetch('api/ping',{signal:ctl.signal}).then(r=>r.ok?r.json():null).then(d=>{
+    if(d&&d.app==='shyfr'){
+      online=true;
+      if(d.session && d.session!==ls.get(SESSKEY)) newClass(d.session);
+      sync();poll();setInterval(poll,3000);renderHud();
+    }
+  }).catch(()=>{});
+}
+
+// ---------- confetti ----------
+function confetti(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('fx');cv.hidden=false;const ctx=cv.getContext('2d');
+  const dpr=window.devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;ctx.scale(dpr,dpr);
+  const cols=['#e9752b','#3a78d6','#2b9a58','#d99a00','#8a5bd6','#d43f3f'];
+  const P=Array.from({length:160},()=>({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  const t0=performance.now();
+  (function f(t){ctx.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore();});
+    if(t-t0<3200)requestAnimationFrame(f);else{ctx.clearRect(0,0,innerWidth,innerHeight);cv.hidden=true;}})(t0);
+}
+
+function save(){ls.set(KEY,JSON.stringify(S))}
+setInterval(()=>{if(S.t0&&!S.t1)$('hTime').textContent=fmt(secs());tickRound();},1000);
+
+function boot(data){
+  const today=new Date().toISOString().slice(0,10);
+  if(ls.get(DKEY)!==today){[KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));ls.set(DKEY,today);}
+  selfie=ls.get(SKEY);
+  if(data && data.S) S=data.S;
+  else { try{const s=JSON.parse(ls.get(KEY)||'null'); if(s&&Array.isArray(s.done)) S=Object.assign(newState(),s);}catch(_){} }
+  name=(data&&data.name)||ls.get(NKEY)||'';
+  say(S.done.length?'Продовжуємо з того місця, де ти зупинився.':'Почнімо! Завдання праворуч, робочий стіл ліворуч.','');
+  render();
+  applyNeon();
+  if(!name) askName();
+  detect();
+}
+window.__rk={STEPS,cur:()=>cur(),S:()=>S,data:()=>data(),caesar};
+window.claude?.hot?.snapshot?.(()=>({S,name}));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+<!-- © 2026 Yuriy Padlyak. «Класні ігри». Ліцензія CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/ . Комерційне використання лише за окремою ліцензією автора. -->
