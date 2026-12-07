@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Рейтинг: Рятуємо листівку</title>
+<title>Рейтинг: Листівка в редакторі</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
 <style>
 :root{--bg:#e7ecef;--panel:#fff;--ink:#252a31;--muted:#5b6572;--line:#d5dce2;--accent:#e9752b;--ok:#2b9a58;--gold:#d99a00;--chip:#f1f4f6;
@@ -78,7 +78,7 @@ tr.top td:first-child{color:var(--gold)}
   <header>
     <div>
       <h1 id="h1">Рейтинг класу</h1>
-      <div class="stats" id="stats">Рятуємо листівку</div>
+      <div class="stats" id="stats">Листівка в редакторі</div>
       <div class="prev" id="prev" hidden></div>
     </div>
     <div class="join"><span>ВІДКРИЙ НА СВОЄМУ КОМПʼЮТЕРІ</span><b id="url">...</b></div>
@@ -106,9 +106,9 @@ tr.top td:first-child{color:var(--gold)}
 </div>
 <script>
 const PRIZES=[
-  {cls:'r1',rar:'Легендарна',title:'Головний аналітик',aura:'+1000 аури'},
-  {cls:'r2',rar:'Епічна',title:'Мисливець за закономірностями',aura:'+700 аури'},
-  {cls:'r3',rar:'Рідкісна',title:'Чистильник даних',aura:'+500 аури'}];
+  {cls:'r1',rar:'Легендарна',title:'Головний редактор',aura:'+1000 аури'},
+  {cls:'r2',rar:'Епічна',title:'Рятівник листівок',aura:'+700 аури'},
+  {cls:'r3',rar:'Рідкісна',title:'Майстер таблиць',aura:'+500 аури'}];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const $=id=>document.getElementById(id);

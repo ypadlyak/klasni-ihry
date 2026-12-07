@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # © 2026 Юрій Падляк (Yuriy Padlyak). «Класні ігри».
 # Ліцензія CC BY-NC-SA 4.0 (див. LICENSE). Продаж або платне поширення лише за окремою ліцензією автора.
-"""Класний сервер для гри «Рятуємо листівку» (5 клас, текстові документи).
+"""Класний сервер для гри «Листівка в редакторі» (5 клас, текстові документи: узагальнення).
 
 Запуск на вчительському ноутбуці:
     python3 lystivka-server.py            # порт 8000
     python3 lystivka-server.py 8080       # інший порт
     python3 lystivka-server.py --reset    # почати рейтинг з нуля
+
+При першому запуску сервер сам завантажить текстовий редактор (близько 2 МБ), потрібен інтернет.
+На уроці інтернет не потрібен.
 
 Дві підгрупи підряд: між ними натисніть «Новий клас» на проєкторі.
 Підсумок першої підгрупи збережеться і буде видно на табло для порівняння.
@@ -280,8 +283,32 @@ class H(BaseHTTPRequestHandler):
                 self.json({"board": board(), "url": public_url(), "ceremony": ceremony, "session": session, "prev": prev,
                            "round": round_state(), "now": int(time.time() * 1000),
                            "teacher": self.is_local()})
+        elif path.startswith("/pics/") and path.endswith(".svg") and path[6:-4] in PICS:
+            self.send(200, PICS[path[6:-4]].encode("utf-8"), "image/svg+xml")
+        elif path.startswith("/tinymce/"):
+            self.tinymce_file(path)
         else:
             self.send(404, b"not found", "text/plain")
+
+    def tinymce_file(self, path):
+        rel = path[len("/tinymce/"):]
+        full = os.path.normpath(os.path.join(TMC, *[p for p in rel.split("/") if p]))
+        if not full.startswith(TMC + os.sep) or not os.path.isfile(full):
+            return self.send(404, b"not found", "text/plain")
+        body = tmc_cache.get(full)
+        if body is None:
+            with open(full, "rb") as f:
+                body = f.read()
+            tmc_cache[full] = body
+        self.send_response(200)
+        self.send_header("Content-Type", MIME.get(os.path.splitext(full)[1].lower(), "application/octet-stream"))
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=86400")
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (ConnectionError, ssl.SSLError):
+            pass
 
     def is_local(self):
         """The teacher laptop: localhost, or the laptop's own network address (the URL shown on the board)."""
@@ -370,9 +397,75 @@ class H(BaseHTTPRequestHandler):
                        "round": round_state(), "now": int(time.time() * 1000)})
 
 
+# ---------- a real text editor (TinyMCE), served from this laptop ----------
+# The game reads the student's document straight from the editor, so the editor must come from the same
+# address as the game. Google Docs does not allow being put inside another page. On first start the server
+# downloads TinyMCE 6 (MIT, https://www.tiny.cloud) and its Ukrainian language pack (the same licence) from npm,
+# into klas/.tinymce/ (about 2 MB). It is not part of this repository and is not published with the site.
+TMC = os.path.join(HERE, ".tinymce")
+TMC_VER = "6.8.6"
+TMC_PKGS = [("https://registry.npmjs.org/tinymce/-/tinymce-" + TMC_VER + ".tgz", "package/", ""),
+            ("https://registry.npmjs.org/tinymce-i18n/-/tinymce-i18n-26.11.2.tgz", "package/langs6/uk.js", "langs/uk.js")]
+# names as in Google Docs, so that the lesson carries over to the real thing
+UK_DOCS = """
+tinymce.addI18n("uk", {"Bullet list": "Маркований список", "Numbered list": "Нумерований список",
+  "Paragraph": "Звичайний текст", "Blocks": "Стилі", "Insert": "Вставлення",
+  "Text color {0}": "Колір тексту: {0}", "Background color {0}": "Колір фону: {0}", "Block {0}": "Стиль: {0}"});
+"""
+MIME = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml",
+        ".json": "application/json", ".png": "image/png", ".gif": "image/gif", ".woff": "font/woff", ".woff2": "font/woff2",
+        ".txt": "text/plain; charset=utf-8"}
+tmc_cache = {}
+# pictures for «Вставлення → Зображення»: three fit a birthday, two do not
+PICS = {
+ "tort": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 100\" width=\"180\" height=\"150\"><rect x=\"22\" y=\"48\" width=\"76\" height=\"34\" rx=\"6\" fill=\"#f48fb1\"/><path d=\"M22 58q9 8 19 0t19 0 19 0 19 0\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\"/><rect x=\"16\" y=\"82\" width=\"88\" height=\"6\" rx=\"3\" fill=\"#bdbdbd\"/><rect x=\"38\" y=\"30\" width=\"5\" height=\"18\" fill=\"#64b5f6\"/><rect x=\"58\" y=\"26\" width=\"5\" height=\"22\" fill=\"#81c784\"/><rect x=\"78\" y=\"30\" width=\"5\" height=\"18\" fill=\"#ffd54f\"/><path d=\"M40 20q4 6 0 9q-4-3 0-9M60 16q4 6 0 9q-4-3 0-9M80 20q4 6 0 9q-4-3 0-9\" fill=\"#ff9800\"/></svg>",
+ "kulky": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 100\" width=\"180\" height=\"150\"><path d=\"M40 52q6 20-4 44M62 50q-4 22 4 46M84 54q8 18-2 42\" fill=\"none\" stroke=\"#757575\" stroke-width=\"1.5\"/><ellipse cx=\"40\" cy=\"32\" rx=\"17\" ry=\"21\" fill=\"#ef5350\"/><ellipse cx=\"62\" cy=\"28\" rx=\"17\" ry=\"21\" fill=\"#42a5f5\"/><ellipse cx=\"84\" cy=\"34\" rx=\"17\" ry=\"21\" fill=\"#ffca28\"/></svg>",
+ "podarunok": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 100\" width=\"180\" height=\"150\"><rect x=\"26\" y=\"40\" width=\"68\" height=\"48\" rx=\"4\" fill=\"#7e57c2\"/><rect x=\"20\" y=\"30\" width=\"80\" height=\"14\" rx=\"3\" fill=\"#9575cd\"/><rect x=\"55\" y=\"30\" width=\"10\" height=\"58\" fill=\"#ffd54f\"/><path d=\"M60 30q-22-20-26-6t26 6q22-20 26-6t-26 6\" fill=\"#ffd54f\"/></svg>",
+ "avtobus": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 100\" width=\"180\" height=\"150\"><rect x=\"14\" y=\"26\" width=\"92\" height=\"50\" rx=\"8\" fill=\"#ffb300\"/><rect x=\"22\" y=\"34\" width=\"20\" height=\"16\" fill=\"#e3f2fd\"/><rect x=\"48\" y=\"34\" width=\"20\" height=\"16\" fill=\"#e3f2fd\"/><rect x=\"74\" y=\"34\" width=\"24\" height=\"16\" fill=\"#e3f2fd\"/><circle cx=\"34\" cy=\"78\" r=\"9\" fill=\"#424242\"/><circle cx=\"88\" cy=\"78\" r=\"9\" fill=\"#424242\"/></svg>",
+ "kalkuliator": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 120 100\" width=\"180\" height=\"150\"><rect x=\"34\" y=\"10\" width=\"52\" height=\"80\" rx=\"6\" fill=\"#546e7a\"/><rect x=\"40\" y=\"16\" width=\"40\" height=\"16\" fill=\"#c5e1a5\"/><g fill=\"#eceff1\"><rect x=\"40\" y=\"38\" width=\"10\" height=\"10\"/><rect x=\"55\" y=\"38\" width=\"10\" height=\"10\"/><rect x=\"70\" y=\"38\" width=\"10\" height=\"10\"/><rect x=\"40\" y=\"54\" width=\"10\" height=\"10\"/><rect x=\"55\" y=\"54\" width=\"10\" height=\"10\"/><rect x=\"70\" y=\"54\" width=\"10\" height=\"10\"/><rect x=\"40\" y=\"70\" width=\"10\" height=\"10\"/><rect x=\"55\" y=\"70\" width=\"10\" height=\"10\"/><rect x=\"70\" y=\"70\" width=\"10\" height=\"10\"/></g></svg>"
+}
+
+
+def ensure_tinymce():
+    """Download the pinned editor once (about 2 MB), only the first time the server starts."""
+    import io
+    import tarfile
+    import urllib.request
+    done = os.path.join(TMC, ".complete-" + TMC_VER)
+    if os.path.exists(done):
+        return True
+    print("  Перший запуск: завантажую текстовий редактор (близько 2 МБ, лише один раз)...", flush=True)
+    try:
+        for url, src, dst in TMC_PKGS:
+            data = urllib.request.urlopen(url, timeout=120).read()
+            with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+                for m in tar.getmembers():
+                    if not m.isfile() or not m.name.startswith(src):
+                        continue
+                    rel = dst + m.name[len(src):] if src.endswith("/") else dst
+                    if rel.endswith((".d.ts", ".md")) or (rel.endswith(".js") and not rel.endswith(".min.js") and "langs/" not in rel):
+                        continue  # the editor loads only the minified files
+                    out = os.path.normpath(os.path.join(TMC, *rel.split("/")))
+                    if not out.startswith(TMC + os.sep):
+                        continue
+                    os.makedirs(os.path.dirname(out), exist_ok=True)
+                    with open(out, "wb") as f:
+                        f.write(tar.extractfile(m).read())
+        with open(os.path.join(TMC, "langs", "uk.js"), "a", encoding="utf-8") as f:
+            f.write(UK_DOCS)
+        open(done, "w").close()
+        print("  Текстовий редактор готовий.", flush=True)
+        return True
+    except Exception as e:
+        print(f"  Не вдалося завантажити редактор: {e}\n  Перевір інтернет і запусти сервер ще раз.", flush=True)
+        return False
+
+
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     PORT = int(args[0]) if args else 8000
+    if not ensure_tinymce():
+        sys.exit(1)
     load()  # keep the previous group's summary even when starting fresh
     if "--reset" in sys.argv:
         clear_class()
