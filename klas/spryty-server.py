@@ -67,6 +67,53 @@ def persist():
     os.replace(tmp, DATA)
 
 
+# ---------- archive: every attempt of every class is kept, for formative assessment ----------
+# One file per class (session) in klas/results/: <day>-<game>-<session>.json. «Новий клас» and --reset
+# start a new file and never delete the old one. It holds students' names: do not publish it.
+RESULTS = os.path.join(HERE, "results")
+APP_ID = os.path.splitext(os.path.basename(APP))[0]
+archive = None
+
+
+def archive_file():
+    return os.path.join(RESULTS, archive["day"] + "-" + APP_ID + "-" + archive["session"] + ".json")
+
+
+def archive_open():
+    global archive
+    if archive and archive["session"] == session:
+        return
+    try:  # the same class after a server restart: continue its file
+        for fn in sorted(os.listdir(RESULTS)):
+            if fn.endswith("-" + APP_ID + "-" + session + ".json"):
+                with open(os.path.join(RESULTS, fn), encoding="utf-8") as f:
+                    archive = json.load(f)
+                return
+    except (OSError, ValueError):
+        pass
+    archive = {"app": APP_ID, "session": session, "day": time.strftime("%Y-%m-%d"),
+               "started": time.strftime("%Y-%m-%d %H:%M"), "attempts": {}}
+
+
+def archive_row(name, row):
+    """Keep the latest state of this attempt; a new attempt («Ще раз») gets its own entry."""
+    archive_open()
+    key = row["attempt"] or ("name:" + name.lower())
+    now = time.strftime("%H:%M:%S")
+    a = archive["attempts"].setdefault(key, {"first": now})
+    a.update(row)
+    a["name"], a["last"] = name, now
+    archive["updated"] = time.strftime("%Y-%m-%d %H:%M")
+    try:
+        os.makedirs(RESULTS, exist_ok=True)
+        tmp = archive_file() + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(archive, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, archive_file())
+    except OSError as e:
+        print("  Не вдалося записати архів результатів:", e)
+
+
 def summary():
     """Short result of the group that is being cleared, to compare the two subgroups."""
     rows = board()
@@ -345,6 +392,7 @@ class H(BaseHTTPRequestHandler):
             follow_rename(key, row["attempt"])
             p = players.setdefault(key, {"name": name, "best": None})
             p["name"], p["cur"], p["seen"] = name, row, time.time()
+            archive_row(name, row)
             if row["finished"] and (not p["best"] or row["score"] > p["best"]["score"]):
                 p["best"] = row
             persist()
