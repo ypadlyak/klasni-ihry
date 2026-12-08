@@ -1,0 +1,960 @@
+<title>Піксельна лабораторія</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+/* Layout: the lab bench (pictures, sliders, files) on the left, score + instruction card on the right; stacks on phones. */
+:root{
+  --bg:#e7ecef; --panel:#ffffff; --paper:#fbfaf5; --grid:#e9ece6;
+  --ink:#252a31; --muted:#5b6572; --line:#d5dce2;
+  --guide:#3a78d6; --horizon:#6c7f95; --accent:#e9752b; --hint:#8a5bd6;
+  --ok:#2b9a58; --err:#d43f3f; --chip:#f1f4f6; --gold:#d99a00;
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.3rem,2.6vw,1.9rem);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.95rem}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:.85rem;font-weight:600;border:1.5px solid transparent}
+.steps li .n{font-variant-numeric:tabular-nums}
+.steps li.done{color:var(--ink)}
+.steps li .st{color:var(--gold);letter-spacing:-.05em}
+.steps li .st .off{color:var(--line)}
+.steps li.cur{border-color:var(--accent);color:var(--ink);background:var(--panel)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(0,0,0,.35);overflow:hidden;min-width:0}
+#cv{display:block;width:100%;height:auto;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+#cv.filling{cursor:pointer}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.92rem;color:var(--muted)}
+.who b{color:var(--ink)}
+.linkbtn{border:none;background:none;padding:0;color:var(--guide);text-decoration:underline;font-weight:600;font-size:.88rem;cursor:pointer}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px}
+.tile{background:var(--chip);border-radius:6px;padding:7px 9px;display:flex;flex-direction:column;min-width:0}
+.tile b{font-family:var(--f-display);font-weight:500;font-size:1.25rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.03em}
+.tile.hot b{color:var(--accent)}
+.tile.warn{background:var(--err)}
+.tile.warn b,.tile.warn span{color:#fff}
+.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.18)}}
+.eyebrow{font-size:.85rem;letter-spacing:.02em;color:var(--muted);font-weight:700}
+.panel h2{font-family:var(--f-display);font-weight:500;font-size:1.3rem;margin:0;line-height:1.25;text-wrap:balance}
+.task{font-size:1.05rem;margin:0}
+.why{font-size:.92rem;color:var(--muted);margin:0;padding-left:12px;border-left:3px solid var(--line)}
+.msg{min-height:3em;padding:10px 12px;border-radius:6px;background:var(--chip);font-weight:600;font-size:.98rem}
+.msg.ok{color:var(--ok)}
+.msg.err{color:var(--err);animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-size:1.05rem;padding:12px 18px}
+button.on{border-color:var(--hint);color:var(--hint)}
+button.warn{border-color:var(--err);color:var(--err)}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{aspect-ratio:1;max-width:100%;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
+.sw.sel{outline:3px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{flex:none;display:inline-block;width:22px;height:0;border-top:3px solid}
+.legend i.dot{width:12px;height:12px;border:none;border-radius:50%;background:var(--accent)}
+.legend i.g{border-top:2px dashed var(--guide)}
+.legend i.h{border-top:3px dotted var(--hint)}
+.legend i.k{border-top:4px solid var(--ok)}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{padding:4px 10px;border-radius:999px;border:1.5px solid var(--gold);font-weight:700;font-size:.85rem}
+.badge.off{opacity:.35;border-color:var(--line)}
+.lbh{font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;gap:8px}
+.lb{display:flex;flex-direction:column;gap:2px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.lb div{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:4px 8px;border-radius:4px}
+.lb div span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .me{background:var(--chip);font-weight:700}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+/* name dialog */
+.modal{position:fixed;inset:0;background:rgba(12,16,22,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.card{background:var(--panel);color:var(--ink);border-radius:10px;padding:24px;max-width:430px;width:100%;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.card h2{font-family:var(--f-display);font-weight:700;font-size:1.4rem;margin:0}
+.card p{margin:0;color:var(--muted)}
+.card input{font:inherit;font-size:1.15rem;padding:11px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+/* prize cards: a deliberate single look (holographic foil), same in both themes */
+.pcard{position:relative;width:min(260px,70vw);aspect-ratio:5/7;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;overflow:hidden;box-shadow:0 18px 40px -14px rgba(0,0,0,.6);text-shadow:0 1px 3px rgba(0,0,0,.45);margin:0 auto;animation:flipIn .9s cubic-bezier(.2,.9,.3,1.3)}
+.pcard::before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0 20%,rgba(255,255,255,.55) 28%,transparent 36% 70%,rgba(255,255,255,.35) 78%,transparent 86%);animation:spin 4s linear infinite;mix-blend-mode:overlay;pointer-events:none}
+.pcard>*{position:relative}
+.card{max-height:calc(100vh - 32px);overflow-y:auto}
+.selfie{display:flex;flex-direction:column;gap:10px;align-items:center}
+.shot{width:150px;height:150px;border-radius:14px;background:var(--chip);overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8rem;color:var(--muted);padding:0}
+.shot span{padding:12px}
+.shot video,.shot img{width:100%;height:100%;object-fit:cover}
+.shot video{transform:scaleX(-1)}
+.filebtn{font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0}
+.pphoto{flex:1;min-height:0;margin:8px 0;border-radius:10px;background-size:cover;background-position:center;border:3px solid rgba(255,255,255,.75);position:relative}
+.pplace{position:absolute;top:-12px;right:-12px;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.6);font-family:var(--f-display);font-weight:700;font-size:1.4rem;display:flex;align-items:center;justify-content:center}
+.pcard.r0{background:linear-gradient(135deg,#3f4a56,#9aa8b6 50%,#e6edf3 60%,#56606b)}
+.pcard.r1{background:linear-gradient(135deg,#7a4f00,#f5c542 45%,#fff1b8 55%,#b8860b)}
+.pcard.r2{background:linear-gradient(135deg,#3b1670,#9b5cf6 50%,#e3c8ff 60%,#5b21b6)}
+.pcard.r3{background:linear-gradient(135deg,#0b3c74,#3b9cf0 50%,#c8e6ff 60%,#1d4ed8)}
+.prar{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.pnum{font-family:var(--f-display);font-weight:700;font-size:5.5rem;line-height:1;text-align:center}
+.ptitle{font-family:var(--f-display);font-weight:500;font-size:1.05rem;line-height:1.25}
+.pname{font-weight:700;font-size:1.05rem;margin-top:4px}
+.paura{font-family:var(--f-display);font-weight:700;font-size:1.2rem;align-self:flex-end;background:rgba(0,0,0,.28);padding:3px 10px;border-radius:999px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flipIn{from{transform:perspective(800px) rotateY(100deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.prizes{display:flex;flex-wrap:wrap;gap:6px}
+.prizes span{font-size:.8rem;font-weight:700;color:#fff;padding:3px 9px;border-radius:999px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.prizes .r1{background:#c9970f}.prizes .r2{background:#7c3aed}.prizes .r3{background:#2563eb}
+.podium{display:flex;flex-direction:column;gap:4px}
+.podium div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:var(--chip);font-weight:700}
+/* the lab bench: a white card on the desk; it stays light in both themes, like a real screen */
+:root{--desk:#cfd6dc}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--desk:#0f1317}}
+:root[data-theme="dark"]{--desk:#0f1317}
+.desk{background:var(--desk);padding:24px 16px;display:flex;justify-content:center;align-items:flex-start;min-height:440px}
+.lab{background:#fff;color:#1d1d1d;border-radius:14px;box-shadow:0 6px 22px -10px rgba(0,0,0,.45);padding:22px 24px;max-width:640px;width:100%;display:flex;flex-direction:column;gap:14px;align-items:center}
+.lab.fresh{animation:pflash .9s ease-out}
+@keyframes pflash{0%{box-shadow:0 0 0 7px var(--ok)}}
+.lab .cap{margin:0;font-size:.92rem;color:#4b5563;text-align:center}
+.lab .btns button,.lab .fbtn{font:inherit;font-size:.95rem;padding:9px 14px;border-radius:8px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#1d1d1d;cursor:pointer}
+.ex{text-align:center}
+.exe{font-size:84px;line-height:1.1}
+.ext{font-family:var(--f-display);font-weight:500;font-size:1.45rem}
+.exd{font-size:1.1rem;color:#374151}
+.zrow{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.zf{margin:0;display:flex;flex-direction:column;gap:6px;align-items:center}
+.zf canvas,.zf svg{display:block;width:260px;height:156px;border-radius:6px;box-shadow:0 0 0 1px #cbd5e1}
+.zf figcaption{font-weight:700;font-size:.95rem}
+.zl{display:flex;gap:12px;align-items:center;font-size:1.05rem;width:100%;max-width:536px}
+.zl input{flex:1;accent-color:#e9752b;height:28px}
+.pxg{display:grid;width:100%;max-width:520px;gap:2px;background:#94a3b8;padding:2px;border-radius:4px}
+.pxg i{display:block;aspect-ratio:1}
+.sw2{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+.sw2>div{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600}
+.sw{width:190px;height:130px;border-radius:10px;box-shadow:0 0 0 1px #cbd5e1}
+.sliders{display:flex;flex-direction:column;gap:8px;width:100%;max-width:520px}
+.sliders label{display:grid;grid-template-columns:110px 1fr 44px;gap:10px;align-items:center}
+.sliders input{height:28px}
+.sliders .v{text-align:right;font-variant-numeric:tabular-nums}
+.mix{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;font-size:.95rem}
+.mix i{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:6px;box-shadow:0 0 0 1px #94a3b8}
+.dep{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.dep figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border-radius:8px;border:3px solid transparent}
+.dep figure.on{border-color:#e9752b}
+.dep canvas{width:168px;height:110px;image-rendering:pixelated;border-radius:4px}
+.dep figcaption{font-size:.9rem;font-weight:600}
+.dims{width:100%;display:flex;justify-content:center}
+.rect{width:min(100%,420px);aspect-ratio:16/9;border:3px dashed #2563eb;border-radius:6px;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(0deg,#eff6ff 0 13px,#dbeafe 13px 14px),#eff6ff}
+.rect span{background:#fff;padding:6px 14px;border-radius:999px;font-weight:700;font-size:1.25rem;box-shadow:0 2px 8px -4px rgba(0,0,0,.4)}
+.formula{font-size:1.1rem;font-weight:600;text-align:center}
+.formula small{font-weight:400;font-size:.88rem;color:#4b5563}
+.drop{width:100%;border:3px dashed #94a3b8;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
+.drop.over{border-color:#e9752b;background:#fff7ed}
+.dz1{font-weight:700;font-size:1.1rem}
+.fbtn{position:relative;overflow:hidden;display:inline-block}
+.fbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ft{border-collapse:collapse;width:100%;font-size:.98rem}
+.ft th,.ft td{padding:6px 8px;border-bottom:1px solid #e5e7eb;text-align:left}
+.ft td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.ft td.fn{overflow-wrap:anywhere;color:#374151}
+.ft img{width:56px;height:36px;object-fit:contain;background:#f1f5f9;border-radius:4px;display:block}
+.ft tr.miss td{color:#9ca3af}
+.bigfish{width:100%;max-width:520px;height:auto;border-radius:8px}
+.nums{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.nums label{display:flex;flex-direction:column;gap:4px;font-size:.88rem;color:var(--muted);flex:1;min-width:90px}
+.nums input{font:inherit;font-size:1.05rem;padding:8px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);width:100%;box-sizing:border-box}
+.panel>*{flex-shrink:0}
+.opts.col{flex-direction:column}
+.opts.col button{text-align:left}
+.status{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);background:var(--panel)}
+.status b{color:var(--ink);font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.big button{flex:1;min-width:140px;padding:16px;font-size:1.15rem}
+.opts button.okb{border-color:var(--ok);color:var(--ok)}
+.opts button.hl{border-color:var(--hint);color:var(--hint);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 25%,transparent)}
+.rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:.95rem}
+.steps li{padding:5px 9px}
+.ptsf{position:fixed;z-index:70;font-family:var(--f-display);font-size:28px;font-weight:700;color:var(--ok);pointer-events:none;text-shadow:0 0 4px var(--panel),0 0 2px var(--panel);transform:translate(-50%,-100%);animation:riseh 1.3s ease-out forwards}
+@keyframes riseh{to{transform:translate(-50%,-100%) translateY(-60px);opacity:0}}
+/* neon skin, unlocked by a top-3 card */
+.sheet.neon .desk{background:#070b18}
+.sheet.neon .lab{filter:drop-shadow(0 0 14px #ff4fd8)}
+@media (prefers-reduced-motion: reduce){.lab.fresh,.ptsf,.msg.err,.bump{animation:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Піксельна лабораторія</h1>
+      <div class="sub">7 клас · Кодування графічних даних: растр і вектор, піксель, RGB, формати файлів</div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+  </header>
+  <div class="app">
+    <div class="sheet" id="sheet">
+      <div class="desk" id="desk" aria-label="Лабораторний стіл"></div>
+      <div class="status" id="status"></div>
+    </div>
+    <aside class="panel">
+      <div class="who"><span>Працює: <b id="whoName">...</b></span><button class="linkbtn" id="bName" type="button">змінити</button></div>
+      <div class="hud">
+        <div class="tile"><span>БАЛИ</span><b id="hScore">0</b></div>
+        <div class="tile" id="tStreak"><span>СЕРІЯ</span><b id="hStreak">0</b></div>
+        <div class="tile"><span>ЧАС</span><b id="hTime">0:00</b></div>
+        <div class="tile" id="tRank" hidden><span>МІСЦЕ</span><b id="hRank">-</b></div>
+        <div class="tile" id="tRound" hidden><span>ДО КІНЦЯ</span><b id="hRound">-</b></div>
+      </div>
+      <div class="eyebrow" id="eyebrow"></div>
+      <h2 id="title"></h2>
+      <p class="task" id="task"></p>
+      <p class="why" id="why"></p>
+      <div id="extra"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="btns">
+        <button id="bHint" type="button">Підказка</button>
+        <button id="bReset" type="button">Почати спочатку</button>
+        <button id="bNeon" type="button" hidden>Неоновий режим</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="nameModal" hidden>
+  <form class="card" id="nameForm">
+    <h2>Привіт!</h2>
+    <p>Напиши своє імʼя і прізвище, щоб потрапити в рейтинг класу.</p>
+    <input type="text" id="nameIn" maxlength="40" autocomplete="off" placeholder="Імʼя Прізвище">
+    <div class="selfie">
+      <div class="shot"><video id="vid" playsinline muted hidden></video><img id="selfImg" alt="Твоє селфі" hidden><span id="shotPh">Тут буде твоє селфі для картки</span></div>
+      <div class="btns" style="justify-content:center">
+        <button type="button" id="bCam">Увімкнути камеру</button>
+        <button type="button" id="bSnap" class="primary" hidden>Зробити фото</button>
+        <label class="filebtn" id="fileLbl" hidden>Обрати фото<input type="file" id="fileIn" accept="image/*" capture="user"></label>
+        <button type="button" id="bDropPh" hidden>Без фото</button>
+      </div>
+      <p class="note" id="camNote">Селфі буде на твоїй картці. Фото лишається тільки на цьому компʼютері і нікуди не надсилається.</p>
+    </div>
+    <button class="primary" type="submit">Почати</button>
+    <p class="note">Бали дають за кожну правильну дію. Без помилок підряд набирається серія, і бали ростуть.</p>
+    <p class="note">Перші три місця на кінець уроку отримають колекційні картки:</p>
+    <div class="prizes"><span class="r1">Легендарна</span><span class="r2">Епічна</span><span class="r3">Рідкісна</span></div>
+  </form>
+</div>
+<div class="modal" id="cerModal" hidden><div class="card" id="cerCard"></div></div>
+<canvas id="fx" hidden></canvas>
+
+<script>
+(function(){
+const KEY='pks7-v1', NKEY='pks7-name', LKEY='pks7-local';
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+const SKEY='pks7-selfie', DKEY='pks7-day', SESSKEY='pks7-session';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cm=n=>String(n).replace('.',',');
+
+// ---------- document state ----------
+// every student gets own numbers (grid size, target colour, picture size), fixed for one attempt
+function rng(seed){let h=1779033703^seed.length;for(const ch of seed){h=Math.imul(h^ch.charCodeAt(0),3432918353);h=h<<13|h>>>19}let a=h>>>0;
+  return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const GRIDS=[[10,7],[12,8],[11,7],[9,8],[12,9],[11,8]];
+const COLS=[[255,140,0],[0,160,220],[150,60,200],[40,180,90],[230,60,120],[255,210,40],[90,90,230],[0,200,180],[200,100,40]];
+const PICS=[[128,64,'значок для сайту'],[256,128,'банер'],[320,256,'малюнок'],[256,256,'аватарка'],[512,256,'листівка']];
+function V(){const r=rng(S.attempt);return {grid:GRIDS[Math.floor(r()*GRIDS.length)],col:COLS[Math.floor(r()*COLS.length)],pic:PICS[Math.floor(r()*PICS.length)]}}
+const FMT={png:'PNG',jpeg:'JPEG',svg:'SVG'};
+const newDoc=()=>({zoom:1,rgb:[128,128,128],files:{}});
+const newState=()=>({done:[],scored:[],score:0,streak:0,bestStreak:0,mistakes:0,hints:0,stepMist:{},clean:true,t0:null,t1:null,bonus:null,doc:newDoc(),attempt:Math.random().toString(36).slice(2,10)});
+let S=newState(), name='';
+let showHint=false, fresh=false, resetArm=false, showBuild=false, down=null;
+let online=false, board=[];
+const clearRubber=()=>{};
+const THUMB={};
+function isDone(id){return S.done.some(x=>x.id===id)}
+
+// ---------- the polygonal fish, like a character drawn from shapes in Google Drawings ----------
+const FISH=[
+ ['#ee7d1c','74,30 96,10 90,30 96,50'],
+ ['#ee7d1c','42,13 52,2 62,13'],
+ ['#ee7d1c','44,47 52,57 58,47'],
+ ['#ff9f43','18,30 38,12 62,12 78,30 62,48 38,48'],
+ ['#ffd08a','50,13 57,13 57,47 50,47'],
+ ['#ffffff','27,25 34,17 41,25 34,33'],
+ ['#222222','31,25 34,21 37,25 34,29']];
+const SEA='#bfe6f5';
+function fishSvg(vb,w,h,extra){
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb+'" width="'+w+'" height="'+h+'"'+(extra||'')+'><rect x="-10" y="-10" width="120" height="80" fill="'+SEA+'"/>'+
+    FISH.map(([c,p])=>'<polygon points="'+p+'" fill="'+c+'"/>').join('')+'</svg>';
+}
+function drawFish(ctx,sx,sy){
+  ctx.fillStyle=SEA;ctx.fillRect(0,0,100*sx,60*sy);
+  FISH.forEach(([c,p])=>{ctx.fillStyle=c;ctx.beginPath();p.split(' ').forEach((xy,i)=>{const [x,y]=xy.split(',').map(Number);i?ctx.lineTo(x*sx,y*sy):ctx.moveTo(x*sx,y*sy)});ctx.closePath();ctx.fill();});
+}
+// the raster fish is stored once at 260 x 156 pixels, like a PNG file
+let RAST=null;
+function rast(){if(RAST)return RAST;RAST=document.createElement('canvas');RAST.width=260;RAST.height=156;drawFish(RAST.getContext('2d'),2.6,2.6);return RAST}
+const EYE=[34,18];
+function drawZoom(){
+  const z=S.doc.zoom, cv=$('cvR'), sv=$('svV');if(!cv||!sv)return;
+  const dpr=window.devicePixelRatio||1, W=260, H=156;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';
+  const ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+  const sw=W/z, sh=H/z, sx=Math.min(Math.max(EYE[0]*2.6-sw/2,0),W-sw), sy=Math.min(Math.max(EYE[1]*2.6-sh/2,0),H-sh);
+  ctx.drawImage(rast(),sx,sy,sw,sh,0,0,cv.width,cv.height);
+  const vw=100/z, vh=60/z, vx=Math.min(Math.max(EYE[0]-vw/2,0),100-vw), vy=Math.min(Math.max(EYE[1]-vh/2,0),60-vh);
+  sv.innerHTML=fishSvg(vx+' '+vy+' '+vw+' '+vh,W,H);
+  $('zv').textContent=String(z).replace('.',',')+'×';
+}
+
+// ---------- colour depth: one picture stored with 1, 8 and 24 bits per pixel ----------
+let SCENE=null;
+function scene(){
+  if(SCENE)return SCENE;
+  const c=document.createElement('canvas');c.width=168;c.height=110;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,110);g.addColorStop(0,'#1e3a8a');g.addColorStop(.55,'#f97316');g.addColorStop(1,'#fde68a');x.fillStyle=g;x.fillRect(0,0,168,110);
+  const s=x.createRadialGradient(110,62,2,110,62,26);s.addColorStop(0,'#fffbe6');s.addColorStop(1,'rgba(255,220,120,0)');x.fillStyle=s;x.fillRect(0,0,168,110);
+  x.fillStyle='#14532d';x.beginPath();x.moveTo(0,110);x.lineTo(0,80);x.lineTo(40,66);x.lineTo(78,86);x.lineTo(120,72);x.lineTo(168,88);x.lineTo(168,110);x.fill();
+  x.fillStyle='#166534';x.beginPath();x.moveTo(0,110);x.lineTo(30,92);x.lineTo(70,100);x.lineTo(110,90);x.lineTo(168,104);x.lineTo(168,110);x.fill();
+  SCENE=c;return c;
+}
+function depthCanvas(bits){
+  const src=scene(),c=document.createElement('canvas');c.width=src.width;c.height=src.height;
+  const x=c.getContext('2d');x.drawImage(src,0,0);
+  if(bits===24)return c;
+  const im=x.getImageData(0,0,c.width,c.height),d=im.data;
+  for(let i=0;i<d.length;i+=4){
+    if(bits===1){const l=d[i]*.3+d[i+1]*.59+d[i+2]*.11,v=l>128?255:0;d[i]=d[i+1]=d[i+2]=v;}
+    else{d[i]=Math.round(d[i]/255*7)/7*255;d[i+1]=Math.round(d[i+1]/255*7)/7*255;d[i+2]=Math.round(d[i+2]/255*3)/3*255;}
+  }
+  x.putImageData(im,0,0);return c;
+}
+
+// ---------- the lesson ----------
+const Q={
+ vec:{q:'Яка рибка векторна, тобто зберігає не пікселі, а опис фігур?',
+  opts:[['Рибка А',0,'Рибка А при збільшенні розсипалася на квадратики, отже вона складається з пікселів. Це растр.'],['Рибка Б',1]],
+  done:'Так! Рибка Б векторна: її краї лишаються гострими за будь-якого збільшення.'},
+ why:{q:'Чому рибка А при збільшенні стала з квадратиків?',
+  opts:[['Вона растрова: складається з пікселів, і при збільшенні кожен піксель стає великим квадратом',1],
+        ['Вона зіпсувалася, коли її зберігали',0,'Файл не зіпсований: так поводиться будь-яке растрове зображення при сильному збільшенні.'],
+        ['У ній менше кольорів, ніж у рибці Б',0,'Кольори тут ні до чого. Подивись, з чого складається рибка А, коли її збільшено.']],
+  done:'Саме так! Растр зберігає пікселі, а вектор зберігає фігури і перемальовує їх для будь-якого розміру.'},
+ px:{q:'Що таке піксель?',
+  opts:[['Найменша точка растрового зображення, яка має один колір',1],['Одна лінія або фігура векторного малюнка',0,'Лінії і фігури зберігає вектор. А піксель є в растрі.'],['Окремий файл з малюнком',0,'Файл складається з багатьох пікселів. Подивись на сітку: що таке одна клітинка?']],
+  done:'Так! Піксель (від англійського picture element, «елемент зображення») це одна клітинка растру з одним кольором.'},
+ yel:{q:'Який колір дає rgb(255, 255, 0)?',
+  opts:[['Жовтий',1],['Блакитний',0,'Блакитний це зелений + синій: rgb(0, 255, 255). Тут синього 0.'],['Пурпуровий',0,'Пурпуровий це червоний + синій: rgb(255, 0, 255). Тут синього 0.'],['Білий',0,'Для білого потрібні всі три на повну: rgb(255, 255, 255). Тут синього 0.']],
+  done:'Так! Червоне + зелене світло на екрані дають жовтий.'},
+ wht:{q:'А який колір дає rgb(255, 255, 255)?',
+  opts:[['Чорний',0,'Чорний це коли світла немає зовсім: rgb(0, 0, 0).'],['Білий',1],['Сірий',0,'Сірий має всі три канали однакові, але не на повну, наприклад rgb(128, 128, 128).']],
+  done:'Так! Усі три кольори світла на повну дають білий, а rgb(0, 0, 0) це чорний.'},
+ d1:{q:'Глибина кольору 1 біт. Скільки різних кольорів може мати піксель?',
+  opts:[['1',0],['2',1],['8',0],['24',0]],err:'Один біт має лише два значення: 0 або 1. Отже, і кольорів стільки ж.',
+  done:'Так! 2¹ = 2 кольори, наприклад чорний і білий. Подивись на перший малюнок.'},
+ d8:{q:'Глибина кольору 8 бітів. Скільки кольорів?',
+  opts:[['8',0],['16',0],['64',0],['256',1]],err:'Кожен новий біт подвоює кількість кольорів: 2, 4, 8, 16... Порахуй 2⁸.',
+  done:'Так! 2⁸ = 256 кольорів. Бачиш на другому малюнку смуги замість плавного неба? Кольорів забракло.'},
+ d24:{q:'24 біти: по 8 бітів на червоний, зелений і синій. Скільки кольорів?',
+  opts:[['24',0,'24 це кількість бітів, а кольорів значно більше: 2²⁴.'],['768',0,'256 відтінків кожного каналу треба не додати, а перемножити: 256 × 256 × 256.'],['65 536',0,'65 536 це 2¹⁶. А бітів тут 24.'],['16 777 216',1]],
+  done:'Так! 2²⁴ = 256 × 256 × 256 = 16 777 216 кольорів. Око вже не бачить переходів між ними.'},
+ byte:{q:'24 біти на піксель. Скільки це байтів?',
+  opts:[['3',1],['8',0,'8 бітів це 1 байт. А тут бітів 24.'],['24',0,'24 це біти. Згадай: 1 байт = 8 бітів.']],
+  done:'Так! 24 : 8 = 3 байти: по одному на червоний, зелений і синій.'},
+ jpg:{q:'Те саме фото 1920 × 1080 у форматі JPEG займає близько 0,5 МБ. Чому так мало?',
+  opts:[['JPEG стискає дані: відкидає дрібні деталі, які око майже не помічає',1],['JPEG зберігає менше пікселів',0,'Ні, фото має ті самі 1920 × 1080 пікселів. Річ у тім, як їх записано.'],['JPEG зберігає лише 256 кольорів',0,'Ні, у JPEG ті самі 16 мільйонів кольорів. Річ у тім, як записано дані.']],
+  done:'Так! JPEG стискає з втратами: файл маленький, але дрібні деталі трохи розмиті.'},
+ print:{q:'Твого персонажа треба надрукувати на великому плакаті. Який файл дасть чіткий друк?',
+  opts:[['PNG',0,'PNG це растр: на великому плакаті стануть видні пікселі.'],['JPEG',0,'JPEG це растр, ще й з втратами: на плакаті будуть квадратики і розмиття.'],['SVG',1]],
+  done:'Так! SVG векторний: принтер перемалює фігури для будь-якого розміру.'},
+};
+const SIT=[
+ {e:'🏔️',t:'Фото з подорожі',d:'Фото гір у Карпатах, яке хочеш надіслати бабусі.',a:'JPEG',why:'Так! Для фото підходить JPEG: файл маленький, а втрат око майже не помічає.',
+  err:{PNG:'PNG збереже фото без втрат, але файл вийде у кілька разів більшим.',SVG:'SVG зберігає фігури, а фото складається з мільйонів різних пікселів.',GIF:'GIF має лише 256 кольорів: небо на фото піде смугами.'}},
+ {e:'🏷️',t:'Логотип гуртка',d:'Знак шкільного гуртка з простих фігур. Його друкуватимуть і на значку, і на великому банері.',a:'SVG',why:'Так! Векторний SVG лишається чітким за будь-якого розміру.',
+  err:{JPEG:'На великому банері растрові пікселі стануть видні, а JPEG ще й розмиє краї.',PNG:'PNG растровий: на великому банері стануть видні пікселі.',GIF:'GIF растровий і має лише 256 кольорів. На банері будуть квадратики.'}},
+ {e:'🖥️',t:'Знімок екрана',d:'Знімок вікна налаштувань з дрібним текстом для інструкції.',a:'PNG',why:'Так! PNG стискає без втрат: дрібний текст лишається чітким.',
+  err:{JPEG:'JPEG стискає з втратами: навколо літер зʼявиться «бруд», текст стане розмитим.',SVG:'Знімок екрана складається з пікселів, це растр, а не фігури.',GIF:'GIF може зіпсувати кольори: у нього лише 256 кольорів.'}},
+ {e:'🦊',t:'Наліпка з прозорим тлом',d:'Лисичка, вирізана з фото, без тла, щоб покласти її на слайд.',a:'PNG',why:'Так! PNG вміє прозоре тло, а JPEG ні.',
+  err:{JPEG:'JPEG не вміє прозоре тло: навколо лисички зʼявиться білий прямокутник.',SVG:'Лисичка вирізана з фото, тобто це пікселі, а не фігури.',GIF:'GIF вміє прозорість, але має лише 256 кольорів: шерсть з фото піде плямами.'}},
+ {e:'🐱',t:'Анімація в чаті',d:'Короткий мультик: кіт махає лапою знову і знову.',a:'GIF',why:'Так! GIF зберігає кілька кадрів в одному файлі, тому вміє просту анімацію.',
+  err:{JPEG:'JPEG зберігає лише один кадр, рух не вийде.',PNG:'Звичайний PNG зберігає лише один кадр.',SVG:'Для простої анімації з кадрів найпростіший формат GIF.'}},
+];
+const qPh=k=>({kind:'q',k,text:Q[k].q,done:Q[k].done,targets:[{id:'q-'+k}]});
+const STEPS=[
+ {t:'Растр і вектор',phases:[{kind:'zoom',text:'Під рибками є повзунок. Потягни його праворуч, до збільшення <b>6×</b> або більше. Дивись на краї ока і тіла рибок.',done:'Бачиш різницю?',targets:[{id:'zoom'}]},qPh('vec'),qPh('why')]},
+ {t:'Піксель',phases:[qPh('px'),{kind:'count',text:'Порахуй пікселі на малюнку: скільки їх у ширину, у висоту і скільки всього. Рахуй усі клітинки, разом із тлом.',done:'Так! Кількість пікселів = ширина × висота.',targets:[{id:'count'}]}]},
+ {t:'Колір RGB',phases:[{kind:'rgb',text:'Кожен піксель на екрані світить трьома кольорами: <b>RGB</b> (Red, Green, Blue: червоний, зелений, синій). Кожен від 0 до 255. Повзунками під малюнком підбери колір, як у цілі.',done:'Влучив! Ось так екран і змішує кольори.',targets:[{id:'rgb'}]},qPh('yel'),qPh('wht')]},
+ {t:'Глибина кольору',phases:[qPh('d1'),qPh('d8'),qPh('d24')]},
+ {t:'Розмір файлу',phases:[qPh('byte'),{kind:'kb',text:'',done:'Так! Ширина × висота × байтів на піксель, а потім ділимо на 1024.',targets:[{id:'kb'}]},
+   {kind:'mb',text:'Фото з телефона: <b>1920 × 1080</b> пікселів, 3 байти на піксель, без стиснення. Скільки це <b>МБ</b> (мегабайтів)?',done:'Так! Майже 6 МБ на одне фото без стиснення.',targets:[{id:'mb'}]},qPh('jpg')]},
+ {t:'Обери формат',phases:SIT.map((s,i)=>({kind:'sit',i,text:'Який формат файлу найкраще підходить?',done:s.why,targets:[{id:'sit'+i}]}))},
+ {t:'Твої файли',phases:[{kind:'files',text:'Збережи свого персонажа з Google Малюнків у трьох форматах: <b>Файл → Завантажити → PNG, JPEG і SVG</b>. Потім перетягни всі три файли в рамку зліва або натисни «Обрати файли».',done:'Усі три файли тут!',targets:[{id:'files'}]},
+   {kind:'small',text:'Подивись на таблицю. Який з трьох файлів найменший?',done:'Так, і таблиця це підтверджує.',targets:[{id:'small'}]},
+   {kind:'why7',text:'Чому саме цей файл найменший?',done:'',targets:[{id:'why7'}]},qPh('print')]},
+];
+const TARGET={};{const seen=new Set();STEPS.forEach(s=>s.phases.forEach(p=>p.targets.forEach(t=>{if(seen.has(t.id))throw new Error('duplicate target id '+t.id);seen.add(t.id);TARGET[t.id]=t})));}
+
+function cur(){
+  for(let si=0;si<STEPS.length;si++){const ph=STEPS[si].phases;
+    for(let pi=0;pi<ph.length;pi++)if(ph[pi].targets.some(t=>!isDone(t.id)))return {si,pi,ph:ph[pi]};}
+  return null;
+}
+function phaseDone(ph){return ph.targets.every(t=>isDone(t.id))}
+function stepDone(si){return STEPS[si].phases.every(phaseDone)}
+function stars(si){if(!stepDone(si))return 0;const m=S.stepMist[si]||0;return m===0?3:m<=2?2:1}
+function totalStars(){let s=0;STEPS.forEach((_,i)=>s+=stars(i));return s}
+function secs(){if(!S.t0)return 0;return Math.round(((S.t1||Date.now())-S.t0)/1000)}
+const balW=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'бал':a>=2&&a<=4&&(b<12||b>14)?'бали':'балів'};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function badges(){
+  return [
+    ['Снайпер','жодної помилки',S.t1&&S.mistakes===0],
+    ['Блискавка','швидше за 12 хвилин',S.t1&&secs()<720],
+    ['Без підказок','жодної підказки',S.t1&&S.hints===0],
+    ['Око художника','колір RGB з першої спроби',isDone('rgb')&&!(S.rgbMist>0)],
+    ['Серія 10','10 правильних підряд',S.bestStreak>=10]
+  ];
+}
+
+// ---------- files of the student: only names, types and sizes, nothing leaves the browser ----------
+function fmtOf(f){
+  const n=(f.name||'').toLowerCase(),t=(f.type||'').toLowerCase();
+  if(t==='image/svg+xml'||n.endsWith('.svg'))return 'svg';
+  if(t==='image/png'||n.endsWith('.png'))return 'png';
+  if(t==='image/jpeg'||/\.jpe?g$/.test(n))return 'jpeg';
+  return null;
+}
+const kb=b=>(b/1024).toFixed(1).replace('.',',')+' КБ';
+function addFiles(list,demo){
+  if(timeUp())return;
+  const c=cur();if(!c||c.ph.kind!=='files')return;
+  const got=[],bad=[];
+  [...list].forEach(f=>{const k=fmtOf(f);if(!k){bad.push(f.name);return}
+    if(THUMB[k])URL.revokeObjectURL(THUMB[k]);THUMB[k]=URL.createObjectURL(f);
+    S.doc.files[k]={name:f.name,size:f.size,demo:!!demo};got.push(FMT[k]);});
+  save();
+  const miss=Object.keys(FMT).filter(k=>!S.doc.files[k]);
+  if(!miss.length){accept(['files'],null);return}
+  render();
+  say((bad.length?'Файл «'+bad[0]+'» не PNG, не JPEG і не SVG. ':'')+(got.length?'Додано: '+got.join(', ')+'. ':'')+'Ще бракує: '+miss.map(k=>FMT[k]).join(', ')+'.',bad.length?'err':'');
+}
+function demoFiles(){
+  const c=document.createElement('canvas');c.width=600;c.height=360;drawFish(c.getContext('2d'),6,6);
+  const svg=fishSvg('0 0 100 60',600,360);
+  const mk=(blob,n)=>new File([blob],n,{type:blob.type});
+  c.toBlob(png=>c.toBlob(jpg=>addFiles([mk(png,'рибка.png'),mk(jpg,'рибка.jpg'),new File([svg],'рибка.svg',{type:'image/svg+xml'})],true),'image/jpeg',0.9),'image/png');
+}
+function smallest(){const f=S.doc.files;return Object.keys(FMT).filter(k=>f[k]).sort((a,b)=>f[a].size-f[b].size)[0]}
+const WHY7={
+ svg:['SVG зберігає не пікселі, а опис фігур: координати вершин і кольори. Для персонажа з кількох фігур це лише кілька рядків тексту.','Так! Векторний файл описує фігури, тому для простого малюнка він крихітний.'],
+ jpeg:['JPEG стискає з втратами: відкидає дрібні деталі, які око майже не помічає.','Так! JPEG жертвує дрібними деталями заради малого розміру.'],
+ png:['PNG стискає без втрат: багато сусідніх пікселів мають один колір, і їх можна записати коротко.','Так! У малюнку з великими однокольоровими ділянками PNG стискає дуже добре.']};
+const WHY7_OPTS=['svg','jpeg','png'];
+
+// ---------- the desk ----------
+function labHtml(c){
+  const si=c?c.si:-1,ph=c&&c.ph,F=fresh?' fresh':'';
+  if(si===0){const named=isDone('q-vec');
+    return '<div class="lab'+F+'"><div class="zrow"><figure class="zf"><canvas id="cvR" width="260" height="156"></canvas><figcaption>'+(named?'Рибка А: растр (пікселі)':'Рибка А')+'</figcaption></figure>'+
+      '<figure class="zf"><div id="svV"></div><figcaption>'+(named?'Рибка Б: вектор (фігури)':'Рибка Б')+'</figcaption></figure></div>'+
+      '<label class="zl">Збільшення: <b id="zv">1×</b><input type="range" id="zoom" min="1" max="8" step="0.5" value="'+S.doc.zoom+'" aria-label="Збільшення"></label></div>';}
+  if(si===1){const [w,h]=V().grid;return '<div class="lab'+F+'"><div class="pxg" style="grid-template-columns:repeat('+w+',1fr);aspect-ratio:'+w+'/'+h+'">'+pixCells(w,h)+'</div>'+
+      '<p class="cap">Малюнок дуже збільшено: кожна клітинка це один піксель.</p></div>';}
+  if(si===2){const t=V().col,r=S.doc.rgb;
+    return '<div class="lab'+F+'"><div class="sw2"><div><div class="sw" style="background:rgb('+t+')"></div><span>Ціль'+(showHint&&ph.kind==='rgb'?': rgb('+t.join(', ')+')':'')+'</span></div>'+
+      '<div><div class="sw" id="swMe" style="background:rgb('+r+')"></div><span id="meTxt">Твій колір: rgb('+r.join(', ')+')</span></div></div>'+
+      (ph.kind==='rgb'?'<div class="sliders">'+[['R','червоний','#e11d48'],['G','зелений','#16a34a'],['B','синій','#2563eb']].map(([k,n,col],i)=>
+        '<label><span style="color:'+col+'"><b>'+k+'</b> '+n+'</span><input type="range" min="0" max="255" step="1" value="'+r[i]+'" data-ch="'+i+'" aria-label="'+n+'" style="accent-color:'+col+'"><b class="v" id="v'+i+'">'+r[i]+'</b></label>').join('')+'</div>':
+       '<div class="mix">'+[['255, 0, 0','#f00'],['0, 255, 0','#0f0'],['0, 0, 255','#00f'],['0, 0, 0','#000']].map(([t,c])=>'<span><i style="background:'+c+'"></i>rgb('+t+')</span>').join('')+'</div>')+'</div>';}
+  if(si===3){const k=ph.k,cur3={d1:1,d8:8,d24:24}[k];
+    return '<div class="lab'+F+'"><div class="dep">'+[1,8,24].map(b=>'<figure class="'+(b===cur3?'on':'')+'"><canvas data-bits="'+b+'" width="168" height="110"></canvas><figcaption>'+b+' '+(b===1?'біт':'бітів')+' на піксель</figcaption></figure>').join('')+'</div>'+
+      '<p class="cap">Той самий пейзаж, записаний з різною глибиною кольору. Глибина кольору: скільки бітів займає один піксель.</p></div>';}
+  if(si===4){const p=V().pic,k=ph.kind;
+    const big=k==='kb'?p[0]+' × '+p[1]:'1920 × 1080';
+    return '<div class="lab'+F+'"><div class="dims"><div class="rect"><span>'+(k==='q'&&ph.k==='byte'?'1 піксель = 24 біти':big+' пікселів')+'</span></div></div>'+
+      '<div class="formula">розмір = ширина × висота × байтів на піксель<br><small>1 байт = 8 бітів · 1 КБ (кілобайт) = 1024 байти · 1 МБ (мегабайт) = 1024 КБ</small></div></div>';}
+  if(si===5){const s=SIT[ph.i];
+    return '<div class="lab ex'+F+'"><div class="exe">'+s.e+'</div><div class="ext">'+esc(s.t)+'</div><div class="exd">'+esc(s.d)+'</div></div>';}
+  if(si===6)return filesHtml(ph);
+  return '<div class="lab'+F+'">'+fishSvg('0 0 100 60',520,312,' class="bigfish" role="img" aria-label="Векторна рибка"')+'<p class="cap">Векторна рибка: збільшуй скільки хочеш.</p></div>';
+}
+function pixCells(w,h){
+  let s='';
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const u=(x+.5)/w*100,v=(y+.5)/h*60;let col=SEA;
+    FISH.forEach(([c,p])=>{if(inPoly(u,v,p))col=c;});
+    s+='<i style="background:'+col+'"></i>';}
+  return s;
+}
+function inPoly(x,y,p){const pts=p.split(' ').map(q=>q.split(',').map(Number));let ins=false;
+  for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [xi,yi]=pts[i],[xj,yj]=pts[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins;}return ins}
+function filesHtml(ph){
+  const f=S.doc.files,F=fresh?' fresh':'';
+  const rows=Object.keys(FMT).map(k=>f[k]?'<tr><td>'+(THUMB[k]?'<img src="'+THUMB[k]+'" alt="">':'🖼️')+'</td><td><b>'+FMT[k]+'</b></td><td class="fn">'+esc(f[k].name)+'</td><td class="num">'+kb(f[k].size)+'</td></tr>':
+    '<tr class="miss"><td>…</td><td><b>'+FMT[k]+'</b></td><td class="fn">ще немає</td><td></td></tr>').join('');
+  const canAdd=ph&&ph.kind==='files';
+  return '<div class="lab'+F+'">'+(canAdd?'<div class="drop" id="drop"><div class="dz1">Перетягни сюди три файли: PNG, JPEG і SVG</div>'+
+    '<div class="btns"><label class="fbtn">📂 Обрати файли<input type="file" id="fileIn" multiple accept=".png,.jpg,.jpeg,.svg,image/png,image/jpeg,image/svg+xml"></label>'+
+    '<button type="button" id="bDemo">Немає своїх файлів? Взяти файли-приклади</button></div>'+
+    '<p class="cap">Файли нікуди не надсилаються: гра лише дивиться на їхній розмір тут, у браузері.</p></div>':'')+
+    '<table class="ft"><thead><tr><th></th><th>Формат</th><th>Файл</th><th>Розмір</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    (Object.values(f).some(x=>x.demo)?'<p class="cap">Це файли-приклади з рибкою. Вдома спробуй те саме зі своїм персонажем.</p>':'')+'</div>';
+}
+function renderPage(){
+  const c=cur(),desk=$('desk');
+  desk.innerHTML=timeUp()&&c?'<div class="lab">'+fishSvg('0 0 100 60',520,312,' class="bigfish"')+'</div>':labHtml(c);
+  if(c&&!timeUp())wire(c);
+  $('status').innerHTML='<span>Крок <b>'+(c?c.si+1:STEPS.length)+' з '+STEPS.length+'</b></span><span>Тема: <b>кодування графічних даних</b></span>';
+}
+function wire(c){
+  const si=c.si;
+  if(si===0){drawZoom();const z=$('zoom');
+    z.oninput=e=>{S.doc.zoom=+z.value;drawZoom();if(c.ph.kind==='zoom'&&S.doc.zoom>=6&&!isDone('zoom')){save();const r=z.getBoundingClientRect();accept(['zoom'],{x:r.right-20,y:r.top});}};
+    z.onchange=()=>save();}
+  if(si===2)document.querySelectorAll('.sliders input').forEach(inp=>{inp.oninput=()=>{const i=+inp.dataset.ch;S.doc.rgb[i]=+inp.value;
+    $('v'+i).textContent=inp.value;$('swMe').style.background='rgb('+S.doc.rgb+')';$('meTxt').textContent='Твій колір: rgb('+S.doc.rgb.join(', ')+')';};inp.onchange=()=>save();});
+  if(si===3)document.querySelectorAll('canvas[data-bits]').forEach(cv=>cv.getContext('2d').drawImage(depthCanvas(+cv.dataset.bits),0,0));
+  if(si===6&&c.ph.kind==='files'){
+    const d=$('drop');
+    d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
+    d.ondrop=e=>{e.preventDefault();d.classList.remove('over');addFiles(e.dataTransfer.files,false)};
+    $('fileIn').onchange=e=>{addFiles(e.target.files,false);};
+    $('bDemo').onclick=demoFiles;
+  }
+}
+function render(){renderPage();renderPanel(cur());}
+// files dropped outside the frame must not open in the tab and lose the game
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>{e.preventDefault();const c=cur();if(c&&c.ph.kind==='files'&&e.dataTransfer)addFiles(e.dataTransfer.files,false);});
+
+// ---------- side panel ----------
+function ptE(e){
+  if(!e)return null;
+  if(e.clientX||e.clientY)return {x:e.clientX,y:e.clientY};
+  const t=e.currentTarget||e.target;if(t&&t.getBoundingClientRect){const r=t.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top}}
+  return null;
+}
+function optBtn(label,right,onClick){
+  const b=document.createElement('button');b.type='button';
+  b.className=showHint&&right?'hl':'';
+  b.textContent=label;b.onclick=onClick;return b;
+}
+function numRow(ex,fields,onCheck){
+  const f=document.createElement('form');f.className='nums';
+  fields.forEach(([id,label])=>{const l=document.createElement('label');l.innerHTML='<span>'+label+'</span>';const i=document.createElement('input');
+    i.id=id;i.type='text';i.inputMode='decimal';i.autocomplete='off';l.appendChild(i);f.appendChild(l);});
+  const b=document.createElement('button');b.type='submit';b.className='primary';b.id='bNum';b.textContent='✓ Перевірити';f.appendChild(b);
+  f.onsubmit=e=>{e.preventDefault();if(timeUp())return;onCheck(fields.map(([id])=>$(id).value.trim()),b);};
+  ex.appendChild(f);
+}
+const num=s=>{const t=String(s).replace(/\s/g,'').replace(',','.');return t===''||isNaN(+t)?null:+t};
+const RULES=['Растр зберігає пікселі і при збільшенні стає квадратиками. Вектор зберігає фігури і лишається чітким.',
+ 'Нестиснений растр займає ширина × висота × байтів на піксель. Тому формати стискають дані.',
+ 'Фото: JPEG. Чіткий текст або прозоре тло: PNG. Логотип і схема: SVG. Проста анімація: GIF.'];
+const WHY_TEXT={
+ rgb:'Посунь повзунок праворуч, щоб додати цього кольору, ліворуч, щоб прибрати. Порівнюй два квадрати.',
+ count:'Рахуй клітинки в одному рядку (ширина) і в одному стовпчику (висота).',
+ kb:'1 КБ (кілобайт) = 1024 байти. Відповідь вийде цілим числом; якщо вийшов дріб, округли до цілого.',
+ mb:'1 МБ = 1024 КБ = 1024 × 1024 = 1 048 576 байтів. Округли до десятих (одна цифра після коми). Можна рахувати на калькуляторі.',
+ sit:'JPEG (Joint Photographic Experts Group): стиснення з втратами. PNG (Portable Network Graphics): стиснення без втрат, вміє прозоре тло. SVG (Scalable Vector Graphics): масштабована векторна графіка. GIF (Graphics Interchange Format): до 256 кольорів і кілька кадрів.',
+ files:'Файли нікуди не надсилаються, гра бачить лише назву і розмір. Немає своїх файлів? Візьми файли-приклади.',
+ small:'Порівняй стовпчик «Розмір». Менше число означає менший файл.',
+};
+function renderPanel(c){
+  const ul=$('steps');ul.innerHTML='';
+  STEPS.forEach((s,i)=>{const li=document.createElement('li');
+    const dn=stepDone(i);
+    li.className=dn?'done':(c&&c.si===i?'cur':'');
+    let st='';
+    if(dn){const n=stars(i);st=' <span class="st">'+'★'.repeat(n)+'<span class="off">'+'★'.repeat(3-n)+'</span></span>';}
+    li.innerHTML='<span class="n">'+(i+1)+'</span>'+st;li.title=s.t;ul.appendChild(li);});
+  const ex=$('extra');ex.innerHTML='';
+  $('bHint').hidden=!c;
+  $('bHint').classList.toggle('on',showHint);
+  $('bHint').textContent=showHint?'Сховати підказку':'Підказка';
+  $('bReset').textContent=resetArm?'Точно? Бали обнуляться':'Почати спочатку';
+  $('bReset').classList.toggle('warn',resetArm);
+  $('bReset').disabled=timeUp();
+  renderHud();
+  if(!c){
+    const b=S.bonus||{time:0,stars:0};
+    $('eyebrow').textContent='Фініш';
+    $('title').textContent='Лабораторію пройдено!';
+    $('task').innerHTML='Твій результат: <b>'+S.score+' '+balW(S.score)+'</b> за '+fmt(secs())+'.';
+    $('why').textContent='Три правила про графічні файли:';
+    ex.innerHTML='<ol class="rules">'+RULES.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ol>'+
+      '<div style="margin:12px 0">'+cardHtml(myCardIdx(),name||'Гравець')+'</div>'+
+      '<div class="sum">'+
+        '<div class="tile"><span>ЗІРКИ</span><b>'+totalStars()+' з '+STEPS.length*3+'</b></div>'+
+        '<div class="tile"><span>ПОМИЛКИ</span><b>'+S.mistakes+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЗІРКИ</span><b>+'+b.stars+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЧАС</span><b>+'+b.time+'</b></div>'+
+      '</div>'+
+      '<div class="badges" style="margin-top:10px">'+badges().map(([n,dd,on])=>'<span class="badge'+(on?'':' off')+'" title="'+dd+'">'+n+'</span>').join('')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><div class="lbh"><span>'+(online?'Рейтинг класу':'Мої спроби на цьому компʼютері')+'</span>'+(online&&myRank()?'<span>Ти '+myRank()+'-й</span>':'')+'</div>'+boardHtml(10)+
+      (online?'':'<p class="note">Рейтинг класу працює, коли гру відкрито з учительського ноутбука.</p>')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><p class="note">Наприкінці уроку перші три місця отримають колекційні картки. Ще є час покращити результат!</p>'+
+      '<div class="prizes"><span class="r1">1: Легендарна</span><span class="r2">2: Епічна</span><span class="r3">3: Рідкісна</span></div></div>';
+    const bx=document.createElement('div');bx.className='btns';bx.style.marginTop='12px';
+    const b2=document.createElement('button');b2.type='button';b2.className='primary';b2.textContent='Ще раз, на кращий результат';
+    b2.disabled=timeUp();
+    b2.onclick=()=>{S=newState();showHint=false;save();say('Нова спроба. Цього разу без помилок і швидше!','ok');render();sync();};
+    bx.append(b2);ex.appendChild(bx);
+    return;
+  }
+  if(timeUp()){
+    $('eyebrow').textContent='Таймер';
+    $('title').textContent='Час вийшов!';
+    $('task').textContent='Спробу не завершено, тому в рейтинг вона не йде. Зараховуються лише завершені спроби.';
+    $('why').textContent='Подивись на рейтинг на проєкторі.';
+    $('bHint').hidden=true;
+    return;
+  }
+  const s=STEPS[c.si],ph=c.ph,pos=e=>ptE(e),id=ph.targets[0].id;
+  $('eyebrow').textContent='Крок '+(c.si+1)+' з '+STEPS.length+(s.phases.length>1?' · '+(c.pi+1)+' з '+s.phases.length:'');
+  $('title').textContent=s.t;
+  const [pw,ph2,pn]=V().pic;
+  $('task').innerHTML=ph.kind==='kb'?'Нестиснений '+pn+': <b>'+pw+' × '+ph2+'</b> пікселів, 3 байти на піксель. Скільки він займає <b>КБ</b>?':ph.text;
+  $('why').textContent=WHY_TEXT[ph.kind]||'';
+  const hintNote=t=>{if(showHint){const p=document.createElement('p');p.className='note hintn';p.textContent='Підказка: '+t;ex.appendChild(p);}};
+  if(ph.kind==='zoom')hintNote('повзунок «Збільшення» під рибками, тягни його вправо до кінця.');
+  if(ph.kind==='q'){
+    const q=Q[ph.k],box=document.createElement('div');box.className='opts col';
+    q.opts.forEach(([l,r,err])=>box.appendChild(optBtn(l,!!r,e=>{if(timeUp())return;if(r)accept([id],pos(e));else fail(err||q.err,c.si);})));
+    ex.appendChild(box);
+  }
+  if(ph.kind==='sit'){
+    const it=SIT[ph.i],box=document.createElement('div');box.className='opts big';
+    ['JPEG','PNG','SVG','GIF'].forEach(f=>box.appendChild(optBtn(f,f===it.a,e=>{if(timeUp())return;if(f===it.a)accept([id],pos(e));else fail(it.err[f],c.si);})));
+    ex.appendChild(box);
+  }
+  if(ph.kind==='rgb'){
+    const box=document.createElement('div');box.className='btns';
+    const b=document.createElement('button');b.type='button';b.className='primary';b.id='bRgb';b.textContent='✓ Перевірити колір';
+    b.onclick=e=>{if(timeUp())return;const t=V().col,m=S.doc.rgb,d=t.map((v,i)=>m[i]-v);
+      const worst=[0,1,2].sort((a,b)=>Math.abs(d[b])-Math.abs(d[a]))[0];
+      if(Math.abs(d[worst])<=32){accept([id],pos(e));return}
+      S.rgbMist=(S.rgbMist||0)+1;
+      fail('Ще не схоже. Найбільше відрізняється '+['червоний','зелений','синій'][worst]+': '+(d[worst]>0?'його забагато.':'його замало.'),c.si);};
+    box.appendChild(b);ex.appendChild(box);
+  }
+  if(ph.kind==='count'){
+    const [w,h]=V().grid;
+    hintNote('рядок має '+w+' клітинок. Тепер порахуй стовпчик і перемнож.');
+    numRow(ex,[['nW','Ширина'],['nH','Висота'],['nT','Усього пікселів']],(v,b)=>{
+      const [a,bb,t]=v.map(num);
+      if(a!==w)return fail(a===h?'Ширина це скільки клітинок в одному рядку, зліва направо.':'Ширина не та. Порахуй клітинки в одному рядку ще раз.',c.si);
+      if(bb!==h)return fail('Висота не та. Порахуй клітинки в одному стовпчику, згори донизу.',c.si);
+      if(t!==w*h)return fail(t===w+h?'Не додавай, а перемнож: ширина × висота.':'Усього = ширина × висота. Перемнож ще раз.',c.si);
+      accept([id],ptE({currentTarget:b}));});
+  }
+  if(ph.kind==='kb'){
+    const bytes=pw*ph2*3,ans=bytes/1024;
+    hintNote(pw+' × '+ph2+' × 3 = '+bytes.toLocaleString('uk-UA')+' байтів. Тепер поділи на 1024.');
+    numRow(ex,[['nKB','Відповідь, КБ']],(v,b)=>{const x=num(v[0]);
+      if(x===null)return fail('Введи число.',c.si);
+      if(Math.round(x)===ans)return accept([id],ptE({currentTarget:b}));
+      if(x===bytes)return fail('Це байти. Щоб отримати КБ, поділи на 1024.',c.si);
+      if(Math.abs(x-bytes/1000)<1)return fail('У компʼютері 1 КБ = 1024 байти, а не 1000. Поділи на 1024.',c.si);
+      if(Math.abs(x-pw*ph2/1024)<1||x===pw*ph2)return fail('Не забудь помножити на 3 байти на піксель.',c.si);
+      fail('Не той розмір. Ширина × висота × 3, а потім поділи на 1024.',c.si);});
+  }
+  if(ph.kind==='mb'){
+    hintNote('1920 × 1080 × 3 = 6 220 800 байтів. Поділи на 1 048 576.');
+    numRow(ex,[['nMB','Відповідь, МБ']],(v,b)=>{const x=num(v[0]);
+      if(x===null)return fail('Введи число, наприклад 4,2.',c.si);
+      if(Math.abs(x-5.9)<0.001)return accept([id],ptE({currentTarget:b}));
+      if(Math.abs(x-5.93)<0.006)return fail('Майже! Округли до десятих: одна цифра після коми.',c.si);
+      if(Math.abs(x-6.2)<0.11)return fail('Ти ділив на 1 000 000. А 1 МБ = 1024 × 1024 = 1 048 576 байтів.',c.si);
+      if(Math.abs(x-6075)<1)return fail('6075 це КБ. Поділи ще раз на 1024, щоб отримати МБ.',c.si);
+      if(x>100000)return fail('Це байти. Поділи на 1 048 576, щоб отримати МБ.',c.si);
+      if(Math.abs(x-2)<0.1)return fail('Не забудь помножити на 3 байти на піксель.',c.si);
+      fail('Не той розмір. 1920 × 1080 × 3, а потім поділи на 1 048 576.',c.si);});
+  }
+  if(ph.kind==='files')hintNote('у Google Малюнках: Файл → Завантажити. Повтори тричі: PNG, JPEG, SVG. Або натисни «Взяти файли-приклади».');
+  if(ph.kind==='small'){
+    const sm=smallest(),box=document.createElement('div');box.className='opts big';
+    Object.keys(FMT).forEach(k=>box.appendChild(optBtn(FMT[k],k===sm,e=>{if(timeUp())return;
+      if(k===sm)accept([id],pos(e));else fail('Подивись у стовпчик «Розмір»: файл '+FMT[k]+' займає '+kb(S.doc.files[k].size)+'. Є менший.',c.si);})));
+    ex.appendChild(box);
+  }
+  if(ph.kind==='why7'){
+    const sm=smallest();$('task').innerHTML='Чому файл <b>'+FMT[sm]+'</b> найменший?';
+    const box=document.createElement('div');box.className='opts col';
+    WHY7_OPTS.forEach(k=>box.appendChild(optBtn(WHY7[k][0],k===sm,e=>{if(timeUp())return;
+      if(k===sm){STEPS[6].phases[2].done=WHY7[k][1];accept([id],pos(e));}
+      else fail('Це правда про '+FMT[k]+', але найменший у тебе '+FMT[sm]+'. Обери пояснення саме для нього.',c.si);})));
+    ex.appendChild(box);
+  }
+}
+// ---------- scoring ----------
+const OK=['Так!','Правильно!','Чудово!','Саме так!','Є!','Молодець!'];
+function award(key,base){
+  if(S.scored.includes(key)) return 0;
+  S.scored.push(key);
+  if(!S.t0) S.t0=Date.now();
+  let pts=base;
+  if(base>=10){ S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak); pts+= (S.clean?5:0) + Math.min(S.streak,10); }
+  S.score+=pts; S.clean=true;
+  bump('hScore'); if(base>=10) bump('hStreak');
+  return pts;
+}
+function accept(ids,pos,quiet){
+  if(timeUp())return;
+  const before=cur();
+  let pts=0;
+  ids.forEach(id=>{if(isDone(id))return;S.done.push({id});const t=TARGET[id];if(t&&t.apply)t.apply(S.doc);pts+=award(id,10);});
+  fresh=true; showHint=false; resetArm=false;
+  let m=OK[Math.floor(Math.random()*OK.length)]+(pts?' +'+pts:'');
+  if(S.streak>=3&&pts) m+=' Серія ×'+S.streak+'!';
+  const after=cur();
+  if(before && phaseDone(before.ph)){
+    if(before.ph.done) m=before.ph.done+(pts?' +'+pts:'');
+    if(after && after.si!==before.si){const n=stars(before.si);m+=' Крок '+(before.si+1)+': '+'★'.repeat(n)+'☆'.repeat(3-n);}
+  }
+  if(!after) finish();
+  else if(!quiet) say(m,'ok');
+  save(); render(); sync();
+  setTimeout(()=>{if(fresh){fresh=false;renderPage();}},900);
+  if(pos&&pts) floatPts(pos,'+'+pts);
+}
+function finish(){
+  S.t1=Date.now();
+  const sec=secs();
+  const bt=Math.max(0,Math.round((1080-sec)/6)), bs=totalStars()*10;
+  S.bonus={time:bt,stars:bs}; S.score+=bt+bs; S.doc.printed=true;
+  ls.set(LKEY,JSON.stringify(localBoard().concat([{name,score:S.score,finished:true,time:sec}]).sort((a,b)=>b.score-a.score).slice(0,20)));
+  say('Лабораторію пройдено! Бонус за зірки +'+bs+', за час +'+bt+'.','ok');
+  confetti();
+}
+function fail(text,si){
+  S.mistakes++; S.streak=0; S.clean=false; S.stepMist[si]=(S.stepMist[si]||0)+1;
+  save(); render(); sync();
+  say(text,'err');
+}
+function floatPts(pos,txt){
+  if(!txt||!pos)return;
+  const t=document.createElement('div');t.className='ptsf';t.textContent=txt;
+  t.style.left=pos.x+'px';t.style.top=pos.y+'px';document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1400);
+}
+
+$('bHint').onclick=()=>{showHint=!showHint; if(showHint){S.hints++;S.clean=false;save();} render();};
+$('bReset').onclick=()=>{ if(!resetArm){resetArm=true;render();setTimeout(()=>{if(resetArm){resetArm=false;render();}},3500);return}
+  resetArm=false; S=newState(); showHint=false; save(); say('Почнімо спочатку.',''); render(); sync(); };
+
+function say(t,cls){const m=$('msg');m.className='msg';void m.offsetWidth;m.className='msg '+(cls||'');m.textContent=t;}
+function bump(id){const e=$(id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');}
+function renderHud(){
+  $('hScore').textContent=S.score;
+  $('hStreak').textContent=S.streak?('×'+S.streak):'0';
+  $('tStreak').classList.toggle('hot',S.streak>=3);
+  $('hTime').textContent=fmt(secs());
+  $('whoName').textContent=name||'...';
+  const r=myRank();
+  $('tRank').hidden=!online;
+  $('hRank').textContent=r?r+' з '+board.length:'-';
+}
+function myRank(){const i=board.findIndex(b=>b.finished&&b.name.toLowerCase()===name.toLowerCase());return i<0?0:i+1}
+// ---------- class timer (set by the teacher on the projector page) ----------
+let round=null, clockOff=0, wasUp=false;
+function remaining(){return round?round.ends-(Date.now()+clockOff):null}
+function timeUp(){return !!round&&remaining()<=0}
+function tickRound(){
+  const r=remaining();
+  $('tRound').hidden=r===null;
+  if(r!==null){const s=Math.max(0,Math.ceil(r/1000));$('hRound').textContent=fmt(s);$('tRound').classList.toggle('warn',s<=60);}
+  const up=timeUp();
+  if(up&&!wasUp){wasUp=true;down=null;clearRubber();render();say('Час вийшов! Зараховуються лише завершені спроби.','err');}
+  if(!up&&wasUp){wasUp=false;render();}
+}
+
+function boardHtml(limit){
+  const rows=online?board:localBoard();
+  if(!rows.length) return '<p class="note">Поки що порожньо.</p>';
+  return '<div class="lb">'+rows.slice(0,limit).map((b,i)=>{
+    const me=b.name.toLowerCase()===name.toLowerCase();
+    return '<div class="'+(me?'me':'')+'"><span>'+(b.finished?(i+1)+'.':'')+'</span><span>'+esc(b.name)+(b.finished?'':' · працює')+'</span><span>'+(b.finished?b.score:'—')+'</span></div>';
+  }).join('')+'</div>';
+}
+
+
+// ---------- name ----------
+function askName(){$('nameModal').hidden=false;$('nameIn').value=name;showShot();setTimeout(()=>$('nameIn').focus(),50);}
+$('bName').onclick=askName;
+$('nameForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('nameIn').value.replace(/\s+/g,' ').trim().slice(0,40);
+  if(v.length<2){$('nameIn').focus();return}
+  name=v; ls.set(NKEY,name); stopCam(); $('nameModal').hidden=true;
+  say('Привіт, '+name.split(' ')[0]+'! Перший крок праворуч.','ok');
+  render(); sync();
+});
+
+// ---------- class leaderboard (only when served from the teacher laptop) ----------
+function localBoard(){try{const a=JSON.parse(ls.get(LKEY)||'[]');return Array.isArray(a)?a:[]}catch(_){return[]}}
+function stepNow(){const c=cur();return c?c.si:STEPS.length}
+function sync(){
+  if(!online||!name)return;
+  fetch('api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    session:ls.get(SESSKEY),name,attempt:S.attempt,score:S.score,step:stepNow(),steps:STEPS.length,stars:totalStars(),
+    mistakes:S.mistakes,time:secs(),finished:!!S.t1,badges:badges().filter(b=>b[2]).map(b=>b[0])})})
+  .then(r=>r.json()).then(d=>{if(d&&d.stale){newClass(d.session);return}if(d&&Array.isArray(d.board)){onData(d);if(!cur())render();}}).catch(()=>{});
+}
+function poll(){
+  if(!online)return;
+  fetch('api/board').then(r=>r.json()).then(d=>{if(d&&Array.isArray(d.board))onData(d);}).catch(()=>{});
+}
+function newClass(sess){
+  [KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));
+  ls.set(SESSKEY,sess);
+  S=newState(); name=''; selfie=null; board=[]; showHint=false; showBuild=false; down=null;
+  stopCam(); $('cerModal').hidden=true; applyNeon(); render();
+  say('Новий клас! Напиши своє імʼя, щоб почати.','');
+  askName();
+}
+function onData(d){
+  if(d.session && d.session!==ls.get(SESSKEY)){newClass(d.session);return}
+  board=d.board;
+  if('round' in d){round=d.round; if(d.now) clockOff=d.now-Date.now(); tickRound();}
+  renderHud();
+  if(d.ceremony && d.ceremony.id!==ls.get(CKEY)) showCeremony(d.ceremony);
+}
+
+// ---------- prizes ----------
+const CKEY='pks7-cer', PKEY='pks7-prize', NEONKEY='pks7-neon';
+const PRIZES=[
+  {cls:'r1',rar:'Легендарна',title:'Повелитель пікселів',aura:'+1000 аури'},
+  {cls:'r2',rar:'Епічна',title:'Майстер векторів',aura:'+700 аури'},
+  {cls:'r3',rar:'Рідкісна',title:'Змішувач кольорів RGB',aura:'+500 аури'}];
+const COMMON={cls:'r0',rar:'Звичайна',title:'Юний лаборант',aura:'+100 аури'};
+function cardHtml(i,nm){const p=i<0?COMMON:PRIZES[i];
+  const mid=selfie
+    ? '<div class="pphoto" style="background-image:url('+selfie+')">'+(i>=0?'<span class="pplace">'+(i+1)+'</span>':'')+'</div>'
+    : '<div class="pnum">'+(i>=0?i+1:'★')+'</div>';
+  return '<div class="pcard '+p.cls+'"><div class="prar">'+p.rar+' картка</div>'+mid+'<div><div class="ptitle">'+p.title+'</div><div class="pname">'+esc(nm)+'</div></div><div class="paura">'+p.aura+'</div></div>';}
+function myCardIdx(){const v=ls.get(PKEY);return v===null?-1:Number(v)}
+
+// ---------- selfie: stays in this browser only ----------
+let selfie=null, stream=null;
+function showShot(){
+  const img=$('selfImg');
+  if(selfie){img.src=selfie;img.hidden=false;$('shotPh').hidden=true;}
+  else{img.hidden=true;$('shotPh').hidden=!!stream;}
+  $('bDropPh').hidden=!selfie;
+  $('bCam').textContent=selfie?'Перезняти':'Увімкнути камеру';
+}
+function camFallback(t){$('camNote').textContent=t;$('fileLbl').hidden=false;}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('vid').hidden=true;$('bSnap').hidden=true;$('bCam').hidden=false;}
+function toSquare(src,w,h,mirror){
+  const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');const s=Math.min(w,h);
+  if(mirror){x.translate(320,0);x.scale(-1,1);}
+  x.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,320,320);return c.toDataURL('image/jpeg',.82);
+}
+$('bCam').onclick=async()=>{
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camFallback('Камера на цій адресі недоступна. '+(location.protocol==='http:'?'Відкрий апку за адресою з https, яку показує вчитель, або ':'Можна ')+'обери фото з файлу.');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    const v=$('vid');v.srcObject=stream;v.hidden=false;$('selfImg').hidden=true;$('shotPh').hidden=true;await v.play();
+    $('bSnap').hidden=false;$('bCam').hidden=true;
+  }catch(e){stopCam();camFallback('Камеру не вдалося увімкнути. Можна обрати фото з файлу.')}
+};
+$('bSnap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;selfie=toSquare(v,v.videoWidth,v.videoHeight,true);ls.set(SKEY,selfie);stopCam();showShot();};
+$('fileIn').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const img=new Image();
+  img.onload=()=>{selfie=toSquare(img,img.naturalWidth,img.naturalHeight,false);ls.set(SKEY,selfie);URL.revokeObjectURL(img.src);showShot();};
+  img.src=URL.createObjectURL(f);};
+$('bDropPh').onclick=()=>{selfie=null;ls.del(SKEY);showShot();};
+function showCeremony(c){
+  ls.set(CKEY,c.id);
+  const me=c.top.findIndex(t=>t.name.toLowerCase()===name.toLowerCase());
+  const box=$('cerCard');
+  if(me>=0){
+    box.innerHTML='<h2>Вітаємо! '+(me+1)+' місце!</h2>'+cardHtml(me,name)+
+      '<p>Неоновий режим розблоковано. Сфотографуй свою картку!</p>';
+    ls.set(PKEY,String(me)); ls.set(NEONKEY,'1');
+    setTimeout(confetti,400);
+  } else {
+    const r=myRank();
+    box.innerHTML='<h2>Переможці уроку</h2><div class="podium">'+c.top.map((t,i)=>'<div><span>'+(i+1)+'. '+esc(t.name)+'</span><span>'+PRIZES[i].rar+'</span></div>').join('')+'</div>'+
+      '<p>'+(r?'Твоє місце: '+r+'. ':'')+'Наступного разу картка може бути твоєю!</p>';
+  }
+  const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=me>=0?'Забрати приз':'Закрити';
+  b.onclick=()=>{$('cerModal').hidden=true;applyNeon();};
+  box.appendChild(b);
+  $('cerModal').hidden=false;
+}
+function applyNeon(){
+  const unlocked=ls.get(PKEY)!==null;
+  $('bNeon').hidden=!unlocked;
+  const on=unlocked&&ls.get(NEONKEY)==='1';
+  $('sheet').classList.toggle('neon',on);
+  $('bNeon').textContent=on?'Звичайний режим':'Неоновий режим';
+  $('bNeon').classList.toggle('on',on);
+}
+$('bNeon').onclick=()=>{ls.set(NEONKEY,ls.get(NEONKEY)==='1'?'0':'1');applyNeon();};
+function detect(){
+  if(!/^https?:$/.test(location.protocol))return;
+  const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
+  fetch('api/ping',{signal:ctl.signal}).then(r=>r.ok?r.json():null).then(d=>{
+    if(d&&d.app==='piksel'){
+      online=true;
+      if(d.session && d.session!==ls.get(SESSKEY)) newClass(d.session);
+      sync();poll();setInterval(poll,3000);renderHud();
+    }
+  }).catch(()=>{});
+}
+
+// ---------- confetti ----------
+function confetti(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('fx');cv.hidden=false;const ctx=cv.getContext('2d');
+  const dpr=window.devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;ctx.scale(dpr,dpr);
+  const cols=['#e9752b','#3a78d6','#2b9a58','#d99a00','#8a5bd6','#d43f3f'];
+  const P=Array.from({length:160},()=>({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  const t0=performance.now();
+  (function f(t){ctx.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore();});
+    if(t-t0<3200)requestAnimationFrame(f);else{ctx.clearRect(0,0,innerWidth,innerHeight);cv.hidden=true;}})(t0);
+}
+
+function save(){ls.set(KEY,JSON.stringify(S))}
+setInterval(()=>{if(S.t0&&!S.t1)$('hTime').textContent=fmt(secs());tickRound();},1000);
+
+function boot(data){
+  const today=new Date().toISOString().slice(0,10);
+  if(ls.get(DKEY)!==today){[KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));ls.set(DKEY,today);}
+  selfie=ls.get(SKEY);
+  if(data && data.S) S=data.S;
+  else { try{const s=JSON.parse(ls.get(KEY)||'null'); if(s&&Array.isArray(s.done)) S=Object.assign(newState(),s);}catch(_){} }
+  name=(data&&data.name)||ls.get(NKEY)||'';
+  say(S.done.length?'Продовжуємо з того місця, де ти зупинився.':'Почнімо! Перший крок праворуч.','');
+  render();
+  applyNeon();
+  if(!name) askName();
+  detect();
+}
+window.__rk={STEPS,V:()=>V(),cur:()=>cur(),S:()=>S};
+window.claude?.hot?.snapshot?.(()=>({S,name}));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+<!-- © 2026 Yuriy Padlyak. «Класні ігри». Ліцензія CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/ . Комерційне використання лише за окремою ліцензією автора. -->
