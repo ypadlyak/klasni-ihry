@@ -349,9 +349,9 @@ let D=null;
 function gen(seed){
   const t0=performance.now(),rnd=mulberry(hashStr('bgd:'+seed)),ri=n=>Math.floor(rnd()*n);
   const g={seed,cache:{}};
-  // the size: either fits into Google Sheets (6 columns x rows up to 10 million cells) or does not; Excel never
-  g.fits=rnd()<.5;
-  const N=g.fits?1250000+ri(380000):1720000+ri(230000);
+  // the size: always too big for both Excel (rows) and Google Sheets (6 columns x rows above 10 million cells)
+  rnd();g.fits=false;
+  const N=1720000+ri(230000);
   g.peak=[7,8,17,18][ri(4)];
   g.wkR=ri(ROUTES.length);do g.weR=ri(ROUTES.length);while(g.weR===g.wkR);
   g.spikeStop=4+ri(STOPS.length-4);g.spikeDay=4+ri(3);
@@ -444,7 +444,7 @@ function isDone(id){return S.done.some(x=>x.id===id)}
 // ---------- the lesson, step by step ----------
 const STEPS=[
  {t:'Обсяг',view:'vol',phases:[
-  {kind:'num',text:()=>'Перевізник дав тобі файл з усіма дотиками транспортних карток за тиждень. Один рядок займає в середньому <b>'+byteW(D.bytes)+'</b>. Скільки <b>мегабайт</b> займає весь файл? (1&nbsp;МБ =&nbsp;1&nbsp;000&nbsp;000&nbsp;байтів, округли до цілого)',
+  {kind:'num',text:()=>'Перевізник дав тобі файл з усіма поїздками за транспортними картками за тиждень. Один рядок займає в середньому <b>'+byteW(D.bytes)+'</b>. Скільки <b>мегабайт</b> займає весь файл? (1&nbsp;МБ =&nbsp;1&nbsp;000&nbsp;000&nbsp;байтів, округли до цілого)',
    why:'Обсяг: перша ознака великих даних. Мільйон рядків по кілька десятків байтів уже десятки мегабайт, а в справжнього міста таких тижнів сотні.',
    hint:'Помнож кількість рядків на кількість байтів в одному рядку і поділи на 1 000 000.',
    ans:ANS.mb,tol:1,err:v=>Math.abs(v-D.N*D.bytes)<D.N?'Це байти. Поділи на 1 000 000, щоб отримати мегабайти.':null,targets:[{id:'v_mb'}]},
@@ -452,16 +452,16 @@ const STEPS=[
    why:'Великі дані: коли даних стільки, що звичні інструменти вже не справляються. Тоді їх обробляють програмами і базами даних, часто на багатьох компʼютерах одразу.',
    hint:'Для Excel порівняй рядки. Для Google Таблиць порахуй клітинки: рядки × 6 стовпців.',targets:[{id:'v_tool'}]}]},
  {t:'Швидкість',view:'stream',phases:[
-  {kind:'num',text:'Валідатори надсилають дотики безперервно. Запусти потік ліворуч і подивись 10 секунд. Скільки дотиків надходить <b>за одну секунду</b> в середньому?',
+  {kind:'num',text:'Валідатори безперервно надсилають дані про поїздки. Запусти потік ліворуч і подивись 10 секунд. Скільки поїздок надходить <b>за одну секунду</b> в середньому?',
    why:'Швидкість: дані не лежать у файлі, а течуть безперервно. Щосекунди їх більшає.',
-   hint:'Дочекайся кінця 10 секунд і поділи кількість дотиків на 10.',
+   hint:'Дочекайся кінця 10 секунд і поділи кількість поїздок на 10.',
    ans:ANS.rate,tol:1,need:()=>S.doc.stream&&S.doc.stream.done?null:'Спершу запусти потік ліворуч і дочекайся кінця 10 секунд.',targets:[{id:'s_rate'}]},
   {kind:'choice',text:'Диспетчеру треба знати про переповнений автобус уже зараз, а звіт з усіх даних готують раз на добу. Як бути?',
-   why:'Такі дані часто обробляють на льоту: кожен дотик враховують, щойно він надійшов, і відразу оновлюють картину.',
+   why:'Такі дані часто обробляють на льоту: кожну поїздку враховують, щойно вона надійшла, і відразу оновлюють картину.',
    opts:[{label:'Чекати на добовий звіт: так надійніше',err:'Через добу переповнений автобус уже нікому не допоможе.'},
-         {label:'Обробляти потік одразу, щойно надходить кожен дотик',tid:'s_live'},
+         {label:'Обробляти потік одразу, щойно надходить кожна поїздка',tid:'s_live'},
          {label:'Рахувати раз на тиждень, зате на всіх даних',err:'Тиждень ще довше за добу. Диспетчеру треба знати зараз.'},
-         {label:'Записувати дотики, а рахувати, коли буде час',err:'Потік не чекає: поки «буде час», надійдуть ще мільйони дотиків.'}],
+         {label:'Записувати поїздки, а рахувати, коли буде час',err:'Потік не чекає: поки «буде час», надійдуть ще мільйони поїздок.'}],
    targets:[{id:'s_live'}]}]},
  {t:'Вибірка',view:'sample',phases:[
   {kind:'num',text:()=>'Скільки поїздок за тиждень оплатили за <b>пільговим</b> тарифом? Порахуй лише на <b>вибірці 1%</b> (кожен сотий рядок) і оціни для всіх даних.',
@@ -483,7 +483,7 @@ const STEPS=[
          {label:'Вибірки досить завжди',err:'Рідкісне може не потрапити у вибірку зовсім.'}],
    targets:[{id:'p_when'}]}]},
  {t:'Агрегація',view:'query',phases:[
-  {kind:'num',text:'Скористайся запитом ліворуч. О котрій годині <b>в будні</b> найбільше дотиків? Введи годину (від 0 до 23).',
+  {kind:'num',text:'Скористайся запитом ліворуч. О котрій годині <b>в будні</b> найбільше поїздок? Введи годину (від 0 до 23).',
    why:'Агрегація: згрупувати рядки і порахувати в кожній групі. Мільйон рядків перетворюється на 24 числа, які вже видно оком.',
    hint:'Групувати за годиною, дні: будні. Шукай найдовший стовпчик.',
    ans:ANS.peak,tol:0,err:()=>'Не та година. Згрупуй за годиною і залиш лише будні.',targets:[{id:'a_peak'}]},
@@ -492,10 +492,10 @@ const STEPS=[
    hint:'Групувати за маршрутом, дні: вихідні.',
    ans:ANS.weR,tol:0,err:v=>v===ROUTES[argmax(group('route','wd').v)]?'Це найпопулярніший маршрут будніх. Залиш лише вихідні.':v===ROUTES[argmax(group('route','all').v)]?'Це найпопулярніший маршрут за весь тиждень. Залиш лише вихідні.':'Не той маршрут. Згрупуй за маршрутом і залиш лише вихідні.',targets:[{id:'a_route'}]}]},
  {t:'Аномалія',view:'heat',phases:[
-  {kind:'cell',text:'Мапа ліворуч: дотики на кожній зупинці в кожен день. Одного дня на одній зупинці сталося щось незвичне. Клацни цю клітинку.',
+  {kind:'cell',text:'Мапа ліворуч: поїздки з кожної зупинки в кожен день. Одного дня на одній зупинці сталося щось незвичне. Клацни цю клітинку.',
    why:'Аномалія: не найбільше число, а те, що випадає зі звичного для цього місця. На Вокзалі завжди людно, і це нормально.',
    hint:'Порівнюй клітинку з іншими днями тієї самої зупинки, а не з сусідніми зупинками.',targets:[{id:'h_cell'}]},
-  {kind:'choice',text:()=>'У '+DAYV[D.spikeDay]+' на зупинці «'+STOPS[D.spikeStop]+'» дотиків у кілька разів більше, ніж зазвичай, і всі ввечері. Що зробить аналітик?',
+  {kind:'choice',text:()=>'У '+DAYV[D.spikeDay]+' на зупинці «'+STOPS[D.spikeStop]+'» поїздок у кілька разів більше, ніж зазвичай, і всі ввечері. Що зробить аналітик?',
    why:'Аномалія може бути і збоєм, і подією. Перш ніж видаляти чи робити висновки, зʼясуй причину.',
    opts:[{label:'Видалить ці рядки: вони псують середнє',err:'Це справжні поїздки людей. Видалиш їх, і не дізнаєшся, що того вечора бракувало автобусів.'},
          {label:'Вирішить, що валідатор зламався',err:'Можливо, але спершу перевір: зламаний валідатор не дає тисяч різних карток.'},
@@ -514,7 +514,7 @@ const STEPS=[
    why:'Достовірність: чи можна вірити даним. Збій годинника у валідаторі дає час, якого не буває.',
    hint:'Перевірка «Неможливий час».',
    ans:ANS.bad,tol:0,err:v=>v===check('night').v.n?'Нічні поїздки цілком можливі: це не помилка.':v===check('dup').v.n?'Це дублікати, а питання про час.':'Не збігається. Запусти перевірку «Неможливий час».',targets:[{id:'c_bad'}]},
-  {kind:'num',text:'Скільки <b>дублікатів</b>: зайвих копій того самого дотику?',
+  {kind:'num',text:'Скільки <b>дублікатів</b>: зайвих копій тієї самої поїздки?',
    why:'Дублікат завищує підрахунки: одна поїздка рахується двічі. А от повтори картки нормальні: одна людина їздить багато разів.',
    hint:'Перевірка «Дублікати», а не «Повтори картки».',
    ans:ANS.dup,tol:0,err:v=>v===check('rep').v.n?'Це повтори картки: людина їздить багато разів на тиждень, це не помилка.':v===check('bad').v.n?'Це записи з неможливим часом, а питання про дублікати.':'Не збігається. Запусти перевірку «Дублікати».',targets:[{id:'c_dup'}]}]},
@@ -574,7 +574,7 @@ function sheetOpts(){
 // ---------- the desk ----------
 const hlc=on=>showHint&&on?' hl':'';
 function volHtml(){
-  let s='<div class="vol"><div class="fname">📄 dotyky-tyzhden.csv</div><div class="bign">'+fmtN(D.N)+'</div><div class="bigl">рядків · '+COLS+' стовпців · рядок у середньому '+byteW(D.bytes)+'</div>';
+  let s='<div class="vol"><div class="fname">📄 poizdky-tyzhden.csv</div><div class="bign">'+fmtN(D.N)+'</div><div class="bigl">рядків · '+COLS+' стовпців · рядок у середньому '+byteW(D.bytes)+'</div>';
   s+='<pre class="csv">день,час,зупинка,маршрут,картка,тариф\n';
   for(let j=0;j<10;j++)s+=esc(rowCsv(j))+'\n';
   return s+'… ще '+fmtN(D.N-10)+' рядків</pre></div>';
@@ -586,7 +586,7 @@ function streamHtml(c){
   const n=run?run.count:st?st.count:0;
   return '<div class="stream"><div class="srow"><button type="button" class="primary'+hlc(!run&&!(st&&st.done))+'" id="stBtn" data-stream="1"'+(run||timeUp()?' disabled':'')+'>'+(run?'Потік іде…':st&&st.done?'Запустити ще раз':'Запустити потік')+'</button>'+
     '<div class="tile"><span>СЕКУНД</span><b id="stSec">'+sec+' з 10</b></div><div class="tile"><span>ДОТИКІВ</span><b id="stCnt">'+n+'</b></div></div>'+
-    '<div class="slog" id="stLog">'+(run?run.log.join(''):st&&st.done?'<p class="sdone">За 10 секунд надійшло <b>'+st.count+'</b> дотиків.</p>':'<p class="sdone">Тут зʼявлятимуться дотики, щойно валідатори їх надішлють.</p>')+'</div></div>';
+    '<div class="slog" id="stLog">'+(run?run.log.join(''):st&&st.done?'<p class="sdone">За 10 секунд надійшло <b>'+st.count+'</b> поїздок.</p>':'<p class="sdone">Тут зʼявлятимуться поїздки, щойно валідатори їх надішлють.</p>')+'</div></div>';
 }
 function startStream(){
   if(streamRun||timeUp())return;
@@ -626,7 +626,7 @@ function queryHtml(){
   const mx=Math.max(1,...a);
   return '<div class="query"><div class="qrow"><span>Групувати за</span>'+sel('by','hour','годиною')+sel('by','day','днем')+sel('by','stop','зупинкою')+sel('by','route','маршрутом')+sel('by','fare','тарифом')+'</div>'+
     '<div class="qrow"><span>Дні</span>'+sel('days','all','усі')+sel('days','wd','будні')+sel('days','we','вихідні')+'</div>'+
-    '<div class="qsql">SELECT '+COLN[q.by]+', COUNT(*) FROM дотики'+(q.days==='all'?'':' WHERE день '+(q.days==='wd'?'&lt;= Пт':'&gt;= Сб'))+' GROUP BY '+COLN[q.by]+'</div>'+
+    '<div class="qsql">SELECT '+COLN[q.by]+', COUNT(*) FROM поїздки'+(q.days==='all'?'':' WHERE день '+(q.days==='wd'?'&lt;= Пт':'&gt;= Сб'))+' GROUP BY '+COLN[q.by]+'</div>'+
     '<div class="qmeta">Оброблено '+fmtN(D.N)+' рядків за '+r.ms+' мс</div>'+
     '<div class="bars">'+idx.map(i=>'<div class="'+(q.by==='hour'&&i>23?'badh':'')+'"><span>'+lab(i)+'</span><i style="width:'+(a[i]/mx*100).toFixed(1)+'%"></i><b>'+fmtN(a[i])+'</b></div>').join('')+'</div></div>';
 }
@@ -637,7 +637,7 @@ function heatHtml(c){
     for(let d=0;d<7;d++){const v=h[i*7+d],t=v/mx,spk=found&&i===D.spikeStop&&d===D.spikeDay;
       s+='<td data-cell="'+i+','+d+'" title="'+n+', '+DAYS[d]+': '+fmtN(v)+'" style="background:hsl(215,75%,'+(96-62*t).toFixed(0)+'%);color:'+(t>.55?'#fff':'#1e293b')+'"'+(spk?' class="spk"':'')+'>'+(v/1000).toFixed(1).replace('.',',')+'</td>';}
     s+='</tr>';});
-  return s+'</tbody></table></div><p class="cap">Число в клітинці: тисяч дотиків за день. Що темніше, то більше. Наведи мишку, щоб побачити точне число.</p>';
+  return s+'</tbody></table></div><p class="cap">Число в клітинці: тисяч поїздок за день. Що темніше, то більше. Наведи мишку, щоб побачити точне число.</p>';
 }
 function checksHtml(c){
   const j=0,d=D.day[j],t=hm(D.hh[j],D.mm[j]);
@@ -656,7 +656,7 @@ const LEVELS=['Дані','Інформація','Знання','Мудрість
 function dikwText(k){
   const p=ANS.peak(),cnt=group('hour','wd').v[p],morning=p<12;
   return {k0:'«'+rowCsv(1)+'» і ще '+fmtN(D.N-1)+' таких рядків',
-    k1:'У будні найбільше дотиків о '+p+':00: '+fmtN(cnt)+' за тиждень',
+    k1:'У будні найбільше поїздок о '+p+':00: '+fmtN(cnt)+' за тиждень',
     k2:'Щобудня о '+p+':00 люди масово їдуть '+(morning?'на роботу й навчання':'з роботи й навчання')+', і автобуси переповнені',
     k3:'Пустити в будні додаткові автобуси з '+(p-1)+':30 до '+(p+1)+':00'}[k];
 }
@@ -684,7 +684,7 @@ function renderPage(){
   let h='<div class="board2'+(fresh?' fresh':'')+'">';
   h+={vol:volHtml,stream:streamHtml,sample:sampleHtml,query:queryHtml,heat:heatHtml,checks:checksHtml,dikw:dikwHtml,reid:reidHtml}[v](c);
   desk.innerHTML=h+'</div>';
-  $('status').innerHTML='<span>Набір даних: <b>дотики транспортних карток за тиждень, '+fmtN(D.N)+' рядків</b></span><span>Згенеровано у браузері за <b>'+D.ms+' мс</b></span>';
+  $('status').innerHTML='<span>Набір даних: <b>поїздки за транспортними картками за тиждень, '+fmtN(D.N)+' рядків</b></span><span>Згенеровано у браузері за <b>'+D.ms+' мс</b></span>';
 }
 function render(){renderPage();renderPanel(cur());}
 
@@ -705,7 +705,7 @@ $('desk').addEventListener('click',e=>{
   if(td&&c.ph.kind==='cell'){const [i,d]=td.dataset.cell.split(',').map(Number);
     if(i===D.spikeStop&&d===D.spikeDay)return accept(['h_cell'],pos);
     if(i<2)return fail('На зупинці «'+STOPS[i]+'» людно щодня. Це нормально, а не аномалія.',c.si);
-    return fail(d>=5?'У вихідні дотиків менше всюди. Шукай день, який вибивається саме на своїй зупинці.':'Цей день схожий на інші дні цієї зупинки. Шукай той, що вибивається.',c.si);}
+    return fail(d>=5?'У вихідні поїздок менше всюди. Шукай день, який вибивається саме на своїй зупинці.':'Цей день схожий на інші дні цієї зупинки. Шукай той, що вибивається.',c.si);}
   const dk=e.target.closest('[data-dk]');
   if(dk&&c.ph.kind==='order'){const next=['k0','k1','k2','k3'].find(k=>!isDone(k));
     if(dk.dataset.dk===next)return accept([next],pos);
