@@ -121,7 +121,23 @@ def grade(a):
     return max(1, round(12 * done * (0.5 + 0.5 * acc))), done, acc
 
 
+def num(v):
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return 0
+
+
+def clean(a):
+    """спроби приходять з браузерів учнів: лише числа, текстове лише імʼя (його екрануємо під час виводу)"""
+    return {"name": str(a.get("name") or ""), "step": num(a.get("step")), "steps": num(a.get("steps")),
+            "stars": num(a.get("stars")), "mistakes": num(a.get("mistakes")), "finished": bool(a.get("finished"))}
+
+
 def ddmm(day):
+    day = str(day or "")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+        return None
     return day[8:10] + "." + day[5:7]
 
 
@@ -146,7 +162,8 @@ def main():
         d = json.load(open(f, encoding="utf-8"))
         app, day = d.get("app"), d.get("day")
         g = APP_CLASS.get(app)
-        atts = [a for a in d.get("attempts", {}).values() if a.get("name", "").strip().lower() not in TEACHER]
+        atts = [clean(a) for a in d.get("attempts", {}).values() if isinstance(a, dict)]
+        atts = [a for a in atts if a["name"].strip().lower() not in TEACHER]
         if not g or not atts:
             continue
         cands = [k for k, v in groups.items() if v["grade"] == g]
@@ -154,6 +171,8 @@ def main():
         key = max(cands, key=lambda k: sum(match(a["name"].strip(), groups[k]["roster"], alias, True)[1] for a in atts))
         G = groups[key]
         dm = ddmm(day)
+        if not dm:
+            continue
         G["apps"].setdefault(dm, set()).add(APP_TITLE.get(app, app))
         for a in atts:
             r = grade(a)
@@ -195,7 +214,7 @@ def main():
         out.append(f"<h2>{title}</h2><table><tr><th>Учень</th>")
         for d in days:
             apps = ", ".join(sorted(G["apps"].get(d, []))) or "без гри"
-            out.append(f'<th>{d}<span class="app">{html.escape(apps)}</span></th>')
+            out.append(f'<th>{html.escape(d)}<span class="app">{html.escape(apps)}</span></th>')
         out.append("</tr>")
         for who in G["roster"]:
             out.append(f'<tr><td class="n">{html.escape(who)}</td>')
@@ -225,7 +244,7 @@ def main():
         if G["unknown"]:
             out.append('<p class="note">Не впізнано (допиши в results/imena.json, якщо знаєш, хто це):</p><ul>')
             for d, raw, r, a in G["unknown"]:
-                out.append(f'<li>{d}: «{html.escape(raw)}», {f"оцінка {r[0]}" if r else "0 кроків"} '
+                out.append(f'<li>{html.escape(d)}: «{html.escape(raw)}», {f"оцінка {r[0]}" if r else "0 кроків"} '
                            f'(кроків {a.get("step")}/{a.get("steps")}, помилок {a.get("mistakes")})</li>')
             out.append("</ul>")
     path = os.path.join(RES, "otsinky.html")
