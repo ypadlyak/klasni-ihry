@@ -1,0 +1,1042 @@
+<title>Великі дані: технології і застосування</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+/* Layout: a data table or chart on the left, score + instruction card on the right; stacks on phones. */
+:root{
+  --bg:#e7ecef; --panel:#ffffff; --paper:#fbfaf5; --grid:#e9ece6;
+  --ink:#252a31; --muted:#5b6572; --line:#d5dce2;
+  --guide:#3a78d6; --horizon:#6c7f95; --accent:#e9752b; --hint:#8a5bd6;
+  --ok:#2b9a58; --err:#d43f3f; --chip:#f1f4f6; --gold:#d99a00;
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.3rem,2.6vw,1.9rem);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.95rem}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:.85rem;font-weight:600;border:1.5px solid transparent}
+.steps li .n{font-variant-numeric:tabular-nums}
+.steps li.done{color:var(--ink)}
+.steps li .st{color:var(--gold);letter-spacing:-.05em}
+.steps li .st .off{color:var(--line)}
+.steps li.cur{border-color:var(--accent);color:var(--ink);background:var(--panel)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(0,0,0,.35);overflow:hidden;min-width:0}
+#cv{display:block;width:100%;height:auto;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+#cv.filling{cursor:pointer}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.92rem;color:var(--muted)}
+.who b{color:var(--ink)}
+.linkbtn{border:none;background:none;padding:0;color:var(--guide);text-decoration:underline;font-weight:600;font-size:.88rem;cursor:pointer}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px}
+.tile{background:var(--chip);border-radius:6px;padding:7px 9px;display:flex;flex-direction:column;min-width:0}
+.tile b{font-family:var(--f-display);font-weight:500;font-size:1.25rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.03em}
+.tile.hot b{color:var(--accent)}
+.tile.warn{background:var(--err)}
+.tile.warn b,.tile.warn span{color:#fff}
+.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.18)}}
+.eyebrow{font-size:.85rem;letter-spacing:.02em;color:var(--muted);font-weight:700}
+.panel h2{font-family:var(--f-display);font-weight:500;font-size:1.3rem;margin:0;line-height:1.25;text-wrap:balance}
+.task{font-size:1.05rem;margin:0}
+.why{font-size:.92rem;color:var(--muted);margin:0;padding-left:12px;border-left:3px solid var(--line)}
+.msg{min-height:3em;padding:10px 12px;border-radius:6px;background:var(--chip);font-weight:600;font-size:.98rem}
+.msg.ok{color:var(--ok)}
+.msg.err{color:var(--err);animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-size:1.05rem;padding:12px 18px}
+button.on{border-color:var(--hint);color:var(--hint)}
+button.warn{border-color:var(--err);color:var(--err)}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{aspect-ratio:1;max-width:100%;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
+.sw.sel{outline:3px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{flex:none;display:inline-block;width:22px;height:0;border-top:3px solid}
+.legend i.dot{width:12px;height:12px;border:none;border-radius:50%;background:var(--accent)}
+.legend i.g{border-top:2px dashed var(--guide)}
+.legend i.h{border-top:3px dotted var(--hint)}
+.legend i.k{border-top:4px solid var(--ok)}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{padding:4px 10px;border-radius:999px;border:1.5px solid var(--gold);font-weight:700;font-size:.85rem}
+.badge.off{opacity:.35;border-color:var(--line)}
+.lbh{font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;gap:8px}
+.lb{display:flex;flex-direction:column;gap:2px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.lb div{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:4px 8px;border-radius:4px}
+.lb div span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .me{background:var(--chip);font-weight:700}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+/* name dialog */
+.modal{position:fixed;inset:0;background:rgba(12,16,22,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.card{background:var(--panel);color:var(--ink);border-radius:10px;padding:24px;max-width:430px;width:100%;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.card h2{font-family:var(--f-display);font-weight:700;font-size:1.4rem;margin:0}
+.card p{margin:0;color:var(--muted)}
+.card input{font:inherit;font-size:1.15rem;padding:11px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+/* prize cards: a deliberate single look (holographic foil), same in both themes */
+.pcard{position:relative;width:min(260px,70vw);aspect-ratio:5/7;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;overflow:hidden;box-shadow:0 18px 40px -14px rgba(0,0,0,.6);text-shadow:0 1px 3px rgba(0,0,0,.45);margin:0 auto;animation:flipIn .9s cubic-bezier(.2,.9,.3,1.3)}
+.pcard::before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0 20%,rgba(255,255,255,.55) 28%,transparent 36% 70%,rgba(255,255,255,.35) 78%,transparent 86%);animation:spin 4s linear infinite;mix-blend-mode:overlay;pointer-events:none}
+.pcard>*{position:relative}
+.card{max-height:calc(100vh - 32px);overflow-y:auto}
+.selfie{display:flex;flex-direction:column;gap:10px;align-items:center}
+.shot{width:150px;height:150px;border-radius:14px;background:var(--chip);overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8rem;color:var(--muted);padding:0}
+.shot span{padding:12px}
+.shot video,.shot img{width:100%;height:100%;object-fit:cover}
+.shot video{transform:scaleX(-1)}
+.filebtn{font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0}
+.pphoto{flex:1;min-height:0;margin:8px 0;border-radius:10px;background-size:cover;background-position:center;border:3px solid rgba(255,255,255,.75);position:relative}
+.pplace{position:absolute;top:-12px;right:-12px;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.6);font-family:var(--f-display);font-weight:700;font-size:1.4rem;display:flex;align-items:center;justify-content:center}
+.pcard.r0{background:linear-gradient(135deg,#3f4a56,#9aa8b6 50%,#e6edf3 60%,#56606b)}
+.pcard.r1{background:linear-gradient(135deg,#7a4f00,#f5c542 45%,#fff1b8 55%,#b8860b)}
+.pcard.r2{background:linear-gradient(135deg,#3b1670,#9b5cf6 50%,#e3c8ff 60%,#5b21b6)}
+.pcard.r3{background:linear-gradient(135deg,#0b3c74,#3b9cf0 50%,#c8e6ff 60%,#1d4ed8)}
+.prar{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.pnum{font-family:var(--f-display);font-weight:700;font-size:5.5rem;line-height:1;text-align:center}
+.ptitle{font-family:var(--f-display);font-weight:500;font-size:1.05rem;line-height:1.25}
+.pname{font-weight:700;font-size:1.05rem;margin-top:4px}
+.paura{font-family:var(--f-display);font-weight:700;font-size:1.2rem;align-self:flex-end;background:rgba(0,0,0,.28);padding:3px 10px;border-radius:999px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flipIn{from{transform:perspective(800px) rotateY(100deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.prizes{display:flex;flex-wrap:wrap;gap:6px}
+.prizes span{font-size:.8rem;font-weight:700;color:#fff;padding:3px 9px;border-radius:999px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.prizes .r1{background:#c9970f}.prizes .r2{background:#7c3aed}.prizes .r3{background:#2563eb}
+.podium{display:flex;flex-direction:column;gap:4px}
+.podium div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:var(--chip);font-weight:700}
+/* model and query */
+.ln{stroke:#2563eb;stroke-width:3;opacity:.7}.ln.we{stroke:#f97316}.ln.wet{stroke:#64748b;stroke-dasharray:6 4}
+.formula{font:600 15px/1.4 ui-monospace,Menlo,monospace;background:#f1f5f9;border-radius:8px;padding:8px 12px;margin-bottom:6px}
+.formula b{color:#1d4ed8}
+.mae{font-size:15px;padding:8px 12px;border-radius:8px;background:#fee2e2;color:#991b1b;margin:6px 0}
+.mae.ok{background:#dcfce7;color:#166534}
+.sls{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+.sl{display:flex;flex-direction:column;gap:2px;font-size:14px}
+.sl input{width:100%;accent-color:#1d4ed8}
+.query{display:flex;flex-direction:column;gap:8px}
+.qrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.qrow>span{min-width:96px;font-weight:700;color:#475569}
+.qrow button{padding:6px 12px;font-size:.9rem}
+.qrow button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.qrow input{width:70px;font:inherit;padding:5px 6px;border:1.5px solid #cbd5e1;border-radius:6px;background:#fff;color:#1d1d1d}
+.qres{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.qres div{background:#eef2ff;border-radius:8px;padding:6px 8px;font-size:13px;text-align:center}
+.qres b{display:block;font-size:20px;color:#1e3a8a}
+.tw2.small{max-height:260px}
+.numf{display:flex;gap:8px}
+.numf input{flex:1;min-width:0;font:inherit;font-size:1.2rem;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper,#fff);color:var(--ink)}
+/* data desk: table and chart stay light in both themes, like a report */
+:root{--desk:#cfd6dc}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--desk:#0f1317}}
+:root[data-theme="dark"]{--desk:#0f1317}
+.desk{background:var(--desk);padding:16px;min-height:460px}
+.board2{max-width:680px;margin:0 auto;background:#fff;color:#1d1d1d;border-radius:10px;box-shadow:0 4px 18px -8px rgba(0,0,0,.4);padding:14px}
+.board2.fresh{animation:pflash .9s ease-out}
+@keyframes pflash{0%{box-shadow:0 0 0 7px var(--ok)}}
+.intro2{display:flex;flex-direction:column;align-items:center;gap:16px;padding:30px 10px}
+.big2{font-size:5rem;line-height:1}
+.facts2{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.facts2 div{background:#f1f5f9;border-radius:10px;padding:10px 16px;font-size:1rem}
+.facts2 b{font-size:1.4rem;margin-right:4px}
+.tw2{max-height:520px;overflow:auto}
+table.data{border-collapse:collapse;width:100%;font:14px/1.3 Arial,'Liberation Sans',sans-serif}
+table.data th{position:sticky;top:0;background:#eef2f7;text-align:left;padding:6px 8px;border-bottom:2px solid #cbd5e1}
+table.data td{padding:5px 8px;border-bottom:1px solid #e5e7eb}
+table.data .tgt{background:#fff7ed;font-weight:700}
+table.data th.tgt{background:#fed7aa}
+table.data.click tbody tr{cursor:pointer}
+table.data.click tbody tr:hover td{background:rgba(233,117,43,.15)}
+table.data tr.bad td{background:#fee2e2;text-decoration:line-through;color:#991b1b}
+table.data tr.hl td{outline:2px dashed var(--hint);background:rgba(138,91,214,.12)}
+.na{display:inline-block;width:28px;height:12px;border:1px dashed #94a3b8;border-radius:3px}
+.axes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.axes button{font-size:.95rem;padding:8px 12px}
+.axes button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.axes button.hl{border-color:var(--hint);color:var(--hint);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 25%,transparent)}
+.chart{width:100%;height:auto;display:block;font-family:Manrope,system-ui,sans-serif}
+.gl{stroke:#e5e7eb}
+.tk{font-size:11px;fill:#64748b}
+.al{font-size:11px;fill:#334155;font-weight:700}
+.hint2{font-size:15px;fill:#94a3b8}
+.pt{fill:#2563eb;opacity:.85}
+.pt.we{fill:#f97316}
+.pt.wet{fill:#94a3b8;stroke:#334155;stroke-width:1.5}
+.lg text{font-size:11px;fill:#334155}
+.bar{fill:#93c5fd}.bar.alt{fill:#fdba74}
+.dot2{fill:#1e3a8a;opacity:.6}
+.val{font-size:12px;font-weight:700;fill:#0f172a}
+.status{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;border-top:1px solid var(--line);font-size:.85rem;color:var(--muted);background:var(--panel)}
+.status b{color:var(--ink);font-weight:700}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts button{padding:12px 16px;font-size:1rem;text-align:left}
+.opts button.okb{border-color:var(--ok);color:var(--ok)}
+.opts button.hl{border-color:var(--hint);color:var(--hint);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 25%,transparent)}
+.ptsf{position:fixed;z-index:70;font-family:var(--f-display);font-size:28px;font-weight:700;color:var(--ok);pointer-events:none;text-shadow:0 0 4px var(--panel),0 0 2px var(--panel);transform:translate(-50%,-100%);animation:riseh 1.3s ease-out forwards}
+@keyframes riseh{to{transform:translate(-50%,-100%) translateY(-60px);opacity:0}}
+.sheet.neon .desk{background:#070b18}
+.sheet.neon .board2{box-shadow:0 0 26px -4px #ff4fd8}
+@media (prefers-reduced-motion: reduce){.board2.fresh,.ptsf,.msg.err,.bump{animation:none}}
+/* big data desk */
+.vol{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px}
+.fname{font:600 15px ui-monospace,Menlo,monospace;color:#475569}
+.bign{font-family:var(--f-display);font-weight:700;font-size:clamp(2.4rem,6vw,3.6rem);line-height:1.1;color:#1e3a8a;font-variant-numeric:tabular-nums}
+.bigl{color:#475569;font-size:.95rem;text-align:center}
+.csv{align-self:stretch;margin:10px 0 0;background:#0f172a;color:#cbd5e1;border-radius:8px;padding:12px 14px;font:13px/1.55 ui-monospace,Menlo,monospace;overflow-x:auto;white-space:pre}
+.stream{display:flex;flex-direction:column;gap:12px}
+.srow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.stream .tile{background:#eef2ff;min-width:110px}.stream .tile b{color:#1e3a8a}.stream .tile span{color:#475569}
+.slog{min-height:270px;background:#0f172a;color:#a7f3d0;border-radius:8px;padding:10px 14px;font:13px/1.65 ui-monospace,Menlo,monospace;overflow:hidden}
+.slog div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:sin .3s}
+@keyframes sin{from{opacity:0;transform:translateY(-6px)}}
+.sdone{color:#e2e8f0;margin:0;font-family:var(--f-body);font-size:1rem}.sdone b{color:#fde68a;font-size:1.3rem}
+.lead{margin:0;font-size:15px;color:#334155}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.shead{font-size:13px;color:#475569;margin-bottom:4px}
+.qsql{font:600 13px/1.4 ui-monospace,Menlo,monospace;background:#f1f5f9;color:#334155;border-radius:6px;padding:7px 10px}
+.qmeta{font-size:13px;color:#64748b}
+.bars{display:flex;flex-direction:column;gap:2px;max-height:420px;overflow:auto;font-size:13px;font-variant-numeric:tabular-nums}
+.bars div{display:grid;grid-template-columns:96px 1fr 76px;gap:8px;align-items:center}
+.bars i{display:block;height:14px;background:#60a5fa;border-radius:3px;min-width:1px}
+.bars b{text-align:right;font-weight:600;color:#1e293b}
+.bars .badh i{background:#f87171}.bars .badh span{color:#b91c1c;font-weight:700}
+table.heat{border-collapse:separate;border-spacing:2px;width:100%;font:12px/1.2 Arial,'Liberation Sans',sans-serif;font-variant-numeric:tabular-nums}
+table.heat th{font-weight:700;color:#334155;text-align:center;padding:2px 4px;position:sticky;top:0;background:#fff}
+table.heat tbody th{text-align:left;position:static;white-space:nowrap}
+table.heat td{text-align:center;padding:3px 2px;border-radius:3px}
+table.heat.click td{cursor:pointer}
+table.heat.click td:hover{outline:2px solid var(--accent)}
+table.heat tr.hl th{color:var(--hint);text-decoration:underline}
+table.heat td.spk{outline:3px solid var(--ok)}
+.cap{font-size:13px;color:#64748b;margin:6px 0 0}
+.srcs{display:flex;flex-direction:column;gap:6px}
+.srcs div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center}
+.srcs span{font-size:13px;font-weight:700;color:#475569}
+.srcs code{font:12.5px/1.4 ui-monospace,Menlo,monospace;background:#f1f5f9;border-radius:6px;padding:6px 8px;overflow-x:auto;white-space:nowrap}
+.checks,.rfs{display:flex;flex-direction:column;gap:6px}
+.checks button,.rfs button{text-align:left;font-size:.92rem;padding:8px 12px}
+.checks button.on,.rfs button.on,.srow button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.checks button.hl,.rfs button.hl,.query button.hl,.stream button.hl{box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 45%,transparent)}
+.found{font-size:16px;color:#1e293b}.found b{font-size:22px;color:#1e3a8a}
+table.data td.badc{color:#b91c1c;font-weight:700}
+.clist{display:flex;flex-wrap:wrap;gap:6px}
+.clist span{background:#fff7ed;border:1.5px solid #fdba74;border-radius:6px;padding:4px 10px;font-weight:700;font-variant-numeric:tabular-nums}
+.dikw{display:flex;flex-direction:column;gap:14px}
+.pyr{display:flex;flex-direction:column;align-items:center;gap:4px}
+.lvl{border-radius:6px;background:#e2e8f0;color:#475569;padding:6px 12px;text-align:center;min-height:44px;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
+.lvl span{font-weight:700;font-size:13px;letter-spacing:.03em;text-transform:uppercase}
+.lvl p{margin:2px 0 0;font-size:13px;color:#0f172a}
+.lvl.l3{width:46%}.lvl.l2{width:62%}.lvl.l1{width:80%}.lvl.l0{width:100%}
+.lvl.ok{background:#dcfce7;color:#166534}
+.dcards{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dcard{text-align:left;font-weight:600;font-size:.92rem;line-height:1.35}
+.dcard.hl{border-color:var(--hint);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 30%,transparent)}
+.hintp{color:var(--hint)}
+.board2{max-width:720px}
+/* bigdata2 */
+.cform{font:600 15px ui-monospace,Menlo,monospace;background:#eef2ff;color:#1e3a8a;border-radius:8px;padding:10px 12px}
+.nodes{display:flex;flex-wrap:wrap;gap:4px;min-height:22px}.nodes i{width:18px;height:18px;border-radius:4px;background:#60a5fa;box-shadow:inset 0 -4px #2563eb}
+.nlab{display:flex;align-items:center;gap:8px;font-weight:600}.nlab input{width:90px;font-size:1rem;padding:6px 8px}
+table.runs{width:100%;font-variant-numeric:tabular-nums}table.runs td,table.runs th{padding:4px 8px;text-align:right}
+table.runs td:last-child{width:34%;text-align:left}table.runs .rb{display:block;height:12px;background:#93c5fd;border-radius:3px}
+table.runs tr.best td{background:#dcfce7;font-weight:700}
+.mr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mnode{border:2px solid #cbd5e1;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:8px;background:#f8fafc}
+.mh{font-weight:700;color:#1e3a8a}.mw{display:flex;flex-wrap:wrap;gap:4px}
+.mw span{background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:2px 6px;font-size:13px}.mw span.hit{background:#fde68a;border-color:#f59e0b;font-weight:700}
+.mnode label{font:600 14px ui-monospace,Menlo,monospace;display:flex;align-items:center;gap:6px}.mnode input{width:60px;font-size:1rem;padding:4px 6px}
+.mred{font:700 18px ui-monospace,Menlo,monospace;color:#166534;background:#dcfce7;border-radius:8px;padding:8px 12px}
+.sortw{display:flex;flex-direction:column;gap:8px}
+.pool{display:flex;flex-wrap:wrap;gap:5px;min-height:34px}
+.chip{font-size:.84rem;padding:4px 8px;text-align:left;max-width:100%;line-height:1.3}
+.chip.code{font:11.5px/1.35 ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.chip.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+.chip.hl,.bin.hl{box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 45%,transparent)}
+.bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}
+.bin{border:2px dashed #94a3b8;border-radius:10px;padding:8px;min-height:50px;background:#f8fafc;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.bin.armed{border-color:#2563eb;background:#eff6ff}.bin.armed:hover{background:#dbeafe}
+.bt{font-weight:700;font-size:13.5px;color:#1e293b}
+.pl{font-size:12px;line-height:1.3;background:#dcfce7;border:1px solid #86efac;border-radius:6px;padding:3px 6px;color:#14532d;overflow-wrap:anywhere}
+svg.corr{width:100%;height:auto}svg.corr .ax{font:12px Arial,sans-serif;fill:#475569}svg.corr .a1{fill:#2563eb}svg.corr .a2{fill:#dc2626}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;font-weight:600}.legend .l1{color:#2563eb}.legend .l2{color:#dc2626}
+.qdots{display:flex;gap:8px}.qdots span{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#e2e8f0;color:#475569}
+.qdots span.ok{background:#22c55e;color:#fff}.qdots span.now{background:#2563eb;color:#fff}
+.bins.b4{grid-template-columns:1fr 1fr}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Великі дані: технології і застосування</h1>
+      <div class="sub">11 клас · Великі дані: технології, джерела, сфери, ризики, аналітика</div>
+    </div>
+    <ol class="steps" id="steps"></ol>
+  </header>
+  <div class="app">
+    <div class="sheet" id="sheet">
+      <div class="desk" id="desk" aria-label="Сторінка документа"></div>
+      <div class="status" id="status"></div>
+    </div>
+    <aside class="panel">
+      <div class="who"><span>Працює: <b id="whoName">...</b></span><button class="linkbtn" id="bName" type="button">змінити</button></div>
+      <div class="hud">
+        <div class="tile"><span>БАЛИ</span><b id="hScore">0</b></div>
+        <div class="tile" id="tStreak"><span>СЕРІЯ</span><b id="hStreak">0</b></div>
+        <div class="tile"><span>ЧАС</span><b id="hTime">0:00</b></div>
+        <div class="tile" id="tRank" hidden><span>МІСЦЕ</span><b id="hRank">-</b></div>
+        <div class="tile" id="tRound" hidden><span>ДО КІНЦЯ</span><b id="hRound">-</b></div>
+      </div>
+      <div class="eyebrow" id="eyebrow"></div>
+      <h2 id="title"></h2>
+      <p class="task" id="task"></p>
+      <p class="why" id="why"></p>
+      <div id="extra"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="btns">
+        <button id="bHint" type="button">Підказка</button>
+        <button id="bReset" type="button">Почати спочатку</button>
+        <button id="bNeon" type="button" hidden>Неоновий режим</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="nameModal" hidden>
+  <form class="card" id="nameForm">
+    <h2>Привіт!</h2>
+    <p>Напиши своє імʼя і прізвище, щоб потрапити в рейтинг класу.</p>
+    <input type="text" id="nameIn" maxlength="40" autocomplete="off" placeholder="Імʼя Прізвище">
+    <div class="selfie">
+      <div class="shot"><video id="vid" playsinline muted hidden></video><img id="selfImg" alt="Твоє селфі" hidden><span id="shotPh">Тут буде твоє селфі для картки</span></div>
+      <div class="btns" style="justify-content:center">
+        <button type="button" id="bCam">Увімкнути камеру</button>
+        <button type="button" id="bSnap" class="primary" hidden>Зробити фото</button>
+        <label class="filebtn" id="fileLbl" hidden>Обрати фото<input type="file" id="fileIn" accept="image/*" capture="user"></label>
+        <button type="button" id="bDropPh" hidden>Без фото</button>
+      </div>
+      <p class="note" id="camNote">Селфі буде на твоїй картці. Фото лишається тільки на цьому компʼютері і нікуди не надсилається.</p>
+    </div>
+    <button class="primary" type="submit">Почати</button>
+    <p class="note">Бали дають за кожну правильну дію. Без помилок підряд набирається серія, і бали ростуть.</p>
+    <p class="note">Перші три місця на кінець уроку отримають колекційні картки:</p>
+    <div class="prizes"><span class="r1">Легендарна</span><span class="r2">Епічна</span><span class="r3">Рідкісна</span></div>
+  </form>
+</div>
+<div class="modal" id="cerModal" hidden><div class="card" id="cerCard"></div></div>
+<canvas id="fx" hidden></canvas>
+
+<script>
+(function(){
+const KEY='bgd11b-v1', NKEY='bgd11b-name', LKEY='bgd11b-local';
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+const SKEY='bgd11b-selfie', DKEY='bgd11b-day', SESSKEY='bgd11b-session';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cm=n=>String(n).replace('.',',');
+
+// ---------- document state ----------
+// «Великі дані: технології і застосування» (11 клас). Continues «Детектив даних 2»: technologies, sources,
+// data types, 5V on new cases, spheres and case studies, risks, data to wisdom, types of analytics, final check.
+const fmtN=n=>Math.round(n).toLocaleString('uk-UA');
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const hashStr=s=>{let h=2166136261;for(const ch of String(s)){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0};
+const fmtH=x=>(Math.round(x*10)/10).toLocaleString('uk-UA');
+
+// per attempt: the cluster job, the MapReduce chunks and the order of cards
+const VOC=['Вокзал','Центр','Парк','Ринок'];
+let D=null;
+function gen(seed){
+  const rnd=mulberry(hashStr('bgd2:'+seed)),ri=n=>Math.floor(rnd()*n);
+  const g={seed};
+  g.W=[400,600,800,1000,1200][ri(5)];g.c=[0.5,1,2][ri(3)];g.N0=10;
+  g.word=VOC[ri(4)];
+  g.nodes=[0,1,2].map(()=>{const a=[];for(let i=0;i<12;i++)a.push(VOC[ri(4)]);if(!a.includes(g.word))a[ri(12)]=g.word;return a});
+  g.ord={};Object.keys(SETS).forEach(k=>{const a=SETS[k].items.map(x=>x.id);for(let i=a.length-1;i>0;i--){const j=ri(i+1);[a[i],a[j]]=[a[j],a[i]]}g.ord[k]=a});
+  const dk=['d0','d1','d2','d3'];for(let i=3;i>0;i--){const j=ri(i+1);[dk[i],dk[j]]=[dk[j],dk[i]]}g.dk=dk;
+  return g;
+}
+function data(){if(!D||D.seed!==S.attempt)D=gen(S.attempt);return D}
+const tOf=n=>D.W/n+D.c*n;
+const tMin=()=>{let m=1e9;for(let n=1;n<=400;n++)m=Math.min(m,tOf(n));return m};
+const nodeCount=i=>D.nodes[i].filter(w=>w===D.word).length;
+
+// ---------- sorting sets: a card goes into its basket; a wrong basket explains why ----------
+const SETS={
+ tech:{lead:'Чотири технології великих даних. Клацни назву, потім кошик з тим, для чого вона.',
+  bins:['Розподілене зберігання: файл лежить частинами на сотнях компʼютерів','Швидка обробка: рахують сотні компʼютерів одночасно','База для різнорідних записів без жорсткої таблиці','Оренда потужностей на потрібний час'],
+  items:[{id:'te1',t:'Hadoop HDFS',g:'HDFS розшифровується як «розподілена файлова система Hadoop». Подумай, що робить файлова система.',b:0,w:'HDFS (розподілена файлова система Hadoop) ділить великі файли на шматки й зберігає їх на багатьох компʼютерах, з копіями на випадок поломки.'},
+   {id:'te2',t:'Apache Spark',g:'Spark це рушій обчислень: він запускає розрахунки на багатьох компʼютерах.',b:1,w:'Spark роздає обчислення багатьом компʼютерам і тримає дані в оперативній памʼяті, тому рахує дуже швидко.'},
+   {id:'te3',t:'MongoDB (база NoSQL)',g:'NoSQL означає «не лише SQL»: це бази без жорстких таблиць.',b:2,w:'NoSQL означає «не лише SQL»: такі бази зберігають записи з різними полями, наприклад документи JSON, без жорсткої таблиці.'},
+   {id:'te4',t:'Хмарні сервіси',g:'Хмара це чужі сервери, якими користуються через інтернет за плату.',b:3,w:'Хмара дає змогу орендувати хоч тисячу серверів на годину й повернути їх, а не купувати власні.'}]},
+ src:{lead:'Записи з різних джерел. Розклади їх за тим, звідки вони взялися.',
+  bins:['Датчики й розумні речі (інтернет речей)','Соцмережі','Платежі й покупки','Геолокація (GPS)','Журнали серверів','Медичні прилади'],
+  items:[{id:'sr1',t:'{"device":"teplytsia-7","temp":23.4,"humidity":61,"ts":"2026-12-09T08:00"}',code:1,b:0,w:'Датчик у теплиці сам щохвилини надсилає температуру й вологість: це інтернет речей.'},
+   {id:'sr2',t:'09.12 08:14 · Термінал 0412 · Кава з собою · 45,00 грн · картка **** 2231',code:1,b:2,w:'Оплата карткою в терміналі: це транзакція, запис про покупку.'},
+   {id:'sr3',t:'@kateryna_lviv: Перший сніг! ❄️ #зима #львів · 3 фото · 128 вподобань',b:1,w:'Допис з хештегами, фото і вподобаннями: це соцмережа.'},
+   {id:'sr4',t:'49.8397, 24.0297 · 34 км/год · 08:15:07',code:1,b:3,w:'Широта, довгота і швидкість у певну мить: так записує положення GPS.'},
+   {id:'sr5',t:'192.168.4.21 [09/Dec/2026:08:15:09] "GET /rozklad" 200 5123',code:1,b:4,w:'Адреса, час, запитана сторінка і код відповіді: це рядок журналу вебсервера.'},
+   {id:'sr6',t:'Апарат МРТ, пацієнт № 4471: 240 знімків головного мозку, 1,2 ГБ',b:5,w:'Томограф у лікарні створює сотні знімків одного пацієнта: це медичний прилад.'},
+   {id:'sr7',t:'Лічильник електроенергії № 5512: 1,8 кВт·год за останню годину',b:0,w:'Розумний лічильник сам передає покази щогодини: це теж інтернет речей.'},
+   {id:'sr8',t:'Замовлення № 88231: навушники, 1 299 грн, доставка в Тернопіль',b:2,w:'Замовлення в інтернет-магазині: запис про покупку.'}]},
+ typ:{lead:'Ті самі великі дані бувають різної форми. Розклади зразки за типом.',
+  bins:['Структуровані: чітка таблиця','Напівструктуровані: є мітки, але немає жорсткої таблиці','Неструктуровані: немає готових полів'],
+  items:[{id:'ty1',t:'Таблиця «учень | предмет | дата | оцінка», 40 000 рядків',b:0,w:'Кожне значення у своєму стовпці, у всіх рядків ті самі поля: це структуровані дані.'},
+   {id:'ty2',t:'Виписка банку: рахунок | дата | сума | валюта',b:0,w:'Поля фіксовані й однакові для кожного рядка: структуровані дані.'},
+   {id:'ty3',t:'{"user":"olena","likes":12,"tags":["зима","сніг"]}',code:1,b:1,w:'JSON має мітки (ключі), але в різних записах поля можуть відрізнятися: напівструктуровані дані.'},
+   {id:'ty4',t:'<order id="88231"><item>навушники</item><price>1299</price></order>',code:1,b:1,w:'XML має теги-мітки, але не жорстку таблицю: напівструктуровані дані.'},
+   {id:'ty5',t:'Відео з камери на перехресті, 2 години',b:2,w:'У відео немає полів: щоб дізнатися, скільки проїхало авто, його треба аналізувати. Це неструктуровані дані.'},
+   {id:'ty6',t:'Відгук: «Доставили швидко, але коробка мʼята, а інструкції немає»',b:2,w:'Вільний текст без полів: неструктуровані дані. Настрій і суть треба ще видобути.'}]},
+ v5:{lead:'Нові приклади. Яку ознаку великих даних кожен показує найяскравіше?',
+  bins:['Обсяг','Швидкість','Різноманітність','Достовірність','Цінність'],
+  items:[{id:'v1',t:'Супутники щодня фотографують усю поверхню Землі: це петабайти знімків',b:0,w:'Головне тут кількість: петабайти щодня. Це обсяг.'},
+   {id:'v2',t:'Біржа обробляє тисячі угод щосекунди, а рішення треба ухвалити за мілісекунди',b:1,w:'Дані надходять безперервно, і реагувати треба миттєво. Це швидкість.'},
+   {id:'v3',t:'Лікарня поєднує рентгенівські знімки, записи лікарів і числа аналізів',b:2,w:'Знімки, текст і числа разом: дані різної форми. Це різноманітність.'},
+   {id:'v4',t:'Частину відгуків про готель написали боти за гроші',b:3,w:'Питання в тому, чи можна вірити даним. Це достовірність.'},
+   {id:'v5',t:'Мережа магазинів за чеками побачила, що купують разом, і переставила полиці',b:4,w:'З даних отримали користь: рішення, яке приносить гроші. Це цінність.'}]},
+ sph:{lead:'Де саме допомагають великі дані? Розклади приклади за сферами.',
+  bins:['Медицина','Транспорт','Торгівля','Сільське господарство','Фінанси','Спорт','Погода і наука','Місто','Освіта'],
+  items:[{id:'p1',t:'Аналіз тисяч рентгенівських знімків допомагає помітити ранні ознаки хвороби',b:0,w:'Знімки пацієнтів і діагнози: медицина.'},
+   {id:'p2',t:'Навігатор бачить, де телефони водіїв рухаються повільно, і пропонує обʼїзд',b:1,w:'Затори й маршрути: транспорт.'},
+   {id:'p3',t:'Інтернет-магазин радить товари за тим, що купували схожі покупці',b:2,w:'Рекомендації покупцям: торгівля.'},
+   {id:'p4',t:'Супутникові знімки показують, на якій ділянці поля рослинам бракує води',b:3,w:'Поля й урожай: сільське господарство.'},
+   {id:'p5',t:'Банк помічає незвичну покупку картки в іншій країні й просить її підтвердити',b:4,w:'Захист платежів від шахраїв: фінанси.'},
+   {id:'p6',t:'Датчики на жилетах гравців рахують пробіг і прискорення на тренуванні',b:5,w:'Навантаження спортсменів: спорт.'},
+   {id:'p7',t:'Мільйони вимірювань метеостанцій і супутників потрапляють у модель прогнозу',b:6,w:'Прогноз погоди: наука і погода.'},
+   {id:'p8',t:'Міська рада за скаргами мешканців і даними лічильників води шукає, де найчастіше прориває труби',b:7,w:'Комунальне господарство і рішення для мешканців: місто.'},
+   {id:'p9',t:'Освітня платформа бачить, у якому завданні помиляються найбільше учнів, і додає пояснення',b:8,w:'Навчання учнів: освіта.'}]},
+ risk:{lead:'Що тут пішло не так? Розклади випадки за видом ризику.',
+  bins:['Упередженість алгоритму','Витік даних','Стеження','Хибний висновок з неповних даних','Звʼязок сприйняли за причину'],
+  items:[{id:'r1',t:'Програма відбору резюме навчилася на минулих рішеннях і почала відсіювати кандидатів з певних районів',b:0,w:'Алгоритм повторив несправедливість, яка була в даних, на яких його вчили. Це упередженість.'},
+   {id:'r2',t:'Через помилку в налаштуваннях сервера в інтернет потрапили адреси й телефони клієнтів служби доставки',b:1,w:'Особисті дані потрапили до сторонніх: це витік.'},
+   {id:'r3',t:'Застосунок-ліхтарик щохвилини збирає, де перебуває людина, і продає ці дані',b:2,w:'Ліхтарику не потрібне місцезнаходження. Збирати його постійно й продавати означає стежити.'},
+   {id:'r4',t:'Опитали лише учнів музичної школи й заявили, яку музику любить уся країна',b:3,w:'Вибрали не тих людей, тож дані не описують країну. Висновок хибний.'},
+   {id:'r5',t:'У містах, де більше пожежників, більше пожеж. Хтось пропонує скоротити пожежників',b:4,w:'Пожежників більше там, де місто більше й пожеж більше. Звʼязок є, але пожежники не причина пожеж.'}]},
+ an:{lead:'Чотири види аналітики відповідають на різні питання. Розклади питання.',
+  bins:['Описова: що сталося?','Діагностична: чому так сталося?','Прогнозна: що буде?','Наказова: що робити?'],
+  items:[{id:'a1',t:'Скільки квитків у кіно продали минулого місяця?',b:0,w:'Питання про те, що вже сталося: описова аналітика.'},
+   {id:'a2',t:'Яка середня оцінка класу з інформатики за семестр?',b:0,w:'Підсумок минулого: описова аналітика.'},
+   {id:'a3',t:'Чому в листопаді продажі впали?',b:1,w:'Шукаємо причину: діагностична аналітика.'},
+   {id:'a4',t:'Через що зросла кількість скарг на доставку?',b:1,w:'Пояснення причин: діагностична аналітика.'},
+   {id:'a5',t:'Скільки електроенергії місто споживатиме наступної зими?',b:2,w:'Питання про майбутнє: прогнозна аналітика.'},
+   {id:'a6',t:'Чи буде завтра о 8:00 затор на мосту?',b:2,w:'Передбачення: прогнозна аналітика.'},
+   {id:'a7',t:'Скільки автобусів пустити, щоб ніхто не чекав довше 10 хвилин?',b:3,w:'Шукаємо найкращу дію: наказова аналітика.'},
+   {id:'a8',t:'Яку знижку дати, щоб продати залишки до кінця сезону без збитків?',b:3,w:'Порада, що саме зробити: наказова аналітика.'}]}
+};
+const ITEM={};Object.values(SETS).forEach(s=>s.items.forEach(i=>ITEM[i.id]=i));
+
+// data to wisdom, an everyday case: a fitness bracelet
+const LEVELS=['Дані','Інформація','Знання','Мудрість'];
+const DK={d0:'08:00 пульс 72; 08:01 пульс 75; 08:02 пульс 74… і ще 40 000 вимірювань браслета за місяць',
+  d1:'Цього місяця пульс у спокої в середньому 68 уд/хв, а минулого був 60',
+  d2:'Пульс у спокої зростав у ті тижні, коли сон тривав менше 6 годин: організм не встигав відновитися',
+  d3:'Лягати до 23:00 і спати щонайменше 8 годин, особливо перед контрольними'};
+
+// correlation is not causation: ice cream and accidents on water by month
+const MON=['Січ','Лют','Бер','Кві','Тра','Чер','Лип','Сер','Вер','Жов','Лис','Гру'];
+const ICE=[12,14,20,35,60,95,120,115,70,35,16,13], SWIM=[1,1,2,4,9,15,19,17,8,3,1,1];
+
+const newDoc=()=>({sel:null,runs:[],map:{}});
+const newState=()=>({done:[],scored:[],score:0,streak:0,bestStreak:0,mistakes:0,hints:0,stepMist:{},clean:true,t0:null,t1:null,bonus:null,doc:newDoc(),attempt:Math.random().toString(36).slice(2,10)});
+let S=newState(), name='';
+let showHint=false, fresh=false, resetArm=false, showBuild=false, down=null;
+let online=false, board=[];
+const clearRubber=()=>{};
+function isDone(id){return S.done.some(x=>x.id===id)}
+const sortT=k=>SETS[k].items.map(i=>({id:i.id}));
+// options are shuffled per attempt, so the right answer is not always in the same place
+const shuf=(a,key)=>{const r=mulberry(hashStr(S.attempt+key)),b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+const Q=(id,text,opts,why)=>{const o=opts.map(x=>typeof x==='string'?{label:x,tid:id}:x);return {kind:'choiceFn',text,why,opts:o,fn:()=>shuf(o,id),targets:[{id}]}};
+const W=(label,err)=>({label,err});
+
+// ---------- the lesson, step by step ----------
+const STEPS=[
+ {t:'Технології',view:'cluster',phases:[
+  {kind:'num',view:'cluster',text:()=>'Компанія має обробити дані. На одному компʼютері це займе <b>'+fmtN(D.W)+' годин</b>. Коли компʼютерів N, кожен робить свою частину, але на обмін даними між ними йде ще <b>'+fmtH(D.c)+' год × N</b>.<br>Порахуй: скільки годин займе обробка на <b>'+D.N0+' компʼютерах</b>?',
+   why:'Великі дані не вміщуються в один компʼютер і обробляються надто довго, тому роботу ділять між багатьма. Це називають розподіленою обробкою, а групу компʼютерів, що працюють разом, кластером.',
+   hint:'Час = '+'робота ÷ N + координація × N. Для N = 10: поділи на 10 і додай координацію × 10.',
+   ans:()=>tOf(D.N0),tol:0.05,err:v=>Math.abs(v-D.W/D.N0)<0.05?'Не забудь про координацію: додай ще '+fmtH(D.c)+' × '+D.N0+'.':Math.abs(v-D.W)<1?'Це час на одному компʼютері. Поділи роботу на '+D.N0+'.':null,targets:[{id:'c_calc'}]},
+  {kind:'num',view:'cluster',text:'Тепер симулятор ліворуч твій. Запускай обробку на різній кількості компʼютерів. За якої кількості <b>N</b> обробка найшвидша? Введи N.',
+   why:'Більше компʼютерів ділять роботу, але й більше часу йде на те, щоб вони домовлялися між собою. Найкраще число десь посередині.',
+   hint:'Спробуй 10, 20, 40, 80. Де час найменший, пошукай поруч точніше.',
+   ans:()=>0,check:v=>v>=1&&Number.isInteger(v)&&tOf(v)-tMin()<=0.6,
+   err:v=>!Number.isInteger(v)||v<1?'Кількість компʼютерів має бути цілим числом, щонайменше 1.':tOf(v+1)<tOf(v)?'Можна ще швидше: додай компʼютерів.':'Забагато компʼютерів: на координацію йде більше часу, ніж вони економлять.',
+   need:()=>S.doc.runs.length>=3?null:'Спершу запусти симулятор ліворуч хоча б тричі з різною кількістю компʼютерів.',targets:[{id:'c_best'}]},
+  {kind:'mapred',view:'mapred',text:()=>'Так працює <b>MapReduce</b>. Етап <b>map</b> («розкласти»): кожен із трьох компʼютерів рахує свою частину. Порахуй, скільки разів у частині кожного компʼютера трапляється слово <b>«'+D.word+'»</b>, впиши числа ліворуч і натисни «Перевірити».',
+   why:'Кожен компʼютер рахує лише свій шматок, тому всі три працюють одночасно.',
+   hint:'Рахуй лише точне слово, по кожному компʼютеру окремо.',targets:[{id:'c_map'}]},
+  {kind:'num',view:'mapred',text:()=>'Етап <b>reduce</b> («звести»): збери результати трьох компʼютерів. Скільки разів слово «'+D.word+'» трапляється в усіх даних?',
+   why:'Reduce зводить часткові відповіді в одну. Так Hadoop і Spark рахують дані, які не вміщуються в один компʼютер.',
+   hint:'Додай три числа з етапу map.',ans:()=>nodeCount(0)+nodeCount(1)+nodeCount(2),tol:0,err:()=>'Reduce зводить усі часткові відповіді: додай числа всіх трьох компʼютерів.',targets:[{id:'c_red'}]},
+  {kind:'sort',set:'tech',view:'sort',text:'Познайомся з інструментами. Розклади чотири технології за тим, для чого вони.',targets:sortT('tech')},
+  Q('c_why','Чому не взяти одразу 1000 компʼютерів?',[W('Тисяча компʼютерів не вміститься в одну кімнату','Вміститься: у дата-центрах (будівлях, повних серверів) їх десятки тисяч. Справа в іншому: у часі на координацію.'),
+    'Час на обмін даними між ними зростає і зʼїдає виграш',W('Компʼютери почнуть рахувати по-різному','Програма та сама, результат однаковий. Гальмує обмін даними між компʼютерами.')],
+    'Тому системи великих даних ретельно ділять дані так, щоб кожен компʼютер якнайменше чекав на інших.')]},
+ {t:'Джерела',phases:[
+  {kind:'sort',set:'src',view:'sort',text:'Звідки беруться великі дані? Розклади записи за джерелами.',why:'Великі дані створюють не лише люди, а й прилади: вони пишуть записи щосекунди, без перерви.',targets:sortT('src')},
+  {kind:'sort',set:'typ',view:'sort',text:'Тепер за формою: структуровані, напівструктуровані чи неструктуровані?',why:'Більшість великих даних неструктуровані: фото, відео, текст. Їх найважче аналізувати.',targets:sortT('typ')}]},
+ {t:'Ознаки 5V',phases:[
+  {kind:'sort',set:'v5',view:'sort',text:'Пʼять ознак великих даних англійською починаються на V: обсяг, швидкість, різноманітність, достовірність, цінність. Яку ознаку показує кожен приклад?',targets:sortT('v5')}]},
+ {t:'Сфери',view:'sort',phases:[
+  {kind:'sort',set:'sph',view:'sort',text:'Розклади приклади застосування великих даних за сферами.',targets:sortT('sph')},
+  Q('k_rec','Сервіс фільмів радить тобі серіал. На чому найчастіше ґрунтується така порада?',[W('На випадковому виборі','Випадковість тут ні до чого: поради будують з даних про перегляди.'),
+    'На тому, що дивилися люди зі схожими смаками',W('На тому, що найбільше рекламують','Реклама буває, але особисті поради будують з того, що дивилися мільйони людей зі схожими вподобаннями.')],
+    'Система порівнює твої перегляди з переглядами мільйонів інших людей і шукає схожих. Це називають рекомендаційною системою.'),
+  Q('k_nav','Звідки навігатор знає про затор, якщо камер на дорозі немає?',[W('Водії телефонують диспетчеру','Ніхто не телефонує: дані надходять автоматично.'),
+    'Телефони водіїв знеособлено надсилають місце і швидкість, і система бачить повільний рух',W('Дані надходять з метеостанцій','Погода впливає на рух, але про затор кажуть самі машини, що повільно їдуть.')],
+    'Тисячі телефонів щохвилини повідомляють швидкість. Це водночас обсяг і швидкість великих даних.'),
+  Q('k_bank','Банк заблокував картку після покупки о 3:00 ночі в іншій країні. Чому?',[W('Уночі картки не працюють','Працюють цілодобово. Банк зреагував на те, що покупка незвична для власника.'),
+    'Покупка не схожа на звичні покупки власника, і система вважає її підозрілою',W('Купувати за кордоном заборонено','Не заборонено. Система порівняла покупку зі звичною поведінкою власника картки.')],
+    'Модель вчиться на мільйонах операцій і помічає те, що вибивається зі звичного. Тому банк спершу перепитує.')]},
+ {t:'Ризики',view:'corr',phases:[
+  {kind:'sort',set:'risk',view:'sort',text:'Великі дані можуть і шкодити. Розклади випадки за видом ризику.',targets:sortT('risk')},
+  {kind:'num',view:'corr',text:'Графік ліворуч: продаж морозива і нещасні випадки на воді за місяцями. У якому місяці обидві лінії найвищі? Введи номер місяця (1 = січень).',
+   why:'Лінії йдуть разом: коли одна росте, росте й інша. Це називають кореляцією.',hint:'Знайди найвищу точку обох ліній: це середина літа.',ans:()=>7,tol:0,
+   err:v=>v===8?'Близько, але в серпні обидві лінії вже трохи нижчі.':null,targets:[{id:'k_peak'}]},
+  Q('k_cause','Отже, морозиво спричиняє нещасні випадки на воді?',[W('Так, бо лінії йдуть разом','Те, що лінії йдуть разом, ще не означає, що одне спричиняє інше.'),
+    'Ні: обидва зростають через спеку, коли люди і їдять морозиво, і купаються',W('Так, але лише влітку','Причина не в морозиві навіть улітку. Обидва явища зростають через третю причину: спеку.')],
+    'Кореляція не означає причину. У великих даних знайдеться безліч випадкових звʼязків, тому кожен треба пояснити.')]},
+ {t:'Від даних до мудрості',phases:[
+  {kind:'order',view:'dikw',text:'Фітнес-браслет збирає дані. Збудуй піраміду знизу вгору: клацай картки по черзі від даних до мудрості.',
+   why:'Дані самі нічого не радять. Цінність зʼявляється, коли з них виходить інформація, знання і, нарешті, мудре рішення.',
+   targets:[{id:'d0'},{id:'d1'},{id:'d2'},{id:'d3'}]}]},
+ {t:'Аналітика',phases:[
+  {kind:'sort',set:'an',view:'sort',text:'Аналітика великих даних буває чотирьох видів. Розклади питання.',why:'Що далі від «що сталося» до «що робити», то складніша аналітика і то більша її цінність.',targets:sortT('an')}]},
+ {t:'Перевіримо себе',view:'quiz',phases:[
+  Q('f1','Що робить MapReduce?',[W('Стискає дані на кожному компʼютері, щоб вони займали менше місця на дисках','Стиснення тут ні до чого: MapReduce ділить роботу між компʼютерами і зводить відповіді.'),'Ділить роботу між багатьма компʼютерами (map), а потім зводить їхні відповіді (reduce)',W('Будує з даних географічну мапу (map), а потім зменшує її розмір (reduce)','Map тут означає «розкласти роботу між компʼютерами», а не географічну мапу.')]),
+  Q('f2','Запис {"user":"olena","likes":12} належить до даних…',[W('структурованих','Жорсткої таблиці немає, у наступному записі поля можуть бути інші.'),'напівструктурованих',W('неструктурованих','Мітки (ключі) є, тож дані частково впорядковані.')]),
+  Q('f3','Чому вибірка 1% часто дає хорошу оцінку для великої групи?',['Якщо рядки взято рівномірно, частка у вибірці близька до частки в усіх даних',W('Бо 1% завжди точно дорівнює всім даним, поділеним на 100','Не точно, а приблизно: оцінка має похибку.'),W('Бо в решті 99% даних зазвичай повно помилок і повторів, тож їх краще не брати','Решта даних не помилкова, просто для оцінки їх не обовʼязково обробляти.')]),
+  Q('f4','З даних прибрали імена й телефони. Чи стали вони безпечними?',[W('Так, без імен і телефонів людину вже неможливо знайти','Кілька звичайних ознак разом, наприклад зупинки й час поїздок, вказують на одну людину.'),'Не обовʼязково: поєднання кількох ознак може вказати на людину',W('Так, якщо рядків більше мільйона: серед них людина губиться','Розмір не захищає: у мільйоні рядків людину все одно знаходять за поєднанням ознак.')]),
+  Q('f5','Яке питання прогнозне?',[W('Скільки учнів обідало в їдальні вчора?','Це про минуле: описова аналітика.'),'Скільки учнів прийде в їдальню в пʼятницю?',W('Чому вчора лишилося багато супу?','Це пошук причини: діагностична аналітика.')]),
+  Q('f6','Навіщо компанії хмара для великих даних?',['Брати стільки компʼютерів, скільки потрібно зараз, і не купувати власні',W('Щоб дані зберігалися без жодних серверів, просто в мережі','Хмара це звичайні сервери в дата-центрах, які орендують через інтернет.'),W('Хмара сама перевіряє дані й робить їх достовірними','Достовірність залежить від того, як дані зібрали і перевірили, а не від місця зберігання.')]),
+  Q('f7','Модель відбору кандидатів навчилася на упереджених рішеннях. Що робити?',[W('Нічого не робити: компʼютер рахує точно, тож не може бути несправедливим','Модель повторює несправедливість з даних, на яких її вчили.'),W('Дати моделі ще більше таких самих даних, щоб вона навчилася краще','Більше упереджених даних лише закріпить упередженість.'),'Перевіряти дані й рішення моделі на упередженість і виправляти їх'])]}
+];
+STEPS.forEach(s=>s.phases.forEach(p=>{if(p.hint)return;
+  if(p.kind==='sort')p.hint='Підсвічено картку. Клацни її, і підсвітиться кошик, куди вона йде.';
+  else if(p.kind==='order')p.hint='Підсвічено наступну картку піраміди. Що вище рівень, то більше в ньому висновків.';
+  else if(p.kind==='choiceFn')p.hint='Правильний варіант підсвічено. Перечитай пояснення під питанням, щоб зрозуміти чому.';}));
+const TARGET={};{const seen=new Set();STEPS.forEach(s=>s.phases.forEach(p=>p.targets.forEach(t=>{if(seen.has(t.id))throw new Error('duplicate target id '+t.id);seen.add(t.id);TARGET[t.id]=t})));}
+const txt=v=>typeof v==='function'?v():v;
+
+function cur(){
+  for(let si=0;si<STEPS.length;si++){const ph=STEPS[si].phases;
+    for(let pi=0;pi<ph.length;pi++)if(ph[pi].targets.some(t=>!isDone(t.id)))return {si,pi,ph:ph[pi]};}
+  return null;
+}
+function phaseDone(ph){return ph.targets.every(t=>isDone(t.id))}
+function stepDone(si){return STEPS[si].phases.every(phaseDone)}
+function stars(si){if(!stepDone(si))return 0;const m=S.stepMist[si]||0;return m===0?3:m<=2?2:1}
+function totalStars(){let s=0;STEPS.forEach((_,i)=>s+=stars(i));return s}
+function secs(){if(!S.t0)return 0;return Math.round(((S.t1||Date.now())-S.t0)/1000)}
+const balW=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'бал':a>=2&&a<=4&&(b<12||b>14)?'бали':'балів'};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function badges(){
+  return [
+    ['Снайпер','жодної помилки',S.t1&&S.mistakes===0],
+    ['Інженер кластера','технології без помилок',stepDone(0)&&!S.stepMist[0]],
+    ['Знавець сфер','сфери й приклади без помилок',stepDone(3)&&!S.stepMist[3]],
+    ['Скептик','ризики без помилок',stepDone(4)&&!S.stepMist[4]],
+    ['Без підказок','жодної підказки',S.t1&&S.hints===0]
+  ];
+}
+
+// ---------- the desk ----------
+const hlc=on=>showHint&&on?' hl':'';
+function clusterHtml(c){
+  const locked=c&&c.ph.targets[0].id==='c_calc',runs=S.doc.runs,mx=Math.max(D.W/1,...runs.map(r=>r.t));
+  let s='<div class="query"><div class="cform">Час обробки = <b>'+fmtN(D.W)+'</b> год ÷ N + <b>'+fmtH(D.c)+'</b> год × N</div>';
+  s+='<div class="nodes">'+Array.from({length:Math.min(40,locked?D.N0:(runs.length?runs[runs.length-1].n:1))},()=>'<i></i>').join('')+'</div>';
+  s+='<div class="srow"><label class="nlab">Компʼютерів N: <input type="number" id="nIn" min="1" max="400" value="'+(runs.length?runs[runs.length-1].n:10)+'"'+(locked?' disabled':'')+'></label>'+
+    '<button type="button" class="primary'+hlc(!locked&&runs.length<3)+'" data-runn="1"'+(locked||timeUp()?' disabled':'')+'>Запустити обробку</button></div>';
+  if(locked)s+='<p class="cap">Симулятор відкриється, коли порахуєш перше завдання вручну.</p>';
+  if(runs.length){
+    const best=runs.reduce((a,b)=>b.t<a.t?b:a);
+    s+='<table class="data runs"><thead><tr><th>N</th><th>Робота, год</th><th>Координація, год</th><th class="tgt">Разом, год</th><th></th></tr></thead><tbody>'+
+      runs.slice(-8).map(r=>'<tr'+(r===best?' class="best"':'')+'><td>'+r.n+'</td><td>'+fmtH(D.W/r.n)+'</td><td>'+fmtH(D.c*r.n)+'</td><td class="tgt">'+fmtH(r.t)+'</td><td><span class="rb" style="width:'+(r.t/mx*100).toFixed(1)+'%"></span></td></tr>').join('')+'</tbody></table>';
+    if(runs.length>8)s+='<p class="cap">Показано останні 8 запусків із '+runs.length+'.</p>';
+  }
+  return s+'</div>';
+}
+function mapredHtml(c){
+  const mapping=c&&c.ph.kind==='mapred'&&!timeUp(),ok=isDone('c_map');
+  let s='<div class="query"><p class="lead">Дані розділено між трьома компʼютерами. Шукаємо слово <b>«'+esc(D.word)+'»</b>.</p><div class="mr">';
+  for(let i=0;i<3;i++){
+    s+='<div class="mnode"><div class="mh">Компʼютер '+(i+1)+'</div><div class="mw">'+D.nodes[i].map(w=>'<span'+(ok&&w===D.word?' class="hit"':'')+'>'+esc(w)+'</span>').join('')+'</div>'+
+      '<label>map: <input type="text" inputmode="numeric" data-mi="'+i+'" value="'+(ok?nodeCount(i):esc(S.doc.map[i]||''))+'"'+(mapping?'':' disabled')+'></label></div>';
+  }
+  s+='</div>';
+  if(mapping)s+='<button type="button" class="primary'+hlc(true)+'" data-mcheck="1">Перевірити</button>';
+  if(ok)s+='<div class="mred">reduce: '+[0,1,2].map(nodeCount).join(' + ')+(isDone('c_red')?' = <b>'+(nodeCount(0)+nodeCount(1)+nodeCount(2))+'</b>':' = ?')+'</div>';
+  return s+'</div>';
+}
+function sortHtml(c){
+  const k=c&&c.ph.kind==='sort'?c.ph.set:c?(STEPS[c.si].phases.filter(p=>p.kind==='sort').map(p=>p.set).pop()):null;
+  if(!k)return '<p class="lead">Готово.</p>';
+  const set=SETS[k],live=!timeUp(),left=D.ord[k].filter(id=>!isDone(id)),sel=left.includes(S.doc.sel)?S.doc.sel:null;
+  const hintId=sel||left[0];
+  let s='<div class="sortw"><p class="lead">'+esc(set.lead)+'</p><div class="pool">';
+  left.forEach(id=>{const it=ITEM[id];s+='<button type="button" data-it="'+id+'" class="chip'+(it.code?' code':'')+(sel===id?' on':'')+hlc(!sel&&id===hintId)+'"'+(live?'':' disabled')+'>'+esc(it.t)+'</button>'});
+  if(!left.length)s+='<p class="cap">Усе розкладено.</p>';
+  s+='</div><div class="bins b'+set.bins.length+'">';
+  set.bins.forEach((b,bi)=>{
+    const placed=set.items.filter(it=>isDone(it.id)&&it.b===bi);
+    s+='<div class="bin'+(sel?' armed':'')+hlc(sel&&ITEM[sel].b===bi)+'" data-bin="'+bi+'"><div class="bt">'+esc(b)+'</div>'+
+      placed.map(it=>'<div class="pl" title="'+esc(it.w)+'">'+esc(it.t)+'</div>').join('')+'</div>';});
+  return s+'</div><p class="cap">'+(sel?'Тепер клацни кошик.':'Клацни картку, потім кошик. Наведи мишку на розкладену картку, щоб прочитати пояснення.')+'</p></div>';
+}
+function corrHtml(){
+  const w=640,h=300,l=44,r=44,t=16,b=34,iw=w-l-r,ih=h-t-b,x=i=>l+i*iw/11;
+  const y1=v=>t+ih-v/130*ih,y2=v=>t+ih-v/20*ih;
+  const path=(a,f)=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+','+f(v).toFixed(1)).join('');
+  let s='<svg viewBox="0 0 '+w+' '+h+'" class="corr" role="img" aria-label="Продаж морозива і нещасні випадки на воді за місяцями">';
+  for(let g=0;g<=4;g++){const yy=t+ih*g/4;s+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+yy+'" y2="'+yy+'" stroke="#e2e8f0"/>'}
+  [0,30,60,90,120].forEach(v=>s+='<text x="'+(l-6)+'" y="'+(y1(v)+4)+'" text-anchor="end" class="ax a1">'+v+'</text>');
+  [0,5,10,15,20].forEach(v=>s+='<text x="'+(w-r+6)+'" y="'+(y2(v)+4)+'" class="ax a2">'+v+'</text>');
+  MON.forEach((m,i)=>s+='<text x="'+x(i)+'" y="'+(h-12)+'" text-anchor="middle" class="ax">'+(i+1)+'</text>');
+  s+='<path d="'+path(ICE,y1)+'" fill="none" stroke="#2563eb" stroke-width="3"/><path d="'+path(SWIM,y2)+'" fill="none" stroke="#dc2626" stroke-width="3" stroke-dasharray="7 4"/>';
+  ICE.forEach((v,i)=>s+='<circle cx="'+x(i)+'" cy="'+y1(v)+'" r="3.5" fill="#2563eb"><title>'+MON[i]+': '+v+' тис. порцій</title></circle>');
+  SWIM.forEach((v,i)=>s+='<circle cx="'+x(i)+'" cy="'+y2(v)+'" r="3.5" fill="#dc2626"><title>'+MON[i]+': '+v+' випадків</title></circle>');
+  s+='</svg><div class="legend"><span class="l1">● Продаж морозива, тис. порцій (ліва шкала)</span><span class="l2">● Нещасні випадки на воді (права шкала)</span></div><p class="cap">Під графіком номер місяця: 1 це січень, 12 грудень. Наведи мишку на точку, щоб побачити число.</p>';
+  return '<div class="query">'+s+'</div>';
+}
+function dikwHtml(c){
+  const next=['d0','d1','d2','d3'].find(k=>!isDone(k)),live=c&&c.ph.kind==='order'&&!timeUp();
+  let s='<div class="dikw"><div class="pyr">';
+  for(let l=3;l>=0;l--)s+='<div class="lvl l'+l+(isDone('d'+l)?' ok':'')+'"><span>'+LEVELS[l]+'</span>'+(isDone('d'+l)?'<p>'+esc(DK['d'+l])+'</p>':'')+'</div>';
+  s+='</div><div class="dcards">';
+  D.dk.filter(k=>!isDone(k)).forEach(k=>{s+='<button type="button" data-dk="'+k+'" class="dcard'+hlc(k===next)+'"'+(live?'':' disabled')+'>'+esc(DK[k])+'</button>'});
+  return s+'</div></div>';
+}
+function quizHtml(c){
+  const qs=STEPS[STEPS.length-1].phases,n=qs.filter(phaseDone).length;
+  return '<div class="query"><p class="lead"><b>Фінальна перевірка.</b> Питання з обох уроків про великі дані: і з цього, і з «Детектива даних 2».</p>'+
+    '<div class="qdots">'+qs.map((p,i)=>'<span class="'+(phaseDone(p)?'ok':c&&p===c.ph?'now':'')+'">'+(i+1)+'</span>').join('')+'</div>'+
+    '<p class="cap">Відповідь у панелі праворуч. Правильно: '+n+' з '+qs.length+'.</p></div>';
+}
+function doneHtml(){
+  return '<div class="query"><p class="lead"><b>Усі вісім кроків пройдено.</b></p><p class="lead">Технології: розподілене зберігання й обробка, MapReduce, NoSQL, хмара. Джерела й типи даних, пʼять ознак, сфери, ризики, піраміда від даних до мудрості і чотири види аналітики.</p></div>';
+}
+function renderPage(){
+  data();
+  const c=cur(),desk=$('desk'),v=c?(c.ph.view||STEPS[c.si].view||'sort'):'done';
+  let h='<div class="board2'+(fresh?' fresh':'')+'">';
+  h+={cluster:clusterHtml,mapred:mapredHtml,sort:sortHtml,corr:corrHtml,dikw:dikwHtml,quiz:quizHtml,done:doneHtml}[v](c);
+  desk.innerHTML=h+'</div>';
+  $('status').innerHTML='<span>Тема: <b>великі дані, технології і застосування</b></span><span>Крок '+(c?c.si+1:STEPS.length)+' з '+STEPS.length+'</span>';
+}
+function render(){renderPage();renderPanel(cur());}
+
+$('desk').addEventListener('click',e=>{
+  const c=cur();if(timeUp()||!c)return;
+  const pos={x:e.clientX,y:e.clientY};
+  if(e.target.closest('[data-runn]')){
+    const n=Math.round(+$('nIn').value);
+    if(!(n>=1&&n<=400)){say('Введи кількість компʼютерів від 1 до 400.','err');return}
+    S.doc.runs.push({n,t:tOf(n)});save();renderPage();return;
+  }
+  if(e.target.closest('[data-mcheck]')){
+    const vals=[0,1,2].map(i=>{const el=document.querySelector('[data-mi="'+i+'"]');return el?el.value.trim():''});
+    vals.forEach((v,i)=>S.doc.map[i]=v);save();
+    if(vals.some(v=>v===''))return say('Впиши число для кожного з трьох компʼютерів.','err');
+    const bad=vals.map((v,i)=>+v!==nodeCount(i)?i+1:0).filter(Boolean);
+    if(!bad.length)return accept(['c_map'],pos);
+    return fail('Перерахуй на '+(bad.length>1?'компʼютерах '+bad.join(' і '):'компʼютері '+bad[0])+': рахуй лише слово «'+D.word+'».',c.si);
+  }
+  const chip=e.target.closest('[data-it]');
+  if(chip&&c.ph.kind==='sort'){S.doc.sel=S.doc.sel===chip.dataset.it?null:chip.dataset.it;save();renderPage();return}
+  const bin=e.target.closest('[data-bin]');
+  if(bin&&c.ph.kind==='sort'){
+    const id=S.doc.sel;if(!id||isDone(id)){say('Спершу клацни картку.','');return}
+    const it=ITEM[id];S.doc.sel=null;
+    if(+bin.dataset.bin===it.b){accept([id],pos);if(cur())say(it.w+' '+$('msg').textContent,'ok');return}
+    save();renderPage();
+    return fail('Не той кошик. '+(it.g||'Перечитай картку ще раз і подумай, що в ній головне.'),c.si);
+  }
+  const dk=e.target.closest('[data-dk]');
+  if(dk&&c.ph.kind==='order'){const next=['d0','d1','d2','d3'].find(k=>!isDone(k));
+    if(dk.dataset.dk===next)return accept([next],pos);
+    return fail({d0:'Спершу найнижчий рівень: сирі вимірювання без жодних висновків.',d1:'Далі інформація: число, пораховане з вимірювань.',d2:'Далі знання: пояснення, чому так відбувається.',d3:'Нагорі мудрість: рішення, що робити.'}[next],c.si);}
+});
+$('desk').addEventListener('input',e=>{const m=e.target.closest('[data-mi]');if(m){S.doc.map[m.dataset.mi]=m.value;save()}});
+$('desk').addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  if(e.target.id==='nIn'){e.preventDefault();const b=document.querySelector('[data-runn]');if(b&&!b.disabled)b.click()}
+  if(e.target.closest('[data-mi]')){e.preventDefault();const b=document.querySelector('[data-mcheck]');if(b)b.click()}
+});
+
+// ---------- side panel ----------
+function ptE(e){
+  if(!e)return null;
+  if(e.clientX||e.clientY)return {x:e.clientX,y:e.clientY};
+  const t=e.currentTarget||e.target;if(t&&t.getBoundingClientRect){const r=t.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top}}
+  return null;
+}
+function optBtn(o,onClick){
+  const b=document.createElement('button');b.type='button';
+  const done=o.tid&&isDone(o.tid);
+  b.className=(done?'okb ':'')+(showHint&&o.tid&&!done?'hl':'');
+  b.innerHTML='<span>'+esc(o.label)+'</span>';
+  b.onclick=onClick;return b;
+}
+function pick(o,c,e){
+  if(timeUp())return;
+  const pos=ptE(e);
+  if(o.tid){if(isDone(o.tid))return;accept([o.tid],pos);}
+  else fail(o.err||'Не те. Спробуй ще.',c.si);
+}
+const parseNum=s=>{const t=String(s).replace(/[\s  ]/g,'').replace(',','.');return /^-?\d+(\.\d+)?$/.test(t)?+t:NaN};
+function renderPanel(c){
+  const ul=$('steps');ul.innerHTML='';
+  STEPS.forEach((s,i)=>{const li=document.createElement('li');
+    const dn=stepDone(i);
+    li.className=dn?'done':(c&&c.si===i?'cur':'');
+    let st='';
+    if(dn){const n=stars(i);st=' <span class="st">'+'★'.repeat(n)+'<span class="off">'+'★'.repeat(3-n)+'</span></span>';}
+    li.innerHTML='<span class="n">'+(i+1)+'</span> '+s.t+st;ul.appendChild(li);});
+  const ex=$('extra');ex.innerHTML='';
+  $('bHint').hidden=!c;
+  $('bHint').classList.toggle('on',showHint);
+  $('bHint').textContent=showHint?'Сховати підказку':'Підказка';
+  $('bReset').textContent=resetArm?'Точно? Бали обнуляться':'Почати спочатку';
+  $('bReset').classList.toggle('warn',resetArm);
+  $('bReset').disabled=timeUp();
+  renderHud();
+  if(!c){
+    const b=S.bonus||{time:0,stars:0};
+    $('eyebrow').textContent='Фініш';
+    $('title').textContent='Великі дані підкорено!';
+    $('task').innerHTML='Твій результат: <b>'+S.score+' '+balW(S.score)+'</b> за '+fmt(secs())+'.';
+    $('why').textContent='Запиши в зошит: як MapReduce ділить роботу між компʼютерами, три типи даних за формою, чотири види аналітики з прикладом питання для кожного і один ризик великих даних, який тебе найбільше насторожує.';
+    ex.innerHTML=
+      '<div style="margin-bottom:12px">'+cardHtml(myCardIdx(),name||'Гравець')+'</div>'+
+      '<div class="sum">'+
+        '<div class="tile"><span>ЗІРКИ</span><b>'+totalStars()+' з '+STEPS.length*3+'</b></div>'+
+        '<div class="tile"><span>ПОМИЛКИ</span><b>'+S.mistakes+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЗІРКИ</span><b>+'+b.stars+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЧАС</span><b>+'+b.time+'</b></div>'+
+      '</div>'+
+      '<div class="badges" style="margin-top:10px">'+badges().map(([n,dd,on])=>'<span class="badge'+(on?'':' off')+'" title="'+dd+'">'+n+'</span>').join('')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><div class="lbh"><span>'+(online?'Рейтинг класу':'Мої спроби на цьому компʼютері')+'</span>'+(online&&myRank()?'<span>Ти '+myRank()+'-й</span>':'')+'</div>'+boardHtml(10)+
+      (online?'':'<p class="note">Рейтинг класу працює, коли гру відкрито з учительського ноутбука.</p>')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><p class="note">Наприкінці уроку перші три місця отримають колекційні картки.</p>'+
+      '<div class="prizes"><span class="r1">1: Легендарна</span><span class="r2">2: Епічна</span><span class="r3">3: Рідкісна</span></div></div>';
+    const bx=document.createElement('div');bx.className='btns';bx.style.marginTop='12px';
+    const b2=document.createElement('button');b2.type='button';b2.className='primary';b2.textContent='Ще раз, з новими завданнями';
+    b2.disabled=timeUp();
+    b2.onclick=()=>{S=newState();showHint=false;save();say('Нова спроба: нові числа й інший порядок карток. Цього разу без помилок!','ok');render();sync();};
+    bx.append(b2);ex.appendChild(bx);
+    return;
+  }
+  if(timeUp()){
+    $('eyebrow').textContent='Таймер';
+    $('title').textContent='Час вийшов!';
+    $('task').textContent='Гру не завершено, тому в рейтинг вона не йде.';
+    $('why').textContent='Подивись на рейтинг на проєкторі.';
+    $('bHint').hidden=true;
+    return;
+  }
+  const s=STEPS[c.si],ph=c.ph;
+  $('eyebrow').textContent='Крок '+(c.si+1)+' з '+STEPS.length+(s.phases.length>1?' · частина '+(c.pi+1)+' із '+s.phases.length:'');
+  $('title').textContent=s.title||s.t;
+  $('task').innerHTML=txt(ph.text);
+  $('why').textContent=ph.why||'';
+  if(ph.kind==='choice'||ph.kind==='choiceFn'){
+    const box=document.createElement('div');box.className='opts';
+    (ph.kind==='choiceFn'?ph.fn():ph.opts).forEach(o=>box.appendChild(optBtn(o,e=>pick(o,c,e))));
+    ex.appendChild(box);
+  }
+  if(ph.kind==='num'){
+    const f=document.createElement('form');f.className='numf';
+    f.innerHTML='<input type="text" inputmode="decimal" id="numIn" placeholder="число" autocomplete="off"><button type="submit" class="primary">Відповісти</button>';
+    f.onsubmit=e=>{e.preventDefault();if(timeUp())return;const raw=$('numIn').value.trim();if(raw==='')return;
+      const v=parseNum(raw);if(isNaN(v)){say('Введи число, без літер.','err');return}
+      const nd=ph.need&&ph.need();if(nd){say(nd,'err');return}
+      const want=ph.ans();
+      if(ph.check?ph.check(v):Math.abs(v-want)<=ph.tol)return accept([ph.targets[0].id],ptE(e.submitter||e));
+      fail((ph.err&&ph.err(v))||(v>want?'Забагато. Перевір, що саме рахуєш.':'Замало. Перевір, що саме рахуєш.'),c.si)};
+    ex.appendChild(f);
+    setTimeout(()=>{const i=$('numIn');if(i)i.focus()},50);
+  }
+  if(ph.kind==='sort'||ph.kind==='order'||ph.kind==='mapred'){
+    const p=document.createElement('p');p.className='note';
+    const left=ph.targets.filter(t=>!isDone(t.id)).length;
+    p.textContent=ph.kind==='sort'?'Працюй ліворуч: картка, потім кошик. Лишилося карток: '+left+'.':ph.kind==='order'?'Клацай картки ліворуч від низу піраміди до верху.':'Впиши три числа ліворуч і натисни «Перевірити».';
+    ex.appendChild(p);
+  }
+  if(showHint&&ph.hint){const h=document.createElement('p');h.className='note hintp';h.textContent='Підказка: '+ph.hint;ex.appendChild(h)}
+}
+
+// ---------- scoring ----------
+const OK=['Так!','Правильно!','Чудово!','Саме так!','Є!','Молодець!'];
+function award(key,base){
+  if(S.scored.includes(key)) return 0;
+  S.scored.push(key);
+  if(!S.t0) S.t0=Date.now();
+  let pts=base;
+  if(base>=10){ S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak); pts+= (S.clean?5:0) + Math.min(S.streak,10); }
+  S.score+=pts; S.clean=true;
+  bump('hScore'); if(base>=10) bump('hStreak');
+  return pts;
+}
+function accept(ids,pos,quiet){
+  if(timeUp())return;
+  const before=cur();
+  let pts=0;
+  ids.forEach(id=>{if(isDone(id))return;S.done.push({id});const t=TARGET[id];if(t&&t.apply)t.apply(S.doc);pts+=award(id,10);});
+  fresh=true; showHint=false; resetArm=false;
+  let m=OK[Math.floor(Math.random()*OK.length)]+(pts?' +'+pts:'');
+  if(S.streak>=3&&pts) m+=' Серія ×'+S.streak+'!';
+  const after=cur();
+  if(before && phaseDone(before.ph)){
+    if(before.ph.done) m=before.ph.done+(pts?' +'+pts:'');
+    if(after && after.si!==before.si){const n=stars(before.si);m+=' Крок '+(before.si+1)+': '+'★'.repeat(n)+'☆'.repeat(3-n);}
+  }
+  if(!after) finish();
+  else if(!quiet) say(m,'ok');
+  save(); render(); sync();
+  setTimeout(()=>{if(fresh){fresh=false;renderPage();}},900);
+  if(pos&&pts) floatPts(pos,'+'+pts);
+}
+function finish(){
+  S.t1=Date.now();
+  const sec=secs();
+  const bt=Math.max(0,Math.round((2400-sec)/8)), bs=totalStars()*10;
+  S.bonus={time:bt,stars:bs}; S.score+=bt+bs; S.doc.printed=true;
+  ls.set(LKEY,JSON.stringify(localBoard().concat([{name,score:S.score,finished:true,time:sec}]).sort((a,b)=>b.score-a.score).slice(0,20)));
+  say('Справу розкрито! Бонус за зірки +'+bs+', за час +'+bt+'.','ok');
+  confetti();
+}
+function fail(text,si){
+  S.mistakes++; S.streak=0; S.clean=false; S.stepMist[si]=(S.stepMist[si]||0)+1;
+  save(); render(); sync();
+  say(text,'err');
+}
+function floatPts(pos,txt){
+  if(!txt||!pos)return;
+  const t=document.createElement('div');t.className='ptsf';t.textContent=txt;
+  t.style.left=pos.x+'px';t.style.top=pos.y+'px';document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1400);
+}
+
+$('bHint').onclick=()=>{showHint=!showHint; if(showHint){S.hints++;S.clean=false;save();} render();};
+$('bReset').onclick=()=>{ if(!resetArm){resetArm=true;render();setTimeout(()=>{if(resetArm){resetArm=false;render();}},3500);return}
+  resetArm=false; S=newState(); showHint=false; save(); say('Новий документ. Почнімо спочатку.',''); render(); sync(); };
+
+function say(t,cls){const m=$('msg');m.className='msg';void m.offsetWidth;m.className='msg '+(cls||'');m.textContent=t;}
+function bump(id){const e=$(id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');}
+function renderHud(){
+  $('hScore').textContent=S.score;
+  $('hStreak').textContent=S.streak?('×'+S.streak):'0';
+  $('tStreak').classList.toggle('hot',S.streak>=3);
+  $('hTime').textContent=fmt(secs());
+  $('whoName').textContent=name||'...';
+  const r=myRank();
+  $('tRank').hidden=!online;
+  $('hRank').textContent=r?r+' з '+board.length:'-';
+}
+function myRank(){const i=board.findIndex(b=>b.finished&&b.name.toLowerCase()===name.toLowerCase());return i<0?0:i+1}
+// ---------- class timer (set by the teacher on the projector page) ----------
+let round=null, clockOff=0, wasUp=false;
+function remaining(){return round?round.ends-(Date.now()+clockOff):null}
+function timeUp(){return !!round&&remaining()<=0}
+function tickRound(){
+  const r=remaining();
+  $('tRound').hidden=r===null;
+  if(r!==null){const s=Math.max(0,Math.ceil(r/1000));$('hRound').textContent=fmt(s);$('tRound').classList.toggle('warn',s<=60);}
+  const up=timeUp();
+  if(up&&!wasUp){wasUp=true;down=null;clearRubber();render();say('Час вийшов! Зараховуються лише завершені спроби.','err');}
+  if(!up&&wasUp){wasUp=false;render();}
+}
+
+function boardHtml(limit){
+  const rows=online?board:localBoard();
+  if(!rows.length) return '<p class="note">Поки що порожньо.</p>';
+  return '<div class="lb">'+rows.slice(0,limit).map((b,i)=>{
+    const me=b.name.toLowerCase()===name.toLowerCase();
+    return '<div class="'+(me?'me':'')+'"><span>'+(b.finished?(i+1)+'.':'')+'</span><span>'+esc(b.name)+(b.finished?'':' · працює')+'</span><span>'+(b.finished?b.score:'—')+'</span></div>';
+  }).join('')+'</div>';
+}
+
+
+// ---------- name ----------
+function askName(){$('nameModal').hidden=false;$('nameIn').value=name;showShot();setTimeout(()=>$('nameIn').focus(),50);}
+$('bName').onclick=askName;
+$('nameForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('nameIn').value.replace(/\s+/g,' ').trim().slice(0,40);
+  if(v.length<2){$('nameIn').focus();return}
+  name=v; ls.set(NKEY,name); stopCam(); $('nameModal').hidden=true;
+  say('Привіт, '+name.split(' ')[0]+'! Перший крок праворуч.','ok');
+  render(); sync();
+});
+
+// ---------- class leaderboard (only when served from the teacher laptop) ----------
+function localBoard(){try{const a=JSON.parse(ls.get(LKEY)||'[]');return Array.isArray(a)?a:[]}catch(_){return[]}}
+function stepNow(){const c=cur();return c?c.si:STEPS.length}
+function sync(){
+  if(!online||!name)return;
+  fetch('api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    session:ls.get(SESSKEY),name,attempt:S.attempt,score:S.score,step:stepNow(),steps:STEPS.length,stars:totalStars(),
+    mistakes:S.mistakes,time:secs(),finished:!!S.t1,badges:badges().filter(b=>b[2]).map(b=>b[0])})})
+  .then(r=>r.json()).then(d=>{if(d&&d.stale){newClass(d.session);return}if(d&&Array.isArray(d.board)){onData(d);if(!cur())render();}}).catch(()=>{});
+}
+function poll(){
+  if(!online)return;
+  fetch('api/board').then(r=>r.json()).then(d=>{if(d&&Array.isArray(d.board))onData(d);}).catch(()=>{});
+}
+function newClass(sess){
+  [KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));
+  ls.set(SESSKEY,sess);
+  S=newState(); name=''; selfie=null; board=[]; showHint=false; showBuild=false; down=null;
+  stopCam(); $('cerModal').hidden=true; applyNeon(); render();
+  say('Новий клас! Напиши своє імʼя, щоб почати.','');
+  askName();
+}
+function onData(d){
+  if(d.session && d.session!==ls.get(SESSKEY)){newClass(d.session);return}
+  board=d.board;
+  if('round' in d){round=d.round; if(d.now) clockOff=d.now-Date.now(); tickRound();}
+  renderHud();
+  if(d.ceremony && d.ceremony.id!==ls.get(CKEY)) showCeremony(d.ceremony);
+}
+
+// ---------- prizes ----------
+const CKEY='bgd11b-cer', PKEY='bgd11b-prize', NEONKEY='bgd11b-neon';
+const PRIZES=[
+  {cls:'r1',rar:'Легендарна',title:'Архітектор кластера',aura:'+1000 аури'},
+  {cls:'r2',rar:'Епічна',title:'Аналітик майбутнього',aura:'+700 аури'},
+  {cls:'r3',rar:'Рідкісна',title:'Скептик даних',aura:'+500 аури'}];
+const COMMON={cls:'r0',rar:'Звичайна',title:'Юний аналітик',aura:'+100 аури'};
+function cardHtml(i,nm){const p=i<0?COMMON:PRIZES[i];
+  const mid=selfie
+    ? '<div class="pphoto" style="background-image:url('+selfie+')">'+(i>=0?'<span class="pplace">'+(i+1)+'</span>':'')+'</div>'
+    : '<div class="pnum">'+(i>=0?i+1:'★')+'</div>';
+  return '<div class="pcard '+p.cls+'"><div class="prar">'+p.rar+' картка</div>'+mid+'<div><div class="ptitle">'+p.title+'</div><div class="pname">'+esc(nm)+'</div></div><div class="paura">'+p.aura+'</div></div>';}
+function myCardIdx(){const v=ls.get(PKEY);return v===null?-1:Number(v)}
+
+// ---------- selfie: stays in this browser only ----------
+let selfie=null, stream=null;
+function showShot(){
+  const img=$('selfImg');
+  if(selfie){img.src=selfie;img.hidden=false;$('shotPh').hidden=true;}
+  else{img.hidden=true;$('shotPh').hidden=!!stream;}
+  $('bDropPh').hidden=!selfie;
+  $('bCam').textContent=selfie?'Перезняти':'Увімкнути камеру';
+}
+function camFallback(t){$('camNote').textContent=t;$('fileLbl').hidden=false;}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('vid').hidden=true;$('bSnap').hidden=true;$('bCam').hidden=false;}
+function toSquare(src,w,h,mirror){
+  const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');const s=Math.min(w,h);
+  if(mirror){x.translate(320,0);x.scale(-1,1);}
+  x.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,320,320);return c.toDataURL('image/jpeg',.82);
+}
+$('bCam').onclick=async()=>{
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camFallback('Камера на цій адресі недоступна. '+(location.protocol==='http:'?'Відкрий апку за адресою з https, яку показує вчитель, або ':'Можна ')+'обери фото з файлу.');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    const v=$('vid');v.srcObject=stream;v.hidden=false;$('selfImg').hidden=true;$('shotPh').hidden=true;await v.play();
+    $('bSnap').hidden=false;$('bCam').hidden=true;
+  }catch(e){stopCam();camFallback('Камеру не вдалося увімкнути. Можна обрати фото з файлу.')}
+};
+$('bSnap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;selfie=toSquare(v,v.videoWidth,v.videoHeight,true);ls.set(SKEY,selfie);stopCam();showShot();};
+$('fileIn').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const img=new Image();
+  img.onload=()=>{selfie=toSquare(img,img.naturalWidth,img.naturalHeight,false);ls.set(SKEY,selfie);URL.revokeObjectURL(img.src);showShot();};
+  img.src=URL.createObjectURL(f);};
+$('bDropPh').onclick=()=>{selfie=null;ls.del(SKEY);showShot();};
+function showCeremony(c){
+  ls.set(CKEY,c.id);
+  const me=c.top.findIndex(t=>t.name.toLowerCase()===name.toLowerCase());
+  const box=$('cerCard');
+  if(me>=0){
+    box.innerHTML='<h2>Вітаємо! '+(me+1)+' місце!</h2>'+cardHtml(me,name)+
+      '<p>Неоновий режим розблоковано. Сфотографуй свою картку!</p>';
+    ls.set(PKEY,String(me)); ls.set(NEONKEY,'1');
+    setTimeout(confetti,400);
+  } else {
+    const r=myRank();
+    box.innerHTML='<h2>Переможці уроку</h2><div class="podium">'+c.top.map((t,i)=>'<div><span>'+(i+1)+'. '+esc(t.name)+'</span><span>'+PRIZES[i].rar+'</span></div>').join('')+'</div>'+
+      '<p>'+(r?'Твоє місце: '+r+'. ':'')+'Наступного разу картка може бути твоєю!</p>';
+  }
+  const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=me>=0?'Забрати приз':'Закрити';
+  b.onclick=()=>{$('cerModal').hidden=true;applyNeon();};
+  box.appendChild(b);
+  $('cerModal').hidden=false;
+}
+function applyNeon(){
+  const unlocked=ls.get(PKEY)!==null;
+  $('bNeon').hidden=!unlocked;
+  const on=unlocked&&ls.get(NEONKEY)==='1';
+  $('sheet').classList.toggle('neon',on);
+  $('bNeon').textContent=on?'Звичайний режим':'Неоновий режим';
+  $('bNeon').classList.toggle('on',on);
+}
+$('bNeon').onclick=()=>{ls.set(NEONKEY,ls.get(NEONKEY)==='1'?'0':'1');applyNeon();};
+function detect(){
+  if(!/^https?:$/.test(location.protocol))return;
+  const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
+  fetch('api/ping',{signal:ctl.signal}).then(r=>r.ok?r.json():null).then(d=>{
+    if(d&&d.app==='bigdata2'){
+      online=true;
+      if(d.session && d.session!==ls.get(SESSKEY)) newClass(d.session);
+      sync();poll();setInterval(poll,3000);renderHud();
+    }
+  }).catch(()=>{});
+}
+
+// ---------- confetti ----------
+function confetti(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('fx');cv.hidden=false;const ctx=cv.getContext('2d');
+  const dpr=window.devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;ctx.scale(dpr,dpr);
+  const cols=['#e9752b','#3a78d6','#2b9a58','#d99a00','#8a5bd6','#d43f3f'];
+  const P=Array.from({length:160},()=>({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  const t0=performance.now();
+  (function f(t){ctx.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore();});
+    if(t-t0<3200)requestAnimationFrame(f);else{ctx.clearRect(0,0,innerWidth,innerHeight);cv.hidden=true;}})(t0);
+}
+
+function save(){ls.set(KEY,JSON.stringify(S))}
+setInterval(()=>{if(S.t0&&!S.t1)$('hTime').textContent=fmt(secs());tickRound();},1000);
+
+function boot(data){
+  const today=new Date().toISOString().slice(0,10);
+  if(ls.get(DKEY)!==today){[KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));ls.set(DKEY,today);}
+  selfie=ls.get(SKEY);
+  if(data && data.S) S=data.S;
+  else { try{const s=JSON.parse(ls.get(KEY)||'null'); if(s&&Array.isArray(s.done)) S=Object.assign(newState(),s);}catch(_){} }
+  name=(data&&data.name)||ls.get(NKEY)||'';
+  say(S.done.length?'Продовжуємо з того місця, де ти зупинився.':'Почнімо! Перший крок праворуч.','');
+  render();
+  applyNeon();
+  if(!name) askName();
+  detect();
+}
+window.__rk={STEPS,SETS,ITEM,cur:()=>cur(),S:()=>S,D:()=>D,tOf,tMin,nodeCount};
+window.claude?.hot?.snapshot?.(()=>({S,name}));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+<!-- © 2026 Yuriy Padlyak. «Класні ігри». Ліцензія CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/ . Комерційне використання лише за окремою ліцензією автора. -->
