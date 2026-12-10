@@ -369,7 +369,7 @@ const STEPS=[
  {t:'Клавіші',phases:[
   {kind:'do',id:'keyRight',hint:'events',
    text:'Керуємо котом з клавіатури. Блок <b>«коли клавішу … натиснуто»</b>, у ньому обери <b>«стрілка праворуч»</b>, під нього <b>«змінити x на 10»</b>.',
-   why:'Кожна клавіша це окрема подія. Скрипт запуститься лише від тієї клавіші, яку ти обрав у блоці.',
+   why:'Кожна клавіша це окрема подія. Скрипт запуститься лише від тієї клавіші, яку обрано в блоці.',
    help:'Спершу постав блок, потім клацни трикутник у ньому і обери «стрілка праворуч». «Змінити x на» є в розділі «Рух».',
    check:()=>{const c=cat();if(!c)return false;
      for(const sc of keyScripts(c,'right arrow')){const d=sumDX(sc);if(d>0)return true;
@@ -846,7 +846,7 @@ function boot(data){
   if(data && data.S) S=data.S;
   else { try{const s=JSON.parse(ls.get(KEY)||'null'); if(s&&Array.isArray(s.done)) S=Object.assign(newState(),s);}catch(_){} }
   name=(data&&data.name)||ls.get(NKEY)||'';
-  say(S.done.length?'Продовжуємо з того місця, де ти зупинився.':'Почнімо! Перший крок ліворуч, роби його в Скретчі.','');
+  say(S.done.length?'Продовжуємо з місця, де була зупинка.':'Почнімо! Перший крок ліворуч, роби його в Скретчі.','');
   render();
   applyNeon();
   if(!name) askName();

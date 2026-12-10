@@ -763,7 +763,7 @@ function boot(data){
   if(data && data.S) S=data.S;
   else { try{const s=JSON.parse(ls.get(KEY)||'null'); if(s&&Array.isArray(s.done)) S=Object.assign(newState(),s);}catch(_){} }
   name=(data&&data.name)||ls.get(NKEY)||'';
-  say(S.done.length?'Продовжуємо з того місця, де ти зупинився.':'Почнімо! Перший крок праворуч.','');
+  say(S.done.length?'Продовжуємо з місця, де була зупинка.':'Почнімо! Перший крок праворуч.','');
   render();
   applyNeon();
   if(!name) askName();

@@ -1413,7 +1413,7 @@ function boot(data){
   if(data&&data.S)S=data.S;
   else{try{const s=JSON.parse(ls.get(KEY)||'null');if(s&&Array.isArray(s.done)&&s.vars)S=Object.assign(newState(),s);}catch(_){}}
   name=(data&&data.name)||ls.get(NKEY)||'';
-  say(S.done.length?'Продовжуємо з того місця, де ти зупинився.':'Перший квест праворуч, команди пиши в рядку під рюкзаком.','');
+  say(S.done.length?'Продовжуємо з місця, де була зупинка.':'Перший квест праворуч, команди пиши в рядку під рюкзаком.','');
   render();
   applyNeon();
   if(!name)askName();else $('cmd').focus();

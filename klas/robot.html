@@ -1484,7 +1484,7 @@ function boot(data){
   if(data&&data.S)S=data.S;
   else{try{const s=JSON.parse(ls.get(KEY)||'null');if(s&&Array.isArray(s.done)&&s.code)S=Object.assign(newState(),s);}catch(_){}}
   name=(data&&data.name)||ls.get(NKEY)||'';
-  say(S.done.length?'Продовжуємо з того місця, де ти зупинився.':'Завдання праворуч, програму пиши в редакторі біля поля.','');
+  say(S.done.length?'Продовжуємо з місця, де була зупинка.':'Завдання праворуч, програму пиши в редакторі біля поля.','');
   render();
   applyNeon();
   if(!name)askName();else $('code').focus();
