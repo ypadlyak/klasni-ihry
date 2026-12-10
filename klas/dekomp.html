@@ -1,0 +1,916 @@
+<title>Розбери на частини</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+/* Layout: lesson column on the left, the Scratch editor on the right. */
+:root{
+  --bg:#e7ecef; --panel:#ffffff; --paper:#fbfaf5; --grid:#e9ece6;
+  --ink:#252a31; --muted:#5b6572; --line:#d5dce2;
+  --guide:#3a78d6; --horizon:#6c7f95; --accent:#e9752b; --hint:#8a5bd6;
+  --ok:#2b9a58; --err:#d43f3f; --chip:#f1f4f6; --gold:#d99a00;
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14181d; --panel:#1c2128; --paper:#20262e; --grid:#262d36;
+  --ink:#eef1f4; --muted:#a2acb8; --line:#2f3741;
+  --guide:#6ea2f2; --horizon:#8ea3ba; --accent:#ff9452; --hint:#b597ff;
+  --ok:#4cc47e; --err:#ff6a6a; --chip:#252b33; --gold:#ffc53d; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+.wrap{max-width:1320px;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.3rem,2.6vw,1.9rem);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.95rem}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--chip);color:var(--muted);font-size:.85rem;font-weight:600;border:1.5px solid transparent}
+.steps li .n{font-variant-numeric:tabular-nums}
+.steps li.done{color:var(--ink)}
+.steps li .st{color:var(--gold);letter-spacing:-.05em}
+.steps li .st .off{color:var(--line)}
+.steps li.cur{border-color:var(--accent);color:var(--ink);background:var(--panel)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;align-items:start}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 0 var(--line),0 8px 24px -16px rgba(0,0,0,.35);overflow:hidden;min-width:0}
+#cv{display:block;width:100%;height:auto;max-width:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+#cv.filling{cursor:pointer}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.92rem;color:var(--muted)}
+.who b{color:var(--ink)}
+.linkbtn{border:none;background:none;padding:0;color:var(--guide);text-decoration:underline;font-weight:600;font-size:.88rem;cursor:pointer}
+.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:6px}
+.tile{background:var(--chip);border-radius:6px;padding:7px 9px;display:flex;flex-direction:column;min-width:0}
+.tile b{font-family:var(--f-display);font-weight:500;font-size:1.25rem;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile span{font-size:.72rem;color:var(--muted);font-weight:700;letter-spacing:.03em}
+.tile.hot b{color:var(--accent)}
+.tile.warn{background:var(--err)}
+.tile.warn b,.tile.warn span{color:#fff}
+.bump{animation:bump .4s}
+@keyframes bump{40%{transform:scale(1.18)}}
+.eyebrow{font-size:.85rem;letter-spacing:.02em;color:var(--muted);font-weight:700}
+.panel h2{font-family:var(--f-display);font-weight:500;font-size:1.3rem;margin:0;line-height:1.25;text-wrap:balance}
+.task{font-size:1.05rem;margin:0}
+.why{font-size:.92rem;color:var(--muted);margin:0;padding-left:12px;border-left:3px solid var(--line)}
+.msg{min-height:3em;padding:10px 12px;border-radius:6px;background:var(--chip);font-weight:600;font-size:.98rem}
+.msg.ok{color:var(--ok)}
+.msg.err{color:var(--err);animation:shake .35s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--muted)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-size:1.05rem;padding:12px 18px}
+button.on{border-color:var(--hint);color:var(--hint)}
+button.warn{border-color:var(--err);color:var(--err)}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{aspect-ratio:1;max-width:100%;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer}
+.sw.sel{outline:3px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{flex:none;display:inline-block;width:22px;height:0;border-top:3px solid}
+.legend i.dot{width:12px;height:12px;border:none;border-radius:50%;background:var(--accent)}
+.legend i.g{border-top:2px dashed var(--guide)}
+.legend i.h{border-top:3px dotted var(--hint)}
+.legend i.k{border-top:4px solid var(--ok)}
+.sum{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{padding:4px 10px;border-radius:999px;border:1.5px solid var(--gold);font-weight:700;font-size:.85rem}
+.badge.off{opacity:.35;border-color:var(--line)}
+.lbh{font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;gap:8px}
+.lb{display:flex;flex-direction:column;gap:2px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.lb div{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;padding:4px 8px;border-radius:4px}
+.lb div span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb .me{background:var(--chip);font-weight:700}
+.note{font-size:.85rem;color:var(--muted);margin:0}
+/* name dialog */
+.modal{position:fixed;inset:0;background:rgba(12,16,22,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.card{background:var(--panel);color:var(--ink);border-radius:10px;padding:24px;max-width:430px;width:100%;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px -20px rgba(0,0,0,.5)}
+.card h2{font-family:var(--f-display);font-weight:700;font-size:1.4rem;margin:0}
+.card p{margin:0;color:var(--muted)}
+.card input{font:inherit;font-size:1.15rem;padding:11px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:60;width:100%;height:100%}
+/* prize cards: a deliberate single look (holographic foil), same in both themes */
+.pcard{position:relative;width:min(260px,70vw);aspect-ratio:5/7;border-radius:16px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;overflow:hidden;box-shadow:0 18px 40px -14px rgba(0,0,0,.6);text-shadow:0 1px 3px rgba(0,0,0,.45);margin:0 auto;animation:flipIn .9s cubic-bezier(.2,.9,.3,1.3)}
+.pcard::before{content:"";position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0 20%,rgba(255,255,255,.55) 28%,transparent 36% 70%,rgba(255,255,255,.35) 78%,transparent 86%);animation:spin 4s linear infinite;mix-blend-mode:overlay;pointer-events:none}
+.pcard>*{position:relative}
+.card{max-height:calc(100vh - 32px);overflow-y:auto}
+.selfie{display:flex;flex-direction:column;gap:10px;align-items:center}
+.shot{width:150px;height:150px;border-radius:14px;background:var(--chip);overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8rem;color:var(--muted);padding:0}
+.shot span{padding:12px}
+.shot video,.shot img{width:100%;height:100%;object-fit:cover}
+.shot video{transform:scaleX(-1)}
+.filebtn{font-weight:700;font-size:.95rem;border-radius:6px;padding:9px 14px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.filebtn input{position:absolute;width:1px;height:1px;opacity:0}
+.pphoto{flex:1;min-height:0;margin:8px 0;border-radius:10px;background-size:cover;background-position:center;border:3px solid rgba(255,255,255,.75);position:relative}
+.pplace{position:absolute;top:-12px;right:-12px;width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.6);font-family:var(--f-display);font-weight:700;font-size:1.4rem;display:flex;align-items:center;justify-content:center}
+.pcard.r0{background:linear-gradient(135deg,#3f4a56,#9aa8b6 50%,#e6edf3 60%,#56606b)}
+.pcard.r1{background:linear-gradient(135deg,#7a4f00,#f5c542 45%,#fff1b8 55%,#b8860b)}
+.pcard.r2{background:linear-gradient(135deg,#3b1670,#9b5cf6 50%,#e3c8ff 60%,#5b21b6)}
+.pcard.r3{background:linear-gradient(135deg,#0b3c74,#3b9cf0 50%,#c8e6ff 60%,#1d4ed8)}
+.prar{font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.pnum{font-family:var(--f-display);font-weight:700;font-size:5.5rem;line-height:1;text-align:center}
+.ptitle{font-family:var(--f-display);font-weight:500;font-size:1.05rem;line-height:1.25}
+.pname{font-weight:700;font-size:1.05rem;margin-top:4px}
+.paura{font-family:var(--f-display);font-weight:700;font-size:1.2rem;align-self:flex-end;background:rgba(0,0,0,.28);padding:3px 10px;border-radius:999px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flipIn{from{transform:perspective(800px) rotateY(100deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.prizes{display:flex;flex-wrap:wrap;gap:6px}
+.prizes span{font-size:.8rem;font-weight:700;color:#fff;padding:3px 9px;border-radius:999px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.prizes .r1{background:#c9970f}.prizes .r2{background:#7c3aed}.prizes .r3{background:#2563eb}
+.podium{display:flex;flex-direction:column;gap:4px}
+.podium div{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:6px;background:var(--chip);font-weight:700}
+/* workshop layout: the lesson column on the left, the real Scratch editor fills the rest of the screen */
+html,body{height:100%}
+body{overflow:hidden}
+.wrap{max-width:none;position:fixed;inset:0;padding:0;gap:0;display:block;overflow:hidden}
+.panel,.sheet{box-sizing:border-box}
+.app{display:grid;grid-template-columns:330px minmax(0,1fr);gap:0;height:100%;align-items:stretch}
+@media (max-width:900px){.app{grid-template-columns:280px minmax(0,1fr)}}
+.panel{border:none;border-right:1px solid var(--line);border-radius:0;overflow-y:auto;padding:14px 16px;gap:11px;height:100%}
+.ttl h1{font-size:1.35rem;line-height:1.15}
+.ttl .sub{font-size:.82rem}
+.panel .steps{gap:4px}
+.panel .steps li{padding:2px 8px;font-size:.76rem}
+.panel h2{font-size:1.2rem}
+.task{font-size:1rem}
+.sheet{border:none;border-radius:0;box-shadow:none;height:100%;background:#e9eef6}
+.desk{position:relative;width:100%;height:100%;overflow:hidden}
+#sc{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}
+.load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 1.1rem var(--f-body);color:#475569;background:#e9eef6}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts button{padding:10px 14px;font-size:.98rem;text-align:left}
+.opts button.hl{border-color:var(--hint);color:var(--hint);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 25%,transparent)}
+.note.live{display:flex;gap:8px;align-items:center}
+.note.live .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--ok);animation:lv 1.4s ease-in-out infinite}
+@keyframes lv{50%{opacity:.25}}
+.note.tip{background:color-mix(in srgb,var(--hint) 12%,transparent);border-left:3px solid var(--hint);padding:6px 10px;border-radius:4px;color:var(--ink)}
+.ptsf{position:fixed;z-index:70;font-family:var(--f-display);font-size:28px;font-weight:700;color:var(--ok);pointer-events:none;text-shadow:0 0 4px var(--panel),0 0 2px var(--panel);transform:translate(-50%,-100%);animation:riseh 1.3s ease-out forwards}
+@keyframes riseh{to{transform:translate(-50%,-100%) translateY(-60px);opacity:0}}
+.sheet.neon{box-shadow:inset 0 0 0 3px #ff4fd8}
+@media (prefers-reduced-motion: reduce){.ptsf,.msg.err,.bump,.note.live .dot{animation:none}}
+
+.tree{display:flex;flex-direction:column;gap:8px}
+.tree .root{align-self:center;padding:8px 14px;border-radius:12px;background:var(--ink,#1d1d1f);color:#fff;font-weight:700;text-align:center}
+.tree .brs{display:flex;flex-direction:column;gap:6px;border-left:3px solid #c9ccd3;margin-left:14px;padding-left:10px}
+.tree .br{border:2px dashed #c9ccd3;border-radius:12px;padding:6px 8px;min-height:44px;transition:border-color .15s,background .15s}
+.tree .br>b{display:block;font-size:.85rem;margin-bottom:4px}
+.tree .br.over,.tree .br.target{border-color:#2f7cf6;background:#eef4ff}
+.tree .br.hl{border-color:var(--hint)}
+.tree .cards{display:flex;flex-wrap:wrap;gap:6px}
+.tree .card{padding:6px 10px;border-radius:10px;border:1px solid #c9ccd3;background:#fff;font-size:.88rem;cursor:grab;user-select:none;line-height:1.25}
+.tree .card.sel{border-color:#2f7cf6;box-shadow:0 0 0 3px #2f7cf633}
+.tree .card.put{cursor:default;background:#eaf7ee;border-color:#7cc792}
+.tree .card.shake{animation:kgshake .35s}
+.tree .pool{border-top:1px solid #e3e5ea;padding-top:8px}
+.tree .pool>span{display:block;font-size:.8rem;color:#666;margin-bottom:4px}
+@keyframes kgshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+</style>
+
+<div class="wrap">
+  <div class="app">
+    <aside class="panel">
+      <div class="ttl"><h1>Розбери на частини</h1><div class="sub">6 клас · Поняття декомпозиції задачі</div></div>
+      <ol class="steps" id="steps"></ol>
+      <div class="who"><span>Працює: <b id="whoName">...</b></span><button class="linkbtn" id="bName" type="button">змінити</button></div>
+      <div class="hud">
+        <div class="tile"><span>БАЛИ</span><b id="hScore">0</b></div>
+        <div class="tile" id="tStreak"><span>СЕРІЯ</span><b id="hStreak">0</b></div>
+        <div class="tile"><span>ЧАС</span><b id="hTime">0:00</b></div>
+        <div class="tile" id="tRank" hidden><span>МІСЦЕ</span><b id="hRank">-</b></div>
+        <div class="tile" id="tRound" hidden><span>ДО КІНЦЯ</span><b id="hRound">-</b></div>
+      </div>
+      <div class="eyebrow" id="eyebrow"></div>
+      <h2 id="title"></h2>
+      <p class="task" id="task"></p>
+      <p class="why" id="why"></p>
+      <div id="extra"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="btns">
+        <button id="bHint" type="button">Підказка</button>
+        <button id="bReset" type="button">Почати спочатку</button>
+        <button id="bNeon" type="button" hidden>Неоновий режим</button>
+      </div>
+    </aside>
+    <div class="sheet" id="sheet">
+      <div class="desk" id="desk"><iframe id="sc" title="Скретч" src="scratch/index.html?locale=uk"></iframe><div class="load" id="scLoad">Завантажую Скретч…</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="nameModal" hidden>
+  <form class="card" id="nameForm">
+    <h2>Привіт!</h2>
+    <p>Напиши своє імʼя і прізвище, щоб потрапити в рейтинг класу.</p>
+    <input type="text" id="nameIn" maxlength="40" autocomplete="off" placeholder="Імʼя Прізвище">
+    <div class="selfie">
+      <div class="shot"><video id="vid" playsinline muted hidden></video><img id="selfImg" alt="Твоє селфі" hidden><span id="shotPh">Тут буде твоє селфі для картки</span></div>
+      <div class="btns" style="justify-content:center">
+        <button type="button" id="bCam">Увімкнути камеру</button>
+        <button type="button" id="bSnap" class="primary" hidden>Зробити фото</button>
+        <label class="filebtn" id="fileLbl" hidden>Обрати фото<input type="file" id="fileIn" accept="image/*" capture="user"></label>
+        <button type="button" id="bDropPh" hidden>Без фото</button>
+      </div>
+      <p class="note" id="camNote">Селфі буде на твоїй картці. Фото лишається тільки на цьому компʼютері і нікуди не надсилається.</p>
+    </div>
+    <button class="primary" type="submit">Почати</button>
+    <p class="note">Бали дають за кожну правильну дію. Без помилок підряд набирається серія, і бали ростуть.</p>
+    <p class="note">Перші три місця на кінець уроку отримають колекційні картки:</p>
+    <div class="prizes"><span class="r1">Легендарна</span><span class="r2">Епічна</span><span class="r3">Рідкісна</span></div>
+  </form>
+</div>
+<div class="modal" id="cerModal" hidden><div class="card" id="cerCard"></div></div>
+<canvas id="fx" hidden></canvas>
+
+<script>
+(function(){
+const KEY='dek6-v1', NKEY='dek6-name', LKEY='dek6-local';
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+const SKEY='dek6-selfie', DKEY='dek6-day', SESSKEY='dek6-session';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cm=n=>String(n).replace('.',',');
+
+// ---------- document state ----------
+const newDoc=()=>({saved:false});
+const newState=()=>({done:[],scored:[],score:0,streak:0,bestStreak:0,mistakes:0,hints:0,stepMist:{},clean:true,t0:null,t1:null,bonus:null,doc:newDoc(),wrong:[],attempt:Math.random().toString(36).slice(2,10)});
+let S=newState(), name='';
+let showHint=false, fresh=false, resetArm=false, showBuild=false, down=null;
+let online=false, board=[];
+const clearRubber=()=>{};
+function isDone(id){return S.done.some(x=>x.id===id)}
+
+// ---------- the Scratch editor in the frame (same origin, so the game can read the project) ----------
+const CAT='bcf454acf82e4504149f7ffe07081dbc';
+let vm=null, fdoc=null, fwin=null, DEFAULT=null, testArmed=null;
+const sprites=()=>vm?vm.runtime.targets.filter(t=>t.isOriginal&&!t.isStage):[];
+const cat=()=>sprites().find(t=>t.sprite.costumes.some(c=>c.assetId===CAT))||sprites().find(t=>/^(кіт|спрайт1|sprite1)$/i.test(t.sprite.name.trim()));
+const others=()=>{const c=cat();return sprites().filter(t=>t!==c)};
+const nm=t=>t.sprite.name.trim();
+
+// ---------- reading the student's scripts ----------
+// a script = a hat block and the blocks stacked under it
+function scripts(t,hat){
+  if(!t)return [];const B=t.blocks._blocks,out=[];
+  Object.values(B).forEach(h=>{if(h.opcode!==hat||h.parent)return;
+    const body=[];for(let id=h.next,n=0;id&&B[id]&&n<60;id=B[id].next,n++)body.push(B[id]);
+    out.push({hat:h,body,B});});
+  return out;
+}
+function field(b,f){return b&&b.fields&&b.fields[f]?String(b.fields[f].value):null}
+// the value typed into a round slot (a number or a menu); null if a reporter was dropped in
+function slot(sc,b,inp){const i=b.inputs&&b.inputs[inp];if(!i)return null;const s=sc.B[i.block]||sc.B[i.shadow];if(!s||!s.fields)return null;
+  const f=Object.values(s.fields)[0];return f?String(f.value):null}
+const num=v=>{const x=parseFloat(String(v).replace(',','.').replace('−','-'));return isNaN(x)?null:x};
+const keyScripts=(t,key)=>scripts(t,'event_whenkeypressed').filter(sc=>field(sc.hat,'KEY_OPTION')===key);
+const sumDX=sc=>sc.body.filter(b=>b.opcode==='motion_changexby').reduce((a,b)=>a+(num(slot(sc,b,'DX'))||0),0);
+const says=sc=>sc.body.some(b=>/^looks_(say|think)/.test(b.opcode));
+
+// ---------- the game watches real events: every event in Scratch goes through runtime.startHats ----------
+let EV=[];
+function hookEvents(){
+  const rt=vm.runtime;if(rt.__kgHooked)return;rt.__kgHooked=true;
+  const orig=rt.startHats.bind(rt);
+  rt.startHats=function(op,fields,target){
+    const th=orig(op,fields,target)||[];
+    if(/^event_/.test(op)&&op!=='event_whentouchingobject'&&op!=='event_whengreaterthan'){
+      EV.push({op,f:fields?JSON.parse(JSON.stringify(fields)):null,t:Date.now(),by:th.map(x=>x.target&&x.target.sprite&&x.target.sprite.name)});
+      if(EV.length>200)EV.splice(0,100);
+    }
+    return th;
+  };
+}
+// events since the current test started, which really started a script of the given sprite
+function fired(op,who,match){const since=(testArmed&&testArmed.t)||0,n=who&&nm(who);
+  return EV.some(e=>e.t>=since&&e.op===op&&(!match||match(e.f||{}))&&(!who||e.by.includes(n)))}
+// a test starts once: remember when, so earlier clicks do not count
+function arm(id,setup){if(!testArmed||testArmed.id!==id||testArmed.attempt!==S.attempt){testArmed={id,attempt:S.attempt,t:Date.now()};if(setup)setup();return false}return true}
+
+function tabSelected(label){return !!fdoc&&[...fdoc.querySelectorAll('[role="tab"]')].some(t=>t.textContent.trim()===label&&t.getAttribute('aria-selected')==='true')}
+function findVm(){
+  try{
+    fwin=$('sc').contentWindow;fdoc=fwin.document;
+    const el=fdoc.querySelector('[class*="gui_page-wrapper"],[class*="gui_body-wrapper"]');if(!el)return null;
+    const k=Object.keys(el).find(k=>k.startsWith('__reactInternalInstance')||k.startsWith('__reactFiber'));
+    for(let f=el[k],i=0;f&&i<300;f=f.return,i++)if(f.memoizedProps&&f.memoizedProps.vm)return f.memoizedProps.vm;
+  }catch(_){}
+  return null;
+}
+const HIDE=['Debug','Посібники','Поділитись','Перегляд сторінки проєкту','Settings','scratch-cat'];
+function tidyFrame(){
+  if(!fdoc)return;
+  if(!fdoc.getElementById('kg-style')){const st=fdoc.createElement('style');st.id='kg-style';
+    st.textContent='#kg-hint{position:fixed;z-index:2147483000;pointer-events:none;border:4px solid #8a5bd6;border-radius:10px;box-shadow:0 0 0 6px rgba(138,91,214,.35);animation:kgp 1s ease-in-out infinite}@keyframes kgp{50%{box-shadow:0 0 0 14px rgba(138,91,214,.12)}}'+
+      '[class*="menu-bar_account-info-group"],[class*="menu-bar_mystuff-button"],[class*="menu-bar_mystuff"]{display:none!important}';
+    fdoc.head.appendChild(st);}
+  fdoc.querySelectorAll('[class*="menu-bar_menu-bar-item"]').forEach(el=>{
+    const t=(el.firstChild&&el.textContent||'').trim();
+    if(HIDE.some(h=>t===h||t.startsWith(h+'\n')||t.startsWith(h+' ')||(h.length>8&&t.startsWith(h))))el.style.display='none';});
+}
+// ---------- autosave: the project lives in IndexedDB so a page reload keeps the student's work ----------
+const IDB={db:null,open(){return new Promise(r=>{try{const q=indexedDB.open('dek6',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>{this.db=q.result;r(this.db)};q.onerror=()=>r(null)}catch(_){r(null)}})},
+  async put(v){try{const db=this.db||await this.open();if(!db)return;db.transaction('p','readwrite').objectStore('p').put(v,'cur')}catch(_){}},
+  async get(){try{const db=this.db||await this.open();if(!db)return null;return await new Promise(r=>{const q=db.transaction('p').objectStore('p').get('cur');q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(_){return null}},
+  async del(){try{const db=this.db||await this.open();if(db)db.transaction('p','readwrite').objectStore('p').delete('cur')}catch(_){}}};
+let dirty=false,saving=false;
+async function autosave(){
+  if(!vm||!dirty||saving)return;dirty=false;saving=true;
+  try{const buf=await (await vm.saveProjectSb3()).arrayBuffer();await IDB.put({attempt:S.attempt,buf});}catch(_){}
+  saving=false;
+}
+// the editor checks `instanceof ArrayBuffer` against its own window, so bytes must be copied into the frame's realm
+function frameBuf(buf){const ab=new fwin.ArrayBuffer(buf.byteLength);new fwin.Uint8Array(ab).set(new Uint8Array(buf));return ab}
+async function freshProject(){testArmed=null;EV=[];await IDB.del();if(vm&&DEFAULT){try{await vm.loadProject(frameBuf(DEFAULT))}catch(_){}}}
+async function onVm(v){
+  vm=v;
+  try{DEFAULT=await (await vm.saveProjectSb3()).arrayBuffer()}catch(_){}
+  const rec=await IDB.get();
+  if(S.done.length){
+    if(rec&&rec.attempt===S.attempt){try{await vm.loadProject(frameBuf(rec.buf));say('Твій проєкт на місці. Продовжуємо!','ok')}catch(e){console.warn('restore failed',e)}}
+    else{S=newState();save();say('Проєкт не знайшовся, тож починаємо спочатку.','');}
+  }
+  hookEvents();
+  vm.on('PROJECT_CHANGED',()=>{dirty=true});
+  lastSig=sig();
+  $('scLoad').hidden=true;tidyFrame();setTimeout(tidyFrame,1500);
+  render();
+}
+// wait until Scratch has finished loading its own starter project, or it would overwrite the restored one
+function waitVm(){
+  let seen=0;
+  const t=setInterval(()=>{const v=findVm();
+    const ready=v&&v.runtime.targets.length>=2&&fdoc.querySelector('[class*="sprite-selector-item_sprite-selector-item"]')&&!fdoc.querySelector('[class*="loader_background"]');
+    seen=ready?seen+1:0;
+    if(seen>=3){clearInterval(t);onVm(v)}},300);
+}
+// a cheap fingerprint of the project, in case the editor does not report a change
+let lastSig='';
+function sig(){return vm?JSON.stringify(vm.runtime.targets.filter(t=>t.isOriginal).map(t=>[t.sprite.name,t.sprite.costumes.length,JSON.stringify(t.blocks._blocks).length])):''}
+setInterval(()=>{const s=sig();if(s!==lastSig){lastSig=s;dirty=true}autosave()},2000);
+
+// ---------- the plan as a tree: drag cards onto the right part ----------
+const TREE={root:'Мультик «День народження»',
+ brs:[{id:'cat',t:'Кіт'},{id:'ball',t:'Кулька'},{id:'stage',t:'Сцена'}],
+ cards:[{id:'greet',t:'Кіт вітає: «З днем народження!»',b:'cat'},{id:'jump',t:'Кіт двічі підстрибує від радості',b:'cat'},
+  {id:'appear',t:'Кулька зʼявляється на старті',b:'ball'},{id:'pop',t:'Кулька лопається від клацання',b:'ball'},
+  {id:'bg',t:'Святкове тло кімнати',b:'stage'},{id:'music',t:'Музика на початку мультика',b:'stage'}]};
+let treeSel=null;
+function treePut(c,cardId,brId,e){
+  if(timeUp()||isDone('tree'))return;const card=TREE.cards.find(x=>x.id===cardId),br=TREE.brs.find(x=>x.id===brId);if(!card||!br)return;
+  S.doc.tree=S.doc.tree||{};treeSel=null;
+  if(card.b===brId){S.doc.tree[cardId]=brId;save();
+    if(TREE.cards.every(x=>S.doc.tree[x.id]))return accept(['tree'],ptE(e));
+    say('Так, це частина «'+br.t+'».','ok');render();return}
+  const err='Подумай, хто або що це робить у мультику. «'+card.t+'» не належить до частини «'+br.t+'».';
+  const key='tree:'+cardId+':'+brId;
+  if(!S.wrong.includes(key)){S.wrong.push(key);fail(err,c.si)}else say(err,'err');
+  render();const el=document.querySelector('.tree .card[data-c="'+cardId+'"]');if(el){el.classList.add('shake')}
+}
+function renderTree(c,ex){
+  const placed=S.doc.tree||{};
+  const w=document.createElement('div');w.className='tree';
+  const root=document.createElement('div');root.className='root';root.textContent=TREE.root;w.appendChild(root);
+  const brs=document.createElement('div');brs.className='brs';
+  const mk=(x,put)=>{const d=document.createElement('div');d.className='card'+(put?' put':'')+(treeSel===x.id?' sel':'');d.textContent=x.t;d.dataset.c=x.id;
+    if(!put){d.draggable=true;d.ondragstart=ev=>{ev.dataTransfer.setData('text/plain',x.id);treeSel=x.id};
+      d.onclick=()=>{treeSel=treeSel===x.id?null:x.id;render()}}return d};
+  TREE.brs.forEach(b=>{const d=document.createElement('div');d.className='br'+(treeSel?' target':'')+(showHint&&treeSel&&TREE.cards.find(x=>x.id===treeSel).b===b.id?' hl':'');d.dataset.b=b.id;
+    d.innerHTML='<b>'+b.t+'</b>';const cs=document.createElement('div');cs.className='cards';
+    TREE.cards.filter(x=>placed[x.id]===b.id).forEach(x=>cs.appendChild(mk(x,true)));d.appendChild(cs);
+    d.ondragover=ev=>{ev.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
+    d.ondrop=ev=>{ev.preventDefault();d.classList.remove('over');treePut(c,ev.dataTransfer.getData('text/plain')||treeSel,b.id,ev)};
+    d.onclick=ev=>{if(treeSel&&!ev.target.closest('.card'))treePut(c,treeSel,b.id,ev)};
+    brs.appendChild(d)});
+  w.appendChild(brs);
+  const left=TREE.cards.filter(x=>!placed[x.id]);
+  if(left.length){const pool=document.createElement('div');pool.className='pool';pool.innerHTML='<span>Перетягни кожну дію до своєї частини (або клацни дію, потім частину):</span>';
+    const cs=document.createElement('div');cs.className='cards';left.forEach(x=>cs.appendChild(mk(x,false)));pool.appendChild(cs);w.appendChild(pool)}
+  ex.appendChild(w);
+}
+
+// ---------- the lesson, step by step ----------
+const has=(sc,op)=>sc.body.some(b=>b.opcode===op);
+// the custom blocks of a sprite: definitions (name + body) and how many times each is used
+function procs(t){
+  if(!t)return [];const B=t.blocks._blocks;
+  return scripts(t,'procedures_definition').map(sc=>{const p=sc.hat.inputs&&sc.hat.inputs.custom_block&&B[sc.hat.inputs.custom_block.block||sc.hat.inputs.custom_block.shadow];
+    const code=p&&p.mutation?p.mutation.proccode:'';
+    const calls=Object.values(B).filter(b=>b.opcode==='procedures_call'&&b.mutation&&b.mutation.proccode===code);
+    return {code,sc,calls}});
+}
+const ys=sc=>sc.body.filter(b=>b.opcode==='motion_changeyby').map(b=>num(slot(sc,b,'DY')));
+// a jump: y goes up and comes back, with a pause so it can be seen
+function jumpDef(t){return procs(t).find(p=>{const v=ys(p.sc);return v.length>=2&&v.some(x=>x>0)&&v.reduce((a,x)=>a+(x||0),0)===0&&has(p.sc,'control_wait')})}
+const ball=()=>others()[0];
+const sayText=sc=>sc.body.filter(b=>/^looks_say/.test(b.opcode)).map(b=>String(slot(sc,b,'MESSAGE')||''));
+// counting jumps: every time the cat rises above its starting height
+let jumpTimes=[],jumpBase=0,jumpWas=false,jumpFn=null,jumpT=null;
+function watchJumps(c){if(jumpT&&jumpFn)jumpT.removeListener('TARGET_MOVED',jumpFn);
+  jumpTimes=[];jumpBase=c.y;jumpWas=false;jumpT=c;
+  jumpFn=t=>{const up=t.y>jumpBase+5;if(up&&!jumpWas)jumpTimes.push(Date.now());jumpWas=up};c.on('TARGET_MOVED',jumpFn)}
+const STEPS=[
+ {t:'План',phases:[
+  {kind:'choice',id:'whatDecomp',text:'Що таке <b>декомпозиція</b> задачі?',
+   why:'Велику задачу важко зробити одразу. Її ділять на частини, а ті ще на менші, поки кожну не стане легко зробити.',
+   opts:[{label:'Поділ великої задачі на менші частини, які легше зробити',ok:true},
+     {label:'Вилучення зайвих блоків зі скрипту',err:'Це прибирання. Декомпозиція ділить задачу на частини ще до того, як пишемо скрипти.'},
+     {label:'Запуск усіх скриптів одночасно',err:'Ні, декомпозиція стосується плану: як поділити задачу на частини.'}]},
+  {kind:'tree',id:'tree',
+   text:'Сьогодні робимо мультик. Розклади його на частини: кожна дія належить <b>коту</b>, <b>кульці</b> чи <b>сцені</b>.',
+   why:'Так виходить дерево задачі: вгорі весь мультик, нижче обʼєкти, ще нижче їхні дії. Кожна дія стане окремим скриптом.'}]},
+ {t:'Свій блок',phases:[
+  {kind:'do',id:'defineJump',hint:'myblocks',
+   text:'Стрибок знадобиться двічі, тож зробимо для нього свій блок. У кота: <b>«Мої блоки» → «Створити блок»</b>, назва <b>стрибок</b>, «Гаразд». Під <b>«визначити стрибок»</b> постав <b>«змінити y на 30»</b>, <b>«чекати 0.3 секунд»</b>, <b>«змінити y на -30»</b>.',
+   why:'Свій блок це окрема частина задачі з назвою. Описуємо її один раз, а користуємося скільки треба.',
+   help:'Назву впиши просто в рожевий блок у вікні «Створити блок». «Змінити y на» у розділі «Рух», «чекати» у розділі «Керування». Друге число з мінусом, щоб кіт повернувся.',
+   check:()=>{const c=cat();if(!c)return false;if(jumpDef(c))return true;
+     for(const p of procs(c)){const v=ys(p.sc);
+       if(v.length>=2&&!v.includes(10)&&has(p.sc,'control_wait')&&v.reduce((a,x)=>a+(x||0),0)!==0)
+         return {err:'Кіт не повернеться на місце: '+v.join(' і ')+' разом дають не нуль. Друге число має бути таким самим, але з мінусом.',key:'dj:'+v.join(',')}}
+     return false}}]},
+ {t:'Двічі',phases:[
+  {kind:'do',id:'useJump',hint:'events',
+   text:'Тепер свій блок у ділі: <b>«коли спрайт натиснуто»</b>, а під ним <b>«стрибок»</b> і ще раз <b>«стрибок»</b>.',
+   why:'Блок «стрибок» тепер у розділі «Мої блоки», як і звичайні блоки. Його можна ставити в будь-який скрипт цього спрайта.',
+   help:'Блоки «стрибок» лежать у розділі «Мої блоки». Обидва мають зчепитися під «коли спрайт натиснуто».',
+   check:()=>{const c=cat();if(!c)return false;const p=jumpDef(c);if(!p)return false;
+     return scripts(c,'event_whenthisspriteclicked').some(sc=>sc.body.filter(b=>b.opcode==='procedures_call'&&b.mutation&&b.mutation.proccode===p.code).length>=2)}},
+  {kind:'do',id:'jumpTest',hint:'stage',
+   text:'Клацни <b>кота на сцені</b>. Він має підстрибнути двічі.',
+   help:'Клацни один раз по самому коту і подивись, чи підстрибнув він двічі.',
+   check:()=>{const c=cat();if(!c)return false;if(!arm('jumpTest',()=>watchJumps(c)))return false;
+     if(!fired('event_whenthisspriteclicked',c))return false;
+     // jumps after the latest click only, so earlier tries do not add up
+     const last=(EV.filter(e=>e.op==='event_whenthisspriteclicked'&&e.by.includes(nm(c))).pop()||{}).t||Date.now();
+     const n=jumpTimes.filter(x=>x>=last).length;if(n>=2)return true;
+     if(Date.now()-last>3000)return {err:'Після клацання кількість стрибків: '+n+'. А треба два. Перевір, що під «коли спрайт натиснуто» стоять два блоки «стрибок» і в «стрибку» є «чекати».',key:'jt:'+n};
+     return false}}]},
+ {t:'Привітання',phases:[
+  {kind:'do',id:'greet',hint:'events',
+   text:'Наступна частина: кіт вітає. У кота новий скрипт: <b>«коли прапорець натиснуто»</b>, під ним <b>«говорити … 2 сек»</b> з текстом <b>З днем народження!</b>',
+   help:'«Говорити … 2 сек» у розділі «Вигляд». Клацни в біле поле з «Привіт!» і впиши своє привітання.',
+   check:()=>{const c=cat();if(!c)return false;
+     return scripts(c,'event_whenflagclicked').some(sc=>sayText(sc).some(s=>/народж/i.test(s)))}}]},
+ {t:'Кулька',phases:[
+  {kind:'do',id:'addBall',hint:'sprite',
+   text:'Кулька це окремий обʼєкт. Додай спрайт: наведи на кнопку з котиком під списком спрайтів, «Обрати спрайт», знайди <b>Balloon1</b>.',
+   why:'У кожного обʼєкта свої скрипти. Так частини задачі не заважають одна одній.',
+   help:'Кнопка в правому нижньому куті. У пошуку впиши Balloon.',
+   check:()=>!!ball()},
+  {kind:'do',id:'ballScripts',hint:'events',
+   text:'У кульки два скрипти: <b>«коли прапорець натиснуто»</b> → <b>«показати»</b> і <b>«коли спрайт натиснуто»</b> → <b>«сховати»</b>.',
+   help:'Переконайся, що в списку спрайтів вибрана кулька. «Показати» і «сховати» в розділі «Вигляд».',
+   check:()=>{const b=ball();if(!b)return false;
+     const fl=scripts(b,'event_whenflagclicked').some(sc=>has(sc,'looks_show')),cl=scripts(b,'event_whenthisspriteclicked').some(sc=>has(sc,'looks_hide'));
+     if(fl&&cl)return true;
+     if(scripts(b,'event_whenthisspriteclicked').some(sc=>has(sc,'looks_show')&&!has(sc,'looks_hide')))return {err:'Від клацання кулька має лопнути, тобто зникнути. Під «коли спрайт натиснуто» потрібен блок «сховати».',key:'bs:clickshow'};
+     if(scripts(b,'event_whenflagclicked').some(sc=>has(sc,'looks_hide')&&!has(sc,'looks_show')))return {err:'На старті кулька має зʼявитися. Під прапорцем потрібен блок «показати», а не «сховати».',key:'bs:flaghide'};
+     if(!scripts(b,'event_whenflagclicked').length&&!scripts(b,'event_whenthisspriteclicked').length&&scripts(cat(),'event_whenthisspriteclicked').some(sc=>has(sc,'looks_hide')))
+       return {err:'Цей скрипт опинився в кота. Вибери кульку в списку спрайтів і збери скрипти там.',key:'bs:oncat'};
+     return false}}]},
+ {t:'Премʼєра',phases:[
+  {kind:'do',id:'premiere',hint:'flag',
+   text:'Усі частини готові, зберемо мультик. Кульку сховано. Натисни <b>зелений прапорець</b>, а потім клацни <b>кульку</b>, щоб вона лопнула.',
+   help:'Після прапорця кіт вітає, кулька зʼявляється. Потім клацни саму кульку на сцені.',
+   check:()=>{const b=ball(),c=cat();if(!b||!c)return false;
+     if(!arm('premiere',()=>{b.setVisible(false)}))return false;
+     if(!fired('event_whenflagclicked',b))return false;
+     return fired('event_whenthisspriteclicked',b)&&!b.visible}},
+  {kind:'choice',id:'whyBlock',text:'Чим допоміг свій блок «стрибок»?',
+   opts:[{label:'Частину задачі описано один раз, а використано двічі',ok:true},
+     {label:'Без нього кіт не зміг би рухатися',err:'Кіт рухається і звичайними блоками. Свій блок просто дає цій частині назву і не змушує повторювати блоки.'},
+     {label:'Скрипт з ним виконується швидше',err:'Швидкість та сама. Зате скрипт коротший, і стрибок легко змінити в одному місці.'}]}]},
+ {t:'Збереження',phases:[
+  {kind:'save',id:'save',
+   text:'Збережи роботу на компʼютер кнопкою нижче. Файл назветься «Розбери на частини, '+'<span id="svName"></span>».',
+   why:'Файл .sb3 можна відкрити на scratch.mit.edu: Файл → Завантажити з компʼютера.'}]}
+];
+
+const TARGET={};{const seen=new Set();STEPS.forEach(s=>s.phases.forEach(p=>{p.targets=[{id:p.id}];if(seen.has(p.id))throw new Error('duplicate target id '+p.id);seen.add(p.id);TARGET[p.id]=p.targets[0]}));}
+
+function cur(){
+  for(let si=0;si<STEPS.length;si++){const ph=STEPS[si].phases;
+    for(let pi=0;pi<ph.length;pi++)if(ph[pi].targets.some(t=>!isDone(t.id)))return {si,pi,ph:ph[pi]};}
+  return null;
+}
+function phaseDone(ph){return ph.targets.every(t=>isDone(t.id))}
+function stepDone(si){return STEPS[si].phases.every(phaseDone)}
+function stars(si){if(!stepDone(si))return 0;const m=S.stepMist[si]||0;return m===0?3:m<=2?2:1}
+function totalStars(){let s=0;STEPS.forEach((_,i)=>s+=stars(i));return s}
+function secs(){if(!S.t0)return 0;return Math.round(((S.t1||Date.now())-S.t0)/1000)}
+const balW=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'бал':a>=2&&a<=4&&(b<12||b>14)?'бали':'балів'};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function badges(){
+  return [
+    ['Снайпер','жодної помилки',S.t1&&S.mistakes===0],
+    ['Без підказок','жодної підказки',S.t1&&S.hints===0],
+    ['Архітектор','дерево задачі без помилок',isDone('tree')&&!S.wrong.some(w=>/^tree:/.test(w))],
+    ['Стрибун','свій блок спрацював двічі',isDone('jumpTest')],
+    ['Режисер','мультик працює від початку до кінця',isDone('premiere')]
+  ];
+}
+
+// ---------- live checks: the game watches the project while the student works ----------
+setInterval(()=>{
+  if(!vm||!name||timeUp())return;
+  const c=cur();if(!c||c.ph.kind!=='do')return;
+  let r=false;try{r=c.ph.check()}catch(_){r=false}
+  if(r===true)return accept([c.ph.id],ptE());
+  // a half-built script is not a mistake: the wrong state counts only if it stays for a while
+  if(r&&r.err&&!S.wrong.includes(r.key)){
+    if(!pend||pend.key!==r.key)pend={key:r.key,t:Date.now()};
+    else if(Date.now()-pend.t>6000){S.wrong.push(r.key);pend=null;fail(r.err,c.si);}
+  }else pend=null;
+},600);
+let pend=null;
+
+// ---------- hints point at the real button inside Scratch ----------
+function hintEl(k){
+  if(!fdoc)return null;const q=s=>fdoc.querySelector(s);
+  const cat=n=>[...fdoc.querySelectorAll('.scratchCategoryMenuItem')].find(e=>e.textContent.trim()===n);
+  if(k==='sprite')return q('[aria-label="Обрати спрайт"]');
+  if(k==='flag')return q('[class*="green-flag_green-flag"]');
+  if(k==='stage')return q('[class*="stage_stage_"]')||q('canvas');
+  if(k==='events')return cat('Події');
+  if(k==='looks')return cat('Вигляд');
+  if(k==='myblocks')return cat('Мої блоки');
+  return null;
+}
+function drawHint(){
+  if(!fdoc)return;let box=fdoc.getElementById('kg-hint');
+  const c=cur(),el=showHint&&c&&c.ph.hint?hintEl(c.ph.hint):null;
+  if(!el){if(box)box.remove();return}
+  if(!box){box=fdoc.createElement('div');box.id='kg-hint';fdoc.body.appendChild(box);}
+  const r=el.getBoundingClientRect();
+  Object.assign(box.style,{left:(r.left-6)+'px',top:(r.top-6)+'px',width:(r.width+12)+'px',height:(r.height+12)+'px'});
+}
+setInterval(drawHint,250);
+
+// ---------- the frame always fits: Scratch needs about 1024 x 640, smaller screens get a scaled editor ----------
+function fit(){
+  const d=$('desk'),f=$('sc');if(!d||!f)return;
+  const w=d.clientWidth,h=d.clientHeight,s=Math.min(1,w/1024,h/640);
+  Object.assign(f.style,{width:(w/s)+'px',height:(h/s)+'px',transform:s<1?'scale('+s+')':'none'});
+}
+addEventListener('resize',fit);
+
+function renderPage(){fit();drawHint();}
+function render(){renderPage();renderPanel(cur());}
+
+// ---------- side panel ----------
+function ptE(e){
+  if(e&&e.clientX)return {x:e.clientX,y:e.clientY};
+  const r=$('msg').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+10};
+}
+function pick(o,c,e){
+  if(timeUp())return;
+  if(o.ok)return accept([c.ph.id],ptE(e));
+  if(!S.wrong.includes(c.ph.id+':'+o.label)){S.wrong.push(c.ph.id+':'+o.label);fail(o.err,c.si);}else say(o.err,'err');
+}
+function downloadProject(e){
+  if(!vm)return;
+  const file='Розбери на частини, '+(name||'учень').replace(/[\\/:*?"<>|]/g,'')+'.sb3';
+  vm.saveProjectSb3().then(blob=>{
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+    S.doc.saved=true;if(!isDone('save'))accept(['save'],ptE(e));else save();
+  });
+}
+function renderPanel(c){
+  const ul=$('steps');ul.innerHTML='';
+  STEPS.forEach((s,i)=>{const li=document.createElement('li');
+    const dn=stepDone(i);
+    li.className=dn?'done':(c&&c.si===i?'cur':'');
+    let st='';
+    if(dn){const n=stars(i);st=' <span class="st">'+'★'.repeat(n)+'<span class="off">'+'★'.repeat(3-n)+'</span></span>';}
+    li.innerHTML='<span class="n">'+(i+1)+'</span> '+s.t+st;ul.appendChild(li);});
+  const ex=$('extra');ex.innerHTML='';
+  $('bHint').hidden=!c||c.ph.kind==='save';
+  $('bHint').classList.toggle('on',showHint);
+  $('bHint').textContent=showHint?'Сховати підказку':'Підказка';
+  $('bReset').textContent=resetArm?'Точно? Проєкт і бали обнуляться':'Почати спочатку';
+  $('bReset').classList.toggle('warn',resetArm);
+  $('bReset').disabled=timeUp();
+  $('why').hidden=false;
+  renderHud();
+  if(!c){
+    const b=S.bonus||{time:0,stars:0};
+    $('eyebrow').textContent='Фініш';
+    $('title').textContent='Майстер декомпозиції!';
+    $('task').innerHTML='Твій результат: <b>'+S.score+' '+balW(S.score)+'</b> за '+fmt(secs())+'.';
+    $('why').textContent='Намалюй у зошиті дерево свого мультика: зверху вся задача, нижче частини, ще нижче дрібні дії. Підпиши, яким скриптом або блоком зроблено кожну частину.';
+    ex.innerHTML=
+      '<div style="margin-bottom:12px">'+cardHtml(myCardIdx(),name||'Гравець')+'</div>'+
+      '<div class="sum">'+
+        '<div class="tile"><span>ЗІРКИ</span><b>'+totalStars()+' з '+STEPS.length*3+'</b></div>'+
+        '<div class="tile"><span>ПОМИЛКИ</span><b>'+S.mistakes+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЗІРКИ</span><b>+'+b.stars+'</b></div>'+
+        '<div class="tile"><span>БОНУС ЗА ЧАС</span><b>+'+b.time+'</b></div>'+
+      '</div>'+
+      '<div class="badges" style="margin-top:10px">'+badges().map(([n,dd,on])=>'<span class="badge'+(on?'':' off')+'" title="'+dd+'">'+n+'</span>').join('')+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><div class="lbh"><span>'+(online?'Рейтинг класу':'Мої спроби на цьому компʼютері')+'</span>'+(online&&myRank()?'<span>Ти '+myRank()+'-й</span>':'')+'</div>'+boardHtml(10)+'</div>'+
+      '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><p class="note">Наприкінці уроку перші три місця отримають колекційні картки.</p>'+
+      '<div class="prizes"><span class="r1">1: Легендарна</span><span class="r2">2: Епічна</span><span class="r3">3: Рідкісна</span></div></div>';
+    const bx=document.createElement('div');bx.className='btns';bx.style.marginTop='12px';
+    const b1=document.createElement('button');b1.type='button';b1.textContent='Зберегти проєкт ще раз';b1.onclick=downloadProject;
+    const b2=document.createElement('button');b2.type='button';b2.className='primary';b2.textContent='Ще раз, з новим проєктом';
+    b2.disabled=timeUp();
+    b2.onclick=()=>{S=newState();showHint=false;save();freshProject();say('Нова спроба. Цього разу без помилок і швидше!','ok');render();sync();};
+    bx.append(b1,b2);ex.appendChild(bx);
+    return;
+  }
+  if(timeUp()){
+    $('eyebrow').textContent='Таймер';
+    $('title').textContent='Час вийшов!';
+    $('task').textContent='Мультик не завершено, тому в рейтинг він не йде. Проєкт можна зберегти.';
+    $('why').textContent='Подивись на рейтинг на проєкторі.';
+    $('bHint').hidden=true;
+    const b=document.createElement('button');b.type='button';b.textContent='Зберегти проєкт';b.onclick=downloadProject;ex.appendChild(b);
+    return;
+  }
+  const s=STEPS[c.si],ph=c.ph;
+  $('eyebrow').textContent='Крок '+(c.si+1)+' з '+STEPS.length+(s.phases.length>1?' · частина '+(c.pi+1)+' із '+s.phases.length:'');
+  $('title').textContent=s.t;
+  $('task').innerHTML=ph.text;
+  $('why').textContent=ph.why||'';$('why').hidden=!ph.why;
+  if(ph.kind==='choice'){
+    const box=document.createElement('div');box.className='opts';
+    ph.opts.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=o.label;
+      if(showHint&&o.ok)b.classList.add('hl');b.onclick=e=>pick(o,c,e);box.appendChild(b)});
+    ex.appendChild(box);
+  }
+  if(ph.kind==='do'){
+    const p=document.createElement('p');p.className='note live';
+    p.innerHTML=vm?'<span class="dot"></span>Роби в Скретчі праворуч. Гра сама побачить, коли вийде.':'Скретч завантажується…';
+    ex.appendChild(p);
+    if(showHint&&ph.help){const h=document.createElement('p');h.className='note tip';h.textContent=ph.help;ex.appendChild(h)}
+  }
+  if(ph.kind==='tree')renderTree(c,ex);
+  if(ph.kind==='save'){
+    const sv=$('svName');if(sv)sv.textContent=name||'учень';
+    const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='Зберегти проєкт на компʼютер';b.onclick=downloadProject;
+    b.disabled=!vm;ex.appendChild(b);
+  }
+}
+
+// ---------- scoring ----------
+const OK=['Так!','Правильно!','Чудово!','Саме так!','Є!','Молодець!'];
+function award(key,base){
+  if(S.scored.includes(key)) return 0;
+  S.scored.push(key);
+  if(!S.t0) S.t0=Date.now();
+  let pts=base;
+  if(base>=10){ S.streak++; S.bestStreak=Math.max(S.bestStreak,S.streak); pts+= (S.clean?5:0) + Math.min(S.streak,10); }
+  S.score+=pts; S.clean=true;
+  bump('hScore'); if(base>=10) bump('hStreak');
+  return pts;
+}
+function accept(ids,pos,quiet){
+  if(timeUp())return;
+  const before=cur();
+  let pts=0;
+  ids.forEach(id=>{if(isDone(id))return;S.done.push({id});const t=TARGET[id];if(t&&t.apply)t.apply(S.doc);pts+=award(id,10);});
+  fresh=true; showHint=false; resetArm=false;
+  let m=OK[Math.floor(Math.random()*OK.length)]+(pts?' +'+pts:'');
+  if(S.streak>=3&&pts) m+=' Серія ×'+S.streak+'!';
+  const after=cur();
+  if(before && phaseDone(before.ph)){
+    if(before.ph.done) m=before.ph.done+(pts?' +'+pts:'');
+    if(after && after.si!==before.si){const n=stars(before.si);m+=' Крок '+(before.si+1)+': '+'★'.repeat(n)+'☆'.repeat(3-n);}
+  }
+  if(!after) finish();
+  else if(!quiet) say(m,'ok');
+  save(); render(); sync();
+  setTimeout(()=>{if(fresh){fresh=false;renderPage();}},900);
+  if(pos&&pts) floatPts(pos,'+'+pts);
+}
+function finish(){
+  S.t1=Date.now();
+  const sec=secs();
+  const bt=Math.max(0,Math.round((600-sec)/4)), bs=totalStars()*10;
+  S.bonus={time:bt,stars:bs}; S.score+=bt+bs; S.doc.printed=true;
+  ls.set(LKEY,JSON.stringify(localBoard().concat([{name,score:S.score,finished:true,time:sec}]).sort((a,b)=>b.score-a.score).slice(0,20)));
+  say('Мультик готовий! Бонус за зірки +'+bs+', за час +'+bt+'.','ok');
+  confetti();
+}
+function fail(text,si){
+  S.mistakes++; S.streak=0; S.clean=false; S.stepMist[si]=(S.stepMist[si]||0)+1;
+  save(); render(); sync();
+  say(text,'err');
+}
+function floatPts(pos,txt){
+  if(!txt||!pos)return;
+  const t=document.createElement('div');t.className='ptsf';t.textContent=txt;
+  t.style.left=pos.x+'px';t.style.top=pos.y+'px';document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1400);
+}
+
+$('bHint').onclick=()=>{showHint=!showHint; if(showHint){S.hints++;S.clean=false;save();} render();};
+$('bReset').onclick=()=>{ if(!resetArm){resetArm=true;render();setTimeout(()=>{if(resetArm){resetArm=false;render();}},3500);return}
+  resetArm=false; S=newState(); showHint=false; save(); freshProject(); say('Новий проєкт. Почнімо з плану.',''); render(); sync(); };
+
+function say(t,cls){const m=$('msg');m.className='msg';void m.offsetWidth;m.className='msg '+(cls||'');m.textContent=t;}
+function bump(id){const e=$(id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');}
+function renderHud(){
+  $('hScore').textContent=S.score;
+  $('hStreak').textContent=S.streak?('×'+S.streak):'0';
+  $('tStreak').classList.toggle('hot',S.streak>=3);
+  $('hTime').textContent=fmt(secs());
+  $('whoName').textContent=name||'...';
+  const r=myRank();
+  $('tRank').hidden=!online;
+  $('hRank').textContent=r?r+' з '+board.length:'-';
+}
+function myRank(){const i=board.findIndex(b=>b.finished&&b.name.toLowerCase()===name.toLowerCase());return i<0?0:i+1}
+// ---------- class timer (set by the teacher on the projector page) ----------
+let round=null, clockOff=0, wasUp=false;
+function remaining(){return round?round.ends-(Date.now()+clockOff):null}
+function timeUp(){return !!round&&remaining()<=0}
+function tickRound(){
+  const r=remaining();
+  $('tRound').hidden=r===null;
+  if(r!==null){const s=Math.max(0,Math.ceil(r/1000));$('hRound').textContent=fmt(s);$('tRound').classList.toggle('warn',s<=60);}
+  const up=timeUp();
+  if(up&&!wasUp){wasUp=true;down=null;clearRubber();render();say('Час вийшов! Зараховуються лише завершені мультики.','err');}
+  if(!up&&wasUp){wasUp=false;render();}
+}
+
+function boardHtml(limit){
+  const rows=online?board:localBoard();
+  if(!rows.length) return '<p class="note">Поки що порожньо.</p>';
+  return '<div class="lb">'+rows.slice(0,limit).map((b,i)=>{
+    const me=b.name.toLowerCase()===name.toLowerCase();
+    return '<div class="'+(me?'me':'')+'"><span>'+(b.finished?(i+1)+'.':'')+'</span><span>'+esc(b.name)+(b.finished?'':' · працює')+'</span><span>'+(b.finished?b.score:'—')+'</span></div>';
+  }).join('')+'</div>';
+}
+
+
+// ---------- name ----------
+function askName(){$('nameModal').hidden=false;$('nameIn').value=name;showShot();setTimeout(()=>$('nameIn').focus(),50);}
+$('bName').onclick=askName;
+$('nameForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('nameIn').value.replace(/\s+/g,' ').trim().slice(0,40);
+  if(v.length<2){$('nameIn').focus();return}
+  name=v; ls.set(NKEY,name); stopCam(); $('nameModal').hidden=true;
+  say('Привіт, '+name.split(' ')[0]+'! Перший крок ліворуч, роби його в Скретчі.','ok');
+  render(); sync();
+});
+
+// ---------- class leaderboard (only when served from the teacher laptop) ----------
+function localBoard(){try{const a=JSON.parse(ls.get(LKEY)||'[]');return Array.isArray(a)?a:[]}catch(_){return[]}}
+function stepNow(){const c=cur();return c?c.si:STEPS.length}
+function sync(){
+  if(!online||!name)return;
+  fetch('api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    session:ls.get(SESSKEY),name,attempt:S.attempt,score:S.score,step:stepNow(),steps:STEPS.length,stars:totalStars(),
+    mistakes:S.mistakes,time:secs(),finished:!!S.t1,badges:badges().filter(b=>b[2]).map(b=>b[0])})})
+  .then(r=>r.json()).then(d=>{if(d&&d.stale){newClass(d.session);return}if(d&&Array.isArray(d.board)){onData(d);if(!cur())render();}}).catch(()=>{});
+}
+function poll(){
+  if(!online)return;
+  fetch('api/board').then(r=>r.json()).then(d=>{if(d&&Array.isArray(d.board))onData(d);}).catch(()=>{});
+}
+function newClass(sess){
+  [KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));
+  ls.set(SESSKEY,sess);
+  S=newState(); freshProject(); name=''; selfie=null; board=[]; showHint=false; showBuild=false; down=null;
+  stopCam(); $('cerModal').hidden=true; applyNeon(); render();
+  say('Новий клас! Напиши своє імʼя, щоб почати.','');
+  askName();
+}
+function onData(d){
+  if(d.session && d.session!==ls.get(SESSKEY)){newClass(d.session);return}
+  board=d.board;
+  if('round' in d){round=d.round; if(d.now) clockOff=d.now-Date.now(); tickRound();}
+  renderHud();
+  if(d.ceremony && d.ceremony.id!==ls.get(CKEY)) showCeremony(d.ceremony);
+}
+
+// ---------- prizes ----------
+const CKEY='dek6-cer', PKEY='dek6-prize', NEONKEY='dek6-neon';
+const PRIZES=[
+  {cls:'r1',rar:'Легендарна',title:'Головний архітектор задач',aura:'+1000 аури'},
+  {cls:'r2',rar:'Епічна',title:'Майстер своїх блоків',aura:'+700 аури'},
+  {cls:'r3',rar:'Рідкісна',title:'Режисер мультика',aura:'+500 аури'}];
+const COMMON={cls:'r0',rar:'Звичайна',title:'Юний скретчер',aura:'+100 аури'};
+function cardHtml(i,nm){const p=i<0?COMMON:PRIZES[i];
+  const mid=selfie
+    ? '<div class="pphoto" style="background-image:url('+selfie+')">'+(i>=0?'<span class="pplace">'+(i+1)+'</span>':'')+'</div>'
+    : '<div class="pnum">'+(i>=0?i+1:'★')+'</div>';
+  return '<div class="pcard '+p.cls+'"><div class="prar">'+p.rar+' картка</div>'+mid+'<div><div class="ptitle">'+p.title+'</div><div class="pname">'+esc(nm)+'</div></div><div class="paura">'+p.aura+'</div></div>';}
+function myCardIdx(){const v=ls.get(PKEY);return v===null?-1:Number(v)}
+
+// ---------- selfie: stays in this browser only ----------
+let selfie=null, stream=null;
+function showShot(){
+  const img=$('selfImg');
+  if(selfie){img.src=selfie;img.hidden=false;$('shotPh').hidden=true;}
+  else{img.hidden=true;$('shotPh').hidden=!!stream;}
+  $('bDropPh').hidden=!selfie;
+  $('bCam').textContent=selfie?'Перезняти':'Увімкнути камеру';
+}
+function camFallback(t){$('camNote').textContent=t;$('fileLbl').hidden=false;}
+function stopCam(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}$('vid').hidden=true;$('bSnap').hidden=true;$('bCam').hidden=false;}
+function toSquare(src,w,h,mirror){
+  const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');const s=Math.min(w,h);
+  if(mirror){x.translate(320,0);x.scale(-1,1);}
+  x.drawImage(src,(w-s)/2,(h-s)/2,s,s,0,0,320,320);return c.toDataURL('image/jpeg',.82);
+}
+$('bCam').onclick=async()=>{
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    camFallback('Камера на цій адресі недоступна. '+(location.protocol==='http:'?'Відкрий апку за адресою з https, яку показує вчитель, або ':'Можна ')+'обери фото з файлу.');return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    const v=$('vid');v.srcObject=stream;v.hidden=false;$('selfImg').hidden=true;$('shotPh').hidden=true;await v.play();
+    $('bSnap').hidden=false;$('bCam').hidden=true;
+  }catch(e){stopCam();camFallback('Камеру не вдалося увімкнути. Можна обрати фото з файлу.')}
+};
+$('bSnap').onclick=()=>{const v=$('vid');if(!v.videoWidth)return;selfie=toSquare(v,v.videoWidth,v.videoHeight,true);ls.set(SKEY,selfie);stopCam();showShot();};
+$('fileIn').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const img=new Image();
+  img.onload=()=>{selfie=toSquare(img,img.naturalWidth,img.naturalHeight,false);ls.set(SKEY,selfie);URL.revokeObjectURL(img.src);showShot();};
+  img.src=URL.createObjectURL(f);};
+$('bDropPh').onclick=()=>{selfie=null;ls.del(SKEY);showShot();};
+function showCeremony(c){
+  ls.set(CKEY,c.id);
+  const me=c.top.findIndex(t=>t.name.toLowerCase()===name.toLowerCase());
+  const box=$('cerCard');
+  if(me>=0){
+    box.innerHTML='<h2>Вітаємо! '+(me+1)+' місце!</h2>'+cardHtml(me,name)+
+      '<p>Неоновий режим розблоковано. Сфотографуй свою картку!</p>';
+    ls.set(PKEY,String(me)); ls.set(NEONKEY,'1');
+    setTimeout(confetti,400);
+  } else {
+    const r=myRank();
+    box.innerHTML='<h2>Переможці уроку</h2><div class="podium">'+c.top.map((t,i)=>'<div><span>'+(i+1)+'. '+esc(t.name)+'</span><span>'+PRIZES[i].rar+'</span></div>').join('')+'</div>'+
+      '<p>'+(r?'Твоє місце: '+r+'. ':'')+'Наступного разу картка може бути твоєю!</p>';
+  }
+  const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=me>=0?'Забрати приз':'Закрити';
+  b.onclick=()=>{$('cerModal').hidden=true;applyNeon();};
+  box.appendChild(b);
+  $('cerModal').hidden=false;
+}
+function applyNeon(){
+  const unlocked=ls.get(PKEY)!==null;
+  $('bNeon').hidden=!unlocked;
+  const on=unlocked&&ls.get(NEONKEY)==='1';
+  $('sheet').classList.toggle('neon',on);
+  $('bNeon').textContent=on?'Звичайний режим':'Неоновий режим';
+  $('bNeon').classList.toggle('on',on);
+}
+$('bNeon').onclick=()=>{ls.set(NEONKEY,ls.get(NEONKEY)==='1'?'0':'1');applyNeon();};
+function detect(){
+  if(!/^https?:$/.test(location.protocol))return;
+  const ctl=new AbortController();setTimeout(()=>ctl.abort(),2500);
+  fetch('api/ping',{signal:ctl.signal}).then(r=>r.ok?r.json():null).then(d=>{
+    if(d&&d.app==='dekomp'){
+      online=true;
+      if(d.session && d.session!==ls.get(SESSKEY)) newClass(d.session);
+      sync();poll();setInterval(poll,3000);renderHud();
+    }
+  }).catch(()=>{});
+}
+
+// ---------- confetti ----------
+function confetti(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=$('fx');cv.hidden=false;const ctx=cv.getContext('2d');
+  const dpr=window.devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;ctx.scale(dpr,dpr);
+  const cols=['#e9752b','#3a78d6','#2b9a58','#d99a00','#8a5bd6','#d43f3f'];
+  const P=Array.from({length:160},()=>({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:Math.random()*6+4,c:cols[Math.random()*cols.length|0],a:Math.random()*6,va:(Math.random()-.5)*.4}));
+  const t0=performance.now();
+  (function f(t){ctx.clearRect(0,0,innerWidth,innerHeight);
+    P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.va;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);ctx.restore();});
+    if(t-t0<3200)requestAnimationFrame(f);else{ctx.clearRect(0,0,innerWidth,innerHeight);cv.hidden=true;}})(t0);
+}
+
+function save(){ls.set(KEY,JSON.stringify(S))}
+setInterval(()=>{if(S.t0&&!S.t1)$('hTime').textContent=fmt(secs());tickRound();},1000);
+
+function boot(data){
+  const today=new Date().toISOString().slice(0,10);
+  if(ls.get(DKEY)!==today){[KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));ls.set(DKEY,today);}
+  selfie=ls.get(SKEY);
+  if(data && data.S) S=data.S;
+  else { try{const s=JSON.parse(ls.get(KEY)||'null'); if(s&&Array.isArray(s.done)) S=Object.assign(newState(),s);}catch(_){} }
+  name=(data&&data.name)||ls.get(NKEY)||'';
+  say(S.done.length?'Продовжуємо з того місця, де була зупинка.':'Почнімо! Перший крок ліворуч, роби його в Скретчі.','');
+  render();
+  applyNeon();
+  if(!name) askName();
+  detect();
+  waitVm();
+}
+window.__rk={STEPS,cur:()=>cur(),S:()=>S,vm:()=>vm,ev:()=>({EV:EV.slice(-8),armed:testArmed})};
+window.claude?.hot?.snapshot?.(()=>({S,name}));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+<!-- © 2026 Yuriy Padlyak. «Класні ігри». Ліцензія CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/ . Комерційне використання лише за окремою ліцензією автора. -->
