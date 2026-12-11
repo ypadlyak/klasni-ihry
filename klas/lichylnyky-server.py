@@ -144,6 +144,41 @@ def num(v, lo=0, hi=100000):
     except (TypeError, ValueError):
         return lo
 
+# PULSE-MODULE: warm-up recall answers (1 right, 0 wrong) and the exit question, summarized for the board without names
+def pulse_of(d):
+    out = {}
+    r = d.get("recall")
+    if isinstance(r, list):
+        out["recall"] = [v if v in (0, 1) and not isinstance(v, bool) else None for v in r[:6]]
+    x = d.get("exit")
+    if isinstance(x, dict):
+        out["exit"] = {"conf": num(x.get("conf"), 0, 3), "hard": num(x.get("hard"), -2, 30)}
+    return out
+
+
+def pulse_summary():
+    rec, conf, hard, n_rec, n_exit = [], [0, 0, 0], {}, 0, 0
+    for p in players.values():
+        pl = p.get("pulse") or {}
+        r = pl.get("recall") or []
+        if any(v is not None for v in r):
+            n_rec += 1
+        for i, v in enumerate(r):
+            while len(rec) <= i:
+                rec.append([0, 0])
+            if v is not None:
+                rec[i][0] += v
+                rec[i][1] += 1
+        e = pl.get("exit")
+        if e and (e["conf"] or e["hard"] > -2):
+            n_exit += 1
+            if e["conf"]:
+                conf[e["conf"] - 1] += 1
+            if e["hard"] > -2:
+                hard[e["hard"]] = hard.get(e["hard"], 0) + 1
+    top = sorted(hard.items(), key=lambda kv: -kv[1])[:4]
+    return {"recall": rec, "conf": conf, "hard": [[k, v] for k, v in top], "nrec": n_rec, "nexit": n_exit}
+
 
 def follow_rename(key, attempt):
     """A student who changed their name keeps one row: rows from the same attempt move to the new name."""
@@ -280,7 +315,7 @@ class H(BaseHTTPRequestHandler):
             self.json({"ok": True, "app": "lichylnyky", "session": session})
         elif path == "/api/board":
             with lock:
-                self.json({"board": board(), "url": public_url(), "ceremony": ceremony, "session": session, "prev": prev,
+                self.json({"board": board(), "pulse": pulse_summary(), "url": public_url(), "ceremony": ceremony, "session": session, "prev": prev,
                            "round": round_state(), "now": int(time.time() * 1000),
                            "teacher": self.is_local()})
         elif path.startswith("/pyodide/"):
@@ -380,9 +415,15 @@ class H(BaseHTTPRequestHandler):
             "finished": bool(d.get("finished")),
             "badges": [str(b)[:20] for b in (d.get("badges") or [])][:8],
         }
+        key0, pulse = name.lower(), pulse_of(d)
+        row.update(pulse)
         with lock:
             if d.get("session") != session:  # a browser left over from an earlier class
                 return self.json({"ok": False, "stale": True, "session": session})
+            if pulse and key0 in players:  # the exit question still counts after the timer
+                players[key0]["pulse"] = pulse
+                archive_row(name, dict(pulse, attempt=row["attempt"]))
+                persist()
             if ceremony or round_closed():  # frozen: award ceremony or time is up
                 return self.json({"ok": True, "frozen": True, "board": board(), "ceremony": ceremony,
                                   "round": round_state(), "now": int(time.time() * 1000)})

@@ -145,6 +145,14 @@ pre.qcode,pre.tip{margin:0;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;
 pre.tip{background:color-mix(in srgb,var(--hint) 14%,var(--panel));color:var(--ink);border-left:3px solid var(--hint)}
 .opts{display:flex;flex-direction:column;gap:8px}
 .opts button{padding:10px 14px;font-size:.98rem;text-align:left}
+.opts button.rc-ok{border-color:var(--ok);color:var(--ok);opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 25%,transparent)}
+.opts button.rc-no{border-color:var(--err);color:var(--err);opacity:1}
+.rc-note{display:block;color:var(--muted);font-size:.9rem;margin-bottom:6px}
+.exitq{border:2px solid var(--accent);border-radius:10px;padding:12px 14px;margin-bottom:12px;display:flex;flex-direction:column;gap:6px}
+.exitq p{margin:4px 0 0;font-size:.95rem}
+.exitq .xrow{display:flex;flex-wrap:wrap;gap:6px}
+.exitq .xrow button{padding:7px 12px;font-size:.88rem}
+.exitq .xrow button.on{border-color:var(--accent);background:var(--accent);color:#fff}
 .opts button.hl{border-color:var(--hint);color:var(--hint);box-shadow:0 0 0 3px color-mix(in srgb,var(--hint) 25%,transparent)}
 /* the code side stays dark in both themes, like a real editor */
 .sheet{border:none;border-radius:0;box-shadow:none;height:100%;background:#181825;color:#e6e6f0}
@@ -584,6 +592,57 @@ function pick(o,c,e){
   if(o.ok)return accept([c.ph.id],ptE(e));
   if(!S.wrong.includes(c.ph.id+':'+o.label)){S.wrong.push(c.ph.id+':'+o.label);fail(o.err,c.si);}else say(o.err,'err');
 }
+// ---------- PULSE-MODULE: warm-up recall (no points) and exit question; the board shows a summary without names ----------
+const RKEY='lch9-recall', XKEY='lch9-exit';
+const RECALL={"from": "«Пошук», 07.12", "title": "Згадай «Пошук»", "intro": "Три питання з минулого уроку, відповідай з памʼяті. Балів тут немає, помилки не рахуються. Це для того, щоб ти й учитель побачили, що вже запамʼяталося.", "hello": "Спершу розминка: три питання з минулого уроку, без балів.", "go": "Почнімо! Перша задача ліворуч: заповни таблицю.", "qs": [{"short": "Лічильник з умовою", "text": "Що виведе ця програма?", "code": "marks = [12, 7, 10, 3, 11]\nk = 0\nfor m in marks:\n    if m >= 10:\n        k = k + 1\nprint(k)", "opts": [{"label": "2", "mono": true}, {"label": "3", "mono": true, "ok": true}, {"label": "33", "mono": true}, {"label": "5", "mono": true}], "why": "k рахує оцінки від 10: це 12, 10 і 11, тобто 3. Сьогодні так само накопичуватимемо, тільки не кількість, а суму, середнє і рекорди."}, {"short": "print у циклі чи після", "text": "Придивись до відступу перед <code>print</code>. Що виведе програма?", "code": "k = 0\nfor m in [4, 9, 12]:\n    if m > 5:\n        k = k + 1\n    print(k)", "opts": [{"label": "2"}, {"label": "1 і 2, кожне з нового рядка"}, {"label": "0, 1 і 2, кожне з нового рядка", "ok": true}, {"label": "0"}], "why": "print має відступ, тому він усередині циклу і спрацьовує на кожному кроці: 0, 1, 2. Щоб вивести лише підсумок, print пишуть без відступу, після циклу."}, {"short": "Межа в умові", "text": "Оцінки високого рівня: 10, 11 і 12. Яка умова рахує <b>усі</b> їх?", "opts": [{"label": "if m > 10:", "mono": true}, {"label": "if m == 10:", "mono": true}, {"label": "if m >= 10 and m < 12:", "mono": true}, {"label": "if m >= 10:", "mono": true, "ok": true}], "why": "m > 10 пропускає саму десятку, а m < 12 пропускає дванадцять. Межу перевіряй окремо: чи входить саме це число?"}]}, EXITQ={"text": "Наскільки впевнено тепер рахуєш у циклі суму, кількість і найбільше?", "conf": ["😕 Ще плутаюся", "🙂 Майже впевнено", "😎 Впевнено, можу пояснити іншим"], "confShort": ["😕 Плутаються", "🙂 Майже", "😎 Впевнено"]};
+let R, X;
+function loadJ(k,d){try{const v=JSON.parse(ls.get(k)||'null');return v&&typeof v==='object'?Object.assign(d,v):d}catch(_){return d}}
+function pulseLoad(){R=loadJ(RKEY,{at:0,ans:[],done:false});X=loadJ(XKEY,{conf:0,hard:-2})}
+pulseLoad();
+function pulseSave(){ls.set(RKEY,JSON.stringify(R));ls.set(XKEY,JSON.stringify(X));save()}
+function recallOn(){return !!name&&!R.done&&!S.done.length&&!timeUp()}
+function pulsePayload(){
+  return {recall:RECALL.qs.map((q,i)=>R.ans[i]==null?null:(q.opts[R.ans[i]].ok?1:0)),
+          exit:(X.conf||X.hard>-2)?{conf:X.conf,hard:X.hard}:null};
+}
+function renderRecall(){
+  const i=Math.min(R.at,RECALL.qs.length-1), q=RECALL.qs[i], a=R.ans[i], ex=$('extra');
+  $('bHint').hidden=true;
+  $('eyebrow').textContent='Розминка · питання '+(i+1)+' з '+RECALL.qs.length;
+  $('title').textContent=RECALL.title;
+  $('task').innerHTML=(i===0?'<span class="rc-note">'+RECALL.intro+'</span><br>':'')+q.text;
+  $('why').hidden=true;
+  if(q.code){const p=document.createElement('pre');p.className='qcode';p.textContent=q.code;ex.appendChild(p)}
+  const box=document.createElement('div');box.className='opts';
+  q.opts.forEach((o,j)=>{const b=document.createElement('button');b.type='button';if(o.mono)b.className='mono';b.textContent=o.label;
+    if(a!=null){b.disabled=true;if(o.ok)b.classList.add('rc-ok');else if(j===a)b.classList.add('rc-no');}
+    b.onclick=()=>{if(R.ans[i]!=null)return;R.ans[i]=j;pulseSave();render();sync();
+      say(o.ok?'Так, памʼятаєш!':'Нічого страшного, для цього й розминка. Прочитай пояснення.',o.ok?'ok':'');};
+    box.appendChild(b)});
+  ex.appendChild(box);
+  if(a!=null){const w=document.createElement('p');w.className='why';w.style.marginTop='10px';w.textContent=q.why;ex.appendChild(w)}
+  if(a!=null){
+    const bx=document.createElement('div');bx.className='btns';bx.style.marginTop='12px';
+    const last=i===RECALL.qs.length-1, n=document.createElement('button');n.type='button';n.className='primary';
+    n.textContent=last?'До уроку →':'Далі →';
+    n.onclick=()=>{if(last){R.done=true;say(RECALL.go,'');}else R.at=i+1;pulseSave();render();};
+    bx.append(n);ex.appendChild(bx);setTimeout(()=>n.scrollIntoView({block:'nearest'}),0);
+  }
+}
+function exitBox(){
+  const d=document.createElement('div');d.className='exitq';
+  const answered=X.conf&&X.hard>-2;
+  const conf=EXITQ.conf.map((l,j)=>'<button type="button" data-c="'+(j+1)+'"'+(X.conf===j+1?' class="on"':'')+'>'+esc(l)+'</button>').join('');
+  const hard=STEPS.map((s,j)=>[j,s.t]).concat([[-1,'Нічого не було важко']])
+    .map(([j,t])=>'<button type="button" data-h="'+j+'"'+(X.hard===j?' class="on"':'')+'>'+esc(t)+'</button>').join('');
+  d.innerHTML='<b>'+(answered?'Дякую! Учитель бачить відповіді класу на проєкторі, без імен. Відповідь можна змінити.':'Два швидкі питання наостанок')+'</b>'+
+    '<p>'+EXITQ.text+'</p><div class="xrow">'+conf+'</div><p>Що було найважче?</p><div class="xrow">'+hard+'</div>';
+  d.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.c)X.conf=+b.dataset.c;
+    if(b.dataset.h!=null)X.hard=+b.dataset.h;
+    pulseSave();render();sync();};
+  return d;
+}
 function renderPanel(c){
   const ul=$('steps');ul.innerHTML='';
   STEPS.forEach((s,i)=>{const li=document.createElement('li');
@@ -601,6 +660,7 @@ function renderPanel(c){
   $('bReset').disabled=timeUp();
   $('why').hidden=false;
   renderHud();
+  if(c&&recallOn()){renderRecall();return}
   if(!c){
     const b=S.bonus||{time:0,stars:0};
     $('eyebrow').textContent='Фініш';
@@ -620,6 +680,7 @@ function renderPanel(c){
       '<div style="margin-top:12px;display:flex;flex-direction:column;gap:6px"><p class="note">Наприкінці уроку перші три місця отримають колекційні картки.</p>'+
       '<div class="prizes"><span class="r1">1: Легендарна</span><span class="r2">2: Епічна</span><span class="r3">3: Рідкісна</span></div></div>';
     const bx=document.createElement('div');bx.className='btns';bx.style.marginTop='12px';
+    ex.prepend(exitBox());
     const b2=document.createElement('button');b2.type='button';b2.className='primary';b2.textContent='Ще раз, на кращий результат';
     b2.disabled=timeUp();
     b2.onclick=()=>{S=newState();showHint=false;save();edTask=null;say('Нова спроба. Цього разу без помилок і швидше!','ok');render();sync();};
@@ -632,6 +693,7 @@ function renderPanel(c){
     $('task').textContent='Спробу не завершено, тому в рейтинг вона не йде.';
     $('why').textContent='Подивись на рейтинг на проєкторі.';
     $('bHint').hidden=true;
+    if(S.done.length)$('extra').appendChild(exitBox());
     return;
   }
   const s=STEPS[c.si],ph=c.ph;
@@ -800,6 +862,7 @@ $('nameForm').addEventListener('submit',e=>{
   if(v.length<2){$('nameIn').focus();return}
   name=v; ls.set(NKEY,name); stopCam(); $('nameModal').hidden=true;
   say('Привіт, '+name.split(' ')[0]+'! Перша задача ліворуч: заповни таблицю.','ok');
+  if(recallOn())say('Привіт, '+name.split(' ')[0]+'! '+RECALL.hello,'ok');
   render(); sync();
 });
 
@@ -810,7 +873,7 @@ function sync(){
   if(!online||!name)return;
   fetch('api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     session:ls.get(SESSKEY),name,attempt:S.attempt,score:S.score,step:stepNow(),steps:STEPS.length,stars:totalStars(),
-    mistakes:S.mistakes,time:secs(),finished:!!S.t1,badges:badges().filter(b=>b[2]).map(b=>b[0])})})
+    mistakes:S.mistakes,time:secs(),finished:!!S.t1,badges:badges().filter(b=>b[2]).map(b=>b[0]),...pulsePayload()})})
   .then(r=>r.json()).then(d=>{if(d&&d.stale){newClass(d.session);return}if(d&&Array.isArray(d.board)){onData(d);if(!cur())render();}}).catch(()=>{});
 }
 function poll(){
@@ -818,7 +881,7 @@ function poll(){
   fetch('api/board').then(r=>r.json()).then(d=>{if(d&&Array.isArray(d.board))onData(d);}).catch(()=>{});
 }
 function newClass(sess){
-  [KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));
+  [KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY,RKEY,XKEY].forEach(k=>ls.del(k));pulseLoad();
   ls.set(SESSKEY,sess);
   S=newState(); edTask=null; name=''; selfie=null; board=[]; showHint=false; showBuild=false; down=null;
   stopCam(); $('cerModal').hidden=true; applyNeon(); render();
@@ -935,12 +998,13 @@ setInterval(()=>{if(S.t0&&!S.t1)$('hTime').textContent=fmt(secs());tickRound();}
 
 function boot(data){
   const today=new Date().toISOString().slice(0,10);
-  if(ls.get(DKEY)!==today){[KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY].forEach(k=>ls.del(k));ls.set(DKEY,today);}
+  if(ls.get(DKEY)!==today){[KEY,NKEY,SKEY,PKEY,NEONKEY,CKEY,RKEY,XKEY].forEach(k=>ls.del(k));ls.set(DKEY,today);pulseLoad();}
   selfie=ls.get(SKEY);
   if(data && data.S) S=data.S;
   else { try{const s=JSON.parse(ls.get(KEY)||'null'); if(s&&Array.isArray(s.done)) S=Object.assign(newState(),s);}catch(_){} }
   name=(data&&data.name)||ls.get(NKEY)||'';
   say(S.done.length?'Продовжуємо з місця, де була зупинка.':'Почнімо! Перша задача ліворуч: заповни таблицю.','');
+  if(!S.done.length&&!R.done)say(RECALL.hello,'');
   render();
   applyNeon();
   if(!name) askName();

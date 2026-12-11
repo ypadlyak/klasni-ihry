@@ -71,6 +71,14 @@ tr.top td:first-child{color:var(--gold)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes flipIn{from{transform:perspective(800px) rotateY(100deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion: reduce){.pcard,.pcard::before{animation:none}}
+.pulse{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
+.pc{background:var(--panel);border-radius:12px;padding:14px 18px}
+.pc h3{margin:0 0 10px;font-size:.8rem;color:var(--muted);letter-spacing:.05em}
+.pq{display:grid;grid-template-columns:1fr 160px 80px;gap:12px;align-items:center;margin:6px 0;font-weight:600}
+.pq span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--chip);border-radius:999px;padding:6px 14px;font-weight:700}
+.ph{margin:10px 0 0;font-weight:600}
 </style>
 </head>
 <body>
@@ -96,6 +104,7 @@ tr.top td:first-child{color:var(--gold)}
     <span class="sep"></span>
     <button id="bClear" type="button">Новий клас</button>
   </div>
+  <div class="pulse" id="pulse" hidden><div class="pc" id="pRec"></div><div class="pc" id="pExit"></div></div>
   <div class="podium" id="podium" hidden></div>
   <div class="tw">
     <table>
@@ -166,6 +175,7 @@ async function tick(){
     const p=d.prev;
     $('prev').hidden=!p;
     if(p)$('prev').innerHTML='Минула група ('+esc(p.when)+'): '+(p.best?'рекорд '+p.best.score+' ('+esc(p.best.name)+'), у середньому '+p.avg+' · ':'')+'<span>фінішували '+p.finished+' з '+p.players+'</span>';
+    drawPulse(d.pulse);
     const b=d.board;
     const live=b.filter(r=>r.drawing).length, fin=b.filter(r=>r.finished).length;
     $('stats').textContent=(c?'Результати зафіксовано · ':'')+'Учасників: '+b.length+' · працюють зараз: '+live+' · фінішували: '+fin;
@@ -181,6 +191,17 @@ async function tick(){
         '<td class="score">'+(r.finished?r.score:'<span class="dash">-</span>')+'</td></tr>';
     }).join('');
   }catch(e){}
+}
+// PULSE-MODULE: the class at a glance, without names
+const PFROM="«Пошук», 07.12", PQ=["Лічильник з умовою", "print у циклі чи після", "Межа в умові"], PST=["Сума вручну", "Кроки за тиждень", "Морозні дні", "Середня оцінка", "Рекорди", "Вбудовані помічники", "Звіт за тиждень"], PCONF=["😕 Плутаються", "🙂 Майже", "😎 Впевнено"];
+function drawPulse(p){
+  if(!p||(!p.nrec&&!p.nexit)){$('pulse').hidden=true;return}
+  $('pulse').hidden=false;$('pRec').hidden=!p.nrec;$('pExit').hidden=!p.nexit;
+  $('pRec').innerHTML='<h3>РОЗМИНКА: '+esc(PFROM)+' · ПАМʼЯТАЮТЬ</h3>'+p.recall.map((r,i)=>{const pct=r[1]?Math.round(r[0]/r[1]*100):0;
+    return '<div class="pq"><span>'+(i+1)+'. '+esc(PQ[i]||'')+'</span><div class="bar fin"><i style="width:'+pct+'%"></i></div><span>'+r[0]+' з '+r[1]+'</span></div>'}).join('');
+  const hd=p.hard.map(([j,n])=>esc(j<0?'нічого':(PST[j]||('крок '+(j+1))))+' ('+n+')').join(', ');
+  $('pExit').innerHTML='<h3>НАПРИКІНЦІ · ВІДПОВІЛИ '+p.nexit+'</h3><div class="chips">'+p.conf.map((n,i)=>'<span class="chip">'+esc(PCONF[i])+': '+n+'</span>').join('')+'</div>'+
+    (p.hard.length?'<p class="ph">Найважче: '+hd+'</p>':'');
 }
 tick();setInterval(tick,2000);
 </script>
