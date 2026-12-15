@@ -418,6 +418,7 @@ function edRefresh(full){
   document.querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.t===ED.tool));
   document.querySelectorAll('.csw').forEach(b=>b.classList.toggle('sel',b.dataset.c===ED.color));
   $('tMove').disabled=!(ED.active===0&&ED.sprite);
+  $('bNoHero').hidden=!ED.sprite;
   $('bDel').disabled=c.frames.length<2;$('bAdd').disabled=$('bDup').disabled=c.frames.length>=MAXF;
   $('bUndo').disabled=!ED.undo;
   $('bPlay2').textContent=ED.playing?'⏸ Стоп':'▶ Відтворити';
@@ -638,7 +639,7 @@ function mountStudio(){
    '<div class="ed" id="ed">'+
      '<div class="topbar"><div class="tabs" id="tabs" hidden><button type="button" class="tab" data-k="0">Кліп 1: персонаж</button><button type="button" class="tab" data-k="1">Кліп 2: мʼяч (бонус)</button></div><span class="sp"></span>'+
        '<label class="filebtn">🖼️ Свій малюнок<input type="file" id="spIn" accept="image/png,image/jpeg,image/svg+xml,.png,.jpg,.jpeg,.svg"></label>'+
-       '<button type="button" id="bHero">🙂 Готовий персонаж</button></div>'+
+       '<button type="button" id="bHero">🙂 Готовий персонаж</button><button type="button" id="bNoHero" hidden>✕ Прибрати персонажа</button></div>'+
      '<div class="edm"><div class="tools">'+
        '<div class="tg"><button type="button" class="tool" data-t="brush" id="tBrush">✏️ Пензель</button><button type="button" class="tool" data-t="eraser" id="tEraser">🧽 Гумка</button><button type="button" class="tool" data-t="move" id="tMove">✋ Персонаж</button></div>'+
        '<div class="cols">'+COLORS.map(c=>'<button type="button" class="csw" data-c="'+c+'" style="background:'+c+'" aria-label="Колір '+c+'"></button>').join('')+'</div>'+
@@ -666,6 +667,8 @@ function mountStudio(){
   $('bUndo').onclick=undo;
   $('spIn').onchange=e=>{importFile(e.target.files&&e.target.files[0]);e.target.value='';};
   $('bHero').onclick=readyHero;
+  $('bNoHero').onclick=()=>{if(!ED.sprite||!confirm('Прибрати персонажа з усіх кадрів? Намальоване пензлем залишиться.'))return;
+    ED.sprite=null;if(ED.tool==='move')ED.tool='brush';ED.undo=null;studioSave();edRefresh(true);say('Персонажа прибрано. Можна вставити іншого або малювати пензлем.','ok');};
   $('bAdd').onclick=()=>addFrame(false);$('bDup').onclick=()=>addFrame(true);$('bDel').onclick=delFrame;
   $('bPlay2').onclick=togglePlay;
   $('fps').oninput=e=>{clip().fps=+e.target.value;studioSave();edRefresh(false);};
