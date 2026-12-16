@@ -58,6 +58,7 @@ body{font-family:system-ui,"Segoe UI",sans-serif;background:linear-gradient(#9fd
 .piece .cell.e{visibility:hidden}
 .piece.sel{border-color:#ff8a00;background:#fff3c4}
 .piece.used{visibility:hidden}
+.piece.hint{animation:pulse 1s infinite}
 .hero{position:absolute;left:40px;bottom:calc(26% - 4px);width:70px;height:120px;transition:transform .3s}
 .hero.jump{animation:jump .5s 3}
 @keyframes jump{50%{transform:translateY(-40px)}}
@@ -154,12 +155,12 @@ function renderCopy(t){
 function renderTan(t){
   const st=$('stage'),R=t.shape.length,C=t.shape[0].length;
   const fill=t.shape.map(r=>[...r].map(ch=>ch==='X'?'':null));
-  let sel=null;const used=t.pieces.map(()=>false);
+  let sel=null;const used=t.pieces.map(()=>false);const own=t.shape.map(r=>[...r].map(()=>-1));
   st.innerHTML='<div class="card"><div class="lbl">🧩</div><div class="grid" id="gt" style="grid-template-columns:repeat('+C+',auto)"></div></div>'+
     '<div class="card"><div class="pieces" id="pcs"></div></div>';
   const cellsOf=p=>{const o=[];p.c.forEach((row,r)=>[...row].forEach((ch,q)=>{if(ch==='X')o.push([r,q])}));return o};
   const draw=()=>{
-    $('gt').innerHTML=fill.flat().map((x,k)=>x===null?'<div class="cell" style="background:none"></div>':'<div class="cell slot" data-k="'+k+'">'+B(x)+'</div>').join('');
+    $('gt').innerHTML=fill.flat().map((x,k)=>x===null?'<div class="cell" style="background:none"></div>':'<div class="cell slot'+(x?' tap':'')+'" data-k="'+k+'">'+B(x)+'</div>').join('');
     $('pcs').innerHTML=t.pieces.map((p,i)=>{const w=p.c[0].length;
       return '<div class="piece'+(used[i]?' used':'')+(sel===i?' sel':'')+'" data-i="'+i+'" style="grid-template-columns:repeat('+w+',auto)">'+
         p.c.flatMap(row=>[...row]).map(ch=>'<div class="cell'+(ch==='X'?'':' e')+'">'+(ch==='X'?B(p.t):'')+'</div>').join('')+'</div>'}).join('');
@@ -167,13 +168,15 @@ function renderTan(t){
   draw();
   $('pcs').onclick=e=>{const p=e.target.closest('.piece');if(p&&!used[+p.dataset.i]){sel=+p.dataset.i;draw()}};
   $('gt').onclick=e=>{const c=e.target.closest('.slot');if(!c)return;
+    {const k=+c.dataset.k,r=Math.floor(k/C),q=k%C,pi=own[r][q];
+     if(pi>=0){fill.forEach((row,rr)=>row.forEach((_,qq)=>{if(own[rr][qq]===pi){fill[rr][qq]='';own[rr][qq]=-1}}));used[pi]=false;sel=pi;draw();return}}
     if(sel===null){const firstFree=t.pieces.findIndex((p,i)=>!used[i]);if(firstFree<0)return;sel=firstFree;draw();
-      $('pcs').querySelector('.piece.sel').classList.add('opt','hint');return}
+      $('pcs').querySelector('.piece.sel').classList.add('hint');return}
     const k=+c.dataset.k,r0=Math.floor(k/C),q0=k%C,cs=cellsOf(t.pieces[sel]);
     // try every way to cover the tapped cell with this piece; take the first that fits
     for(const [ar,aq] of cs){const dr=r0-ar,dq=q0-aq;
       if(cs.every(([r,q])=>fill[r+dr]&&fill[r+dr][q+dq]==='')){
-        cs.forEach(([r,q])=>fill[r+dr][q+dq]=t.pieces[sel].t);used[sel]=true;sel=null;draw();
+        cs.forEach(([r,q])=>{fill[r+dr][q+dq]=t.pieces[sel].t;own[r+dr][q+dq]=sel});used[sel]=true;sel=null;draw();
         if(fill.every(row=>row.every(x=>x!=='')))win();return}}
     miss();c.classList.add('blink');setTimeout(()=>c.classList.remove('blink'),2400);
   };
