@@ -366,7 +366,7 @@ function play(rows){
     const el=root.querySelector('#o-'+it.o);if(!el)return;
     const from={appear:{opacity:0},fade:{opacity:0},left:{transform:'translateX(-720px)'},right:{transform:'translateX(720px)'},bottom:{transform:'translateY(420px)'}}[it.eff];
     const to=it.eff==='appear'||it.eff==='fade'?{opacity:1}:{transform:'translate(0,0)'};
-    playing.push(el.animate([from,to],{duration:it.d,delay:it.s,fill:'both',easing:it.eff==='appear'?'step-end':'ease-out'}));
+    playing.push(el.animate([from,to],{duration:it.d,delay:it.s,fill:'both',easing:it.eff==='appear'?'linear':'ease-out'}));
   });
   const ck=root.querySelector('#clk');
   tl.clicks.forEach(t=>playing.push(ck.animate([{opacity:0},{opacity:1,offset:.2},{opacity:1,offset:.8},{opacity:0}],{duration:CLICK_WAIT,delay:Math.max(0,t-CLICK_WAIT/2)})));
