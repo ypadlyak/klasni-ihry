@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кубиковий світ</title>
+<style>
+:root{--sky:#9fd8ff;--ink:#2a2a2a;--panel:#fffdf6;--line:#3b2f22}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,"Segoe UI",sans-serif;background:linear-gradient(#9fd8ff 0 70%,#7cc46b 70% 74%,#8b5a2b 74%);color:var(--ink);overflow:hidden}
+.top{display:flex;align-items:center;gap:16px;padding:10px 18px}
+.title{font-weight:900;font-size:28px;color:#fff;text-shadow:3px 3px 0 #3b2f22;letter-spacing:1px}
+.worlds{display:flex;gap:10px;margin-left:auto}
+.wd{width:54px;height:54px;border:4px solid var(--line);background:#cfcfcf;display:flex;align-items:center;justify-content:center;font-size:28px;opacity:.55}
+.wd.on{opacity:1;background:#ffe08a;transform:scale(1.08)}
+.wd.done{opacity:1;background:#9be37a}
+.stars{font-size:30px;font-weight:900;color:#fff;text-shadow:2px 2px 0 #3b2f22;min-width:90px;text-align:right}
+.stage{position:absolute;inset:80px 0 0 0;display:flex;align-items:center;justify-content:center;gap:40px;flex-wrap:wrap;padding:10px}
+.card{background:var(--panel);border:5px solid var(--line);box-shadow:8px 8px 0 rgba(0,0,0,.25);padding:18px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.lbl{font-size:44px;line-height:1}
+.grid{display:grid;gap:3px;background:#3b2f22;border:3px solid #3b2f22}
+.cell{width:72px;height:72px;background:#bfe6ff;position:relative}
+.grid.small .cell{width:52px;height:52px}
+.cell.slot{background:repeating-linear-gradient(45deg,#e9e2c9 0 8px,#d9d0b0 8px 16px);cursor:pointer}
+.cell.tap{cursor:pointer}
+.cell.blink{animation:blink .6s 4}
+@keyframes blink{50%{outline:6px solid #ff3b3b;outline-offset:-6px}}
+.b{position:absolute;inset:0;box-shadow:inset 0 0 0 3px rgba(0,0,0,.18),inset 6px 6px 0 rgba(255,255,255,.22),inset -6px -6px 0 rgba(0,0,0,.18)}
+.b.grass{background:linear-gradient(#5fbf3f 0 30%,#8b5a2b 30%)}
+.b.dirt{background:#8b5a2b;background-image:radial-gradient(#6d4420 18%,transparent 20%),radial-gradient(#a06a35 18%,transparent 20%);background-size:24px 24px,30px 30px;background-position:4px 6px,14px 16px}
+.b.stone{background:#9a9a9a;background-image:linear-gradient(90deg,transparent 48%,#7e7e7e 48% 52%,transparent 52%),linear-gradient(transparent 48%,#7e7e7e 48% 52%,transparent 52%)}
+.b.wood{background:repeating-linear-gradient(90deg,#b07a3c 0 10px,#9a6630 10px 14px)}
+.b.leaf{background:#2f8f2f;background-image:radial-gradient(#4fb34f 25%,transparent 27%);background-size:18px 18px}
+.b.water{background:linear-gradient(#5aa7ff,#2f6fd6)}
+.b.sand{background:#ecd28a;background-image:radial-gradient(#d9b860 15%,transparent 17%);background-size:14px 14px}
+.b.brick{background:#c0492f;background-image:linear-gradient(transparent 46%,#e8d9c4 46% 54%,transparent 54%),linear-gradient(90deg,transparent 46%,#e8d9c4 46% 54%,transparent 54%);background-size:100% 50%,50% 50%}
+.b.gold{background:linear-gradient(135deg,#ffe46b,#e0a800)}
+.b.glass{background:rgba(220,245,255,.6);box-shadow:inset 0 0 0 4px #e9fbff,inset 10px 10px 0 rgba(255,255,255,.5)}
+.b.q{background:#fff;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:#3b2f22;box-shadow:inset 0 0 0 4px #3b2f22}
+.row{display:flex;gap:6px}
+.row .cell{width:84px;height:84px}
+.opts{display:flex;gap:22px}
+.opt{width:110px;height:110px;border:5px solid var(--line);background:#fff;padding:8px;cursor:pointer;position:relative;transition:transform .1s}
+.opt:hover{transform:translateY(-4px)}
+.opt .b{inset:8px}
+.opt.no{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.opt.hint{animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px #ffd23f}}
+.pal{display:flex;gap:14px}
+.pb{width:86px;height:86px;border:5px solid var(--line);background:#fff;padding:6px;position:relative;cursor:pointer}
+.pb .b{inset:6px}
+.pb.sel{border-color:#ff8a00;box-shadow:0 0 0 6px #ffd23f;transform:translateY(-6px)}
+.pieces{display:flex;gap:26px;align-items:flex-end;min-height:120px}
+.piece{display:grid;gap:3px;cursor:pointer;padding:8px;border:4px dashed transparent}
+.piece .cell{width:48px;height:48px;background:none}
+.piece .cell.e{visibility:hidden}
+.piece.sel{border-color:#ff8a00;background:#fff3c4}
+.piece.used{visibility:hidden}
+.hero{position:absolute;left:40px;bottom:calc(26% - 4px);width:70px;height:120px;transition:transform .3s}
+.hero.jump{animation:jump .5s 3}
+@keyframes jump{50%{transform:translateY(-40px)}}
+.hero .h{position:absolute;left:12px;top:0;width:46px;height:46px;background:#f2c08f;box-shadow:inset 0 14px 0 #6b3e1f}
+.hero .h::before,.hero .h::after{content:"";position:absolute;top:22px;width:8px;height:8px;background:#2a2a2a}
+.hero .h::before{left:9px}.hero .h::after{right:9px}
+.hero .bd{position:absolute;left:8px;top:46px;width:54px;height:44px;background:#3aa0c8}
+.hero .lg{position:absolute;left:12px;top:90px;width:46px;height:30px;background:#3b4ea8;box-shadow:inset -23px 0 0 #2e3f8c}
+.big{font-size:90px;line-height:1}
+.btn{font:inherit;font-size:34px;font-weight:900;padding:14px 34px;border:5px solid var(--line);background:#9be37a;cursor:pointer;box-shadow:6px 6px 0 rgba(0,0,0,.25)}
+.btn:active{transform:translate(3px,3px);box-shadow:3px 3px 0 rgba(0,0,0,.25)}
+.arrow{font-size:60px;font-weight:900;color:#3b2f22}
+.confetti{position:fixed;inset:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="top"><div class="title">КУБИКОВИЙ СВІТ</div>
+  <div class="worlds" id="worlds"></div><div class="stars" id="stars">⭐ 0</div></div>
+<div class="stage" id="stage"></div>
+<div class="hero" id="hero"><div class="h"></div><div class="bd"></div><div class="lg"></div></div>
+<canvas class="confetti" id="cf"></canvas>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const B=t=>t?'<div class="b '+t+'"></div>':'';
+// ---------- levels ----------
+const PAT=[ // world 1: what comes next
+  {row:['grass','dirt','grass','dirt','grass'],ans:'dirt',opts:['dirt','stone','water']},
+  {row:['stone','stone','wood','stone','stone'],ans:'wood',opts:['stone','wood','leaf']},
+  {row:['water','sand','leaf','water','sand'],ans:'leaf',opts:['water','leaf','sand']},
+  {row:['brick','gold','gold','brick','gold'],ans:'gold',opts:['brick','gold','glass']},
+];
+const _=null;
+const COPY=[ // world 2: build like the sample (rows top to bottom)
+  {pal:['grass','dirt'],g:[['grass','grass'],['dirt','dirt']]},
+  {pal:['leaf','wood'],g:[['leaf','leaf','leaf'],[_,'wood',_],[_,'wood',_]]},
+  {pal:['brick','wood','glass'],g:[[_,'brick',_],['brick','glass','brick'],['brick','wood','brick']]},
+  {pal:['stone','glass','gold','wood'],g:[['gold',_,'gold'],['stone','glass','stone'],['stone','stone','stone'],['stone','wood','stone']]},
+];
+const TAN=[ // world 3: fill the shape with the pieces (no turning)
+  {shape:['XX','XX','XX'],pieces:[{t:'wood',c:['XX']},{t:'leaf',c:['XX','XX']}]},
+  {shape:['.X.','XXX','XXX'],pieces:[{t:'brick',c:['.X.','XXX']},{t:'stone',c:['XXX']}]},
+  {shape:['X..','XX.','XXX','XXX'],pieces:[{t:'gold',c:['X.','XX']},{t:'water',c:['XXX']},{t:'sand',c:['XXX']}]},
+];
+const WORLDS=[{icon:'🟩',n:PAT.length},{icon:'🏠',n:COPY.length},{icon:'🧩',n:TAN.length}];
+let S={w:0,i:0,stars:0,miss:0};
+try{const s=JSON.parse(localStorage.getItem('kub0')||'null');if(s&&typeof s.w==='number')S=s}catch(_){}
+const save=()=>{try{localStorage.setItem('kub0',JSON.stringify(S))}catch(_){}};
+function top(){
+  $('worlds').innerHTML=WORLDS.map((w,i)=>'<div class="wd '+(i<S.w?'done':i===S.w?'on':'')+'">'+w.icon+'</div>').join('');
+  $('stars').textContent='⭐ '+S.stars;
+}
+function win(){
+  S.stars+=S.miss===0?3:S.miss<3?2:1;S.miss=0;S.i++;
+  if(S.i>=WORLDS[S.w].n){S.w++;S.i=0}
+  save();top();confetti();$('hero').classList.remove('jump');void $('hero').offsetWidth;$('hero').classList.add('jump');
+  setTimeout(render,1300);
+}
+function miss(){S.miss++;save()}
+// ---------- world 1 ----------
+function renderPat(t){
+  const st=$('stage');
+  st.innerHTML='<div class="card"><div class="row">'+t.row.map(x=>'<div class="cell">'+B(x)+'</div>').join('')+'<div class="cell"><div class="b q">?</div></div></div>'+
+    '<div class="arrow">⬇</div><div class="opts">'+t.opts.map(o=>'<div class="opt" data-o="'+o+'">'+B(o)+'</div>').join('')+'</div></div>';
+  st.querySelectorAll('.opt').forEach(el=>el.onclick=()=>{
+    if(el.dataset.o===t.ans){st.querySelector('.q').outerHTML=B(t.ans);win();return}
+    miss();el.classList.remove('no');void el.offsetWidth;el.classList.add('no');
+    if(S.miss>=2)st.querySelector('.opt[data-o="'+t.ans+'"]').classList.add('hint');
+  });
+}
+// ---------- world 2 ----------
+let pick=null;
+function renderCopy(t){
+  const st=$('stage'),R=t.g.length,C=t.g[0].length;
+  const mine=t.g.map(r=>r.map(()=>null));pick=t.pal[0];
+  const grid=(id,cls)=>'<div class="grid '+cls+'" id="'+id+'" style="grid-template-columns:repeat('+C+',auto)"></div>';
+  st.innerHTML='<div class="card"><div class="lbl">👀</div>'+grid('gs','small')+'</div><div class="arrow">➡</div>'+
+    '<div class="card"><div class="lbl">🔨</div>'+grid('gm','')+'<div class="pal" id="pal"></div></div>';
+  $('gs').innerHTML=t.g.flat().map(x=>'<div class="cell">'+B(x)+'</div>').join('');
+  const draw=()=>{
+    $('gm').innerHTML=mine.flat().map((x,k)=>'<div class="cell tap" data-k="'+k+'">'+B(x)+'</div>').join('');
+    $('pal').innerHTML=t.pal.map(p=>'<div class="pb'+(p===pick?' sel':'')+'" data-p="'+p+'">'+B(p)+'</div>').join('');
+  };
+  draw();
+  $('pal').onclick=e=>{const p=e.target.closest('.pb');if(p){pick=p.dataset.p;draw()}};
+  $('gm').onclick=e=>{const c=e.target.closest('.cell');if(!c)return;const k=+c.dataset.k,r=Math.floor(k/C),q=k%C;
+    if(mine[r][q]===pick)mine[r][q]=null;
+    else{mine[r][q]=pick;if(t.g[r][q]!==pick){miss();if(S.miss>=3){draw();const wrong=[...$('gm').children].filter((el,j)=>mine[Math.floor(j/C)][j%C]!==t.g[Math.floor(j/C)][j%C]);wrong.forEach(el=>el.classList.add('blink'));return}}}
+    draw();
+    if(mine.every((row,r)=>row.every((x,q)=>x===t.g[r][q])))win();
+  };
+}
+// ---------- world 3 ----------
+function renderTan(t){
+  const st=$('stage'),R=t.shape.length,C=t.shape[0].length;
+  const fill=t.shape.map(r=>[...r].map(ch=>ch==='X'?'':null));
+  let sel=null;const used=t.pieces.map(()=>false);
+  st.innerHTML='<div class="card"><div class="lbl">🧩</div><div class="grid" id="gt" style="grid-template-columns:repeat('+C+',auto)"></div></div>'+
+    '<div class="card"><div class="pieces" id="pcs"></div></div>';
+  const cellsOf=p=>{const o=[];p.c.forEach((row,r)=>[...row].forEach((ch,q)=>{if(ch==='X')o.push([r,q])}));return o};
+  const draw=()=>{
+    $('gt').innerHTML=fill.flat().map((x,k)=>x===null?'<div class="cell" style="background:none"></div>':'<div class="cell slot" data-k="'+k+'">'+B(x)+'</div>').join('');
+    $('pcs').innerHTML=t.pieces.map((p,i)=>{const w=p.c[0].length;
+      return '<div class="piece'+(used[i]?' used':'')+(sel===i?' sel':'')+'" data-i="'+i+'" style="grid-template-columns:repeat('+w+',auto)">'+
+        p.c.flatMap(row=>[...row]).map(ch=>'<div class="cell'+(ch==='X'?'':' e')+'">'+(ch==='X'?B(p.t):'')+'</div>').join('')+'</div>'}).join('');
+  };
+  draw();
+  $('pcs').onclick=e=>{const p=e.target.closest('.piece');if(p&&!used[+p.dataset.i]){sel=+p.dataset.i;draw()}};
+  $('gt').onclick=e=>{const c=e.target.closest('.slot');if(!c)return;
+    if(sel===null){const firstFree=t.pieces.findIndex((p,i)=>!used[i]);if(firstFree<0)return;sel=firstFree;draw();
+      $('pcs').querySelector('.piece.sel').classList.add('opt','hint');return}
+    const k=+c.dataset.k,r0=Math.floor(k/C),q0=k%C,cs=cellsOf(t.pieces[sel]);
+    // try every way to cover the tapped cell with this piece; take the first that fits
+    for(const [ar,aq] of cs){const dr=r0-ar,dq=q0-aq;
+      if(cs.every(([r,q])=>fill[r+dr]&&fill[r+dr][q+dq]==='')){
+        cs.forEach(([r,q])=>fill[r+dr][q+dq]=t.pieces[sel].t);used[sel]=true;sel=null;draw();
+        if(fill.every(row=>row.every(x=>x!=='')))win();return}}
+    miss();c.classList.add('blink');setTimeout(()=>c.classList.remove('blink'),2400);
+  };
+}
+// ---------- finale ----------
+function renderEnd(){
+  const h=COPY[2].g;
+  $('stage').innerHTML='<div class="card"><div class="big">🏆</div><div class="grid" style="grid-template-columns:repeat(3,auto)">'+
+    h.flat().map(x=>'<div class="cell">'+B(x)+'</div>').join('')+'</div><div class="lbl">⭐ '+S.stars+'</div>'+
+    '<button class="btn" id="again">🔄</button></div>';
+  $('again').onclick=()=>{S={w:0,i:0,stars:0,miss:0};save();top();render()};
+  confetti();
+}
+function render(){top();
+  if(S.w===0)renderPat(PAT[S.i]);else if(S.w===1)renderCopy(COPY[S.i]);else if(S.w===2)renderTan(TAN[S.i]);else renderEnd();}
+// ---------- confetti ----------
+const cv=$('cf'),cx=cv.getContext('2d');
+function confetti(){cv.width=innerWidth;cv.height=innerHeight;const cols=['#5fbf3f','#ffd23f','#ff8a00','#3aa0c8','#c0492f'];
+  const P=Array.from({length:120},()=>({x:innerWidth/2+(Math.random()-.5)*300,y:innerHeight*.4,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,s:Math.random()*10+8,c:cols[Math.random()*5|0]}));
+  const t0=performance.now();(function f(t){cx.clearRect(0,0,cv.width,cv.height);P.forEach(p=>{p.vy+=.5;p.x+=p.vx;p.y+=p.vy;cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.s,p.s)});
+    if(t-t0<1400)requestAnimationFrame(f);else cx.clearRect(0,0,cv.width,cv.height)})(t0);}
+window.__kub={S:()=>S,PAT,COPY,TAN};
+render();
+})();
+</script>
+</body>
+</html>
