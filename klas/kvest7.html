@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Великий квест семестру</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#e7ecef;--panel:#fff;--ink:#252a31;--muted:#5b6572;--line:#d5dce2;--accent:#e9752b;--ok:#2b9a58;--err:#d43f3f;--chip:#f1f4f6;--gold:#d99a00;
+  --f-display:"Unbounded","Manrope",system-ui,sans-serif;--f-body:"Manrope",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root{--bg:#14181d;--panel:#1c2128;--ink:#eef1f4;--muted:#a2acb8;--line:#2f3741;--accent:#ff9452;--ok:#4cc47e;--err:#ff6a6a;--chip:#252b33;--gold:#ffc53d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:18px}
+[hidden]{display:none!important}
+.wrap{max-width:900px;margin:0 auto;padding:22px max(14px,3vw);display:flex;flex-direction:column;gap:16px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--f-display);font-size:clamp(1.4rem,3vw,2.2rem);margin:0}
+.sub{color:var(--muted);font-weight:600;font-size:.9rem}
+.card{background:var(--panel);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.hud{display:flex;gap:10px;flex-wrap:wrap}
+.tile{background:var(--panel);border-radius:10px;padding:8px 14px;min-width:96px}
+.tile span{display:block;font-size:.7rem;font-weight:700;color:var(--muted);letter-spacing:.05em}
+.tile b{font-family:var(--f-display);font-size:1.3rem;font-variant-numeric:tabular-nums}
+.tile.warn{background:var(--err)}.tile.warn span,.tile.warn b{color:#fff}
+label{font-weight:700;font-size:.9rem}
+input,textarea{font:inherit;padding:10px 12px;border:2px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);width:100%}
+textarea{font-family:var(--mono);min-height:90px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-weight:700;border-radius:10px;padding:12px 18px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.note{color:var(--muted);font-size:.9rem;margin:0}
+.err{color:var(--err);font-weight:700;margin:0}
+.qn{font-size:.85rem;font-weight:700;color:var(--muted)}
+.qt{font-family:var(--f-display);font-weight:500;font-size:clamp(1.1rem,2.3vw,1.5rem);line-height:1.35;margin:0}
+pre.code{margin:0;background:#1f2430;color:#f1f4f6;border-radius:10px;padding:14px 16px;font-family:var(--mono);font-size:1rem;overflow-x:auto}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts button{text-align:left;font-weight:600;display:flex;gap:12px;align-items:center}
+.opts button .lt{font-family:var(--f-display);width:1.8em;height:1.8em;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;flex:none}
+.opts button.sel{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.opts button.sel .lt{background:var(--accent);color:#fff}
+.opts button.right{border-color:var(--ok)}.opts button.right .lt{background:var(--ok);color:#fff}
+.opts button.wrong{border-color:var(--err)}.opts button.wrong .lt{background:var(--err);color:#fff}
+.ord{display:flex;flex-direction:column;gap:6px}
+.ord div{display:flex;align-items:center;gap:8px;background:var(--chip);border-radius:8px;padding:6px 8px}
+.ord div span{flex:1;font-weight:600}
+.ord div b{font-family:var(--f-display);width:1.6em;text-align:center;color:var(--muted)}
+.ord button{padding:6px 12px}
+.mono{font-family:var(--mono)}
+.big{font-family:var(--f-display);font-size:clamp(1.6rem,4vw,2.6rem);margin:0}
+.res{border-radius:12px;padding:14px 18px;font-weight:700}
+.res.ok{background:color-mix(in srgb,var(--ok) 16%,var(--panel));border:2px solid var(--ok)}
+.res.no{background:color-mix(in srgb,var(--err) 12%,var(--panel));border:2px solid var(--err)}
+.why{color:var(--muted);border-left:3px solid var(--line);padding-left:12px;margin:0}
+.bar{height:8px;background:var(--chip);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .9s linear}
+.members{display:flex;flex-wrap:wrap;gap:6px}
+.members span{background:var(--chip);border-radius:999px;padding:4px 12px;font-weight:600;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div><h1>Великий квест семестру</h1><div class="sub">7 клас · командна вікторина</div></div>
+    <div class="hud" id="hud" hidden>
+      <div class="tile"><span>КОМАНДА</span><b id="hTeam">-</b></div>
+      <div class="tile"><span>БАЛИ</span><b id="hScore">0</b></div>
+      <div class="tile" id="tTime" hidden><span>ЧАС</span><b id="hTime">0</b></div>
+    </div></header>
+
+  <form class="card" id="join" hidden>
+    <p class="qt">Ваша команда</p>
+    <p class="note">Оцінку за квест отримає <b>кожен учасник команди</b>, тому впишіть справжні імена й прізвища всіх, хто сидить за цим компʼютером. За прізвисько оцінки не буде.</p>
+    <label for="tName">Назва команди</label><input id="tName" maxlength="30" autocomplete="off" placeholder="Наприклад, Пікселі">
+    <label>Учасники команди (зазвичай двоє-четверо)</label>
+    <div class="grid2"><input class="mem" maxlength="40" placeholder="Імʼя Прізвище"><input class="mem" maxlength="40" placeholder="Імʼя Прізвище">
+      <input class="mem" maxlength="40" placeholder="Імʼя Прізвище"><input class="mem" maxlength="40" placeholder="Імʼя Прізвище"></div>
+    <p class="err" id="jErr"></p>
+    <button class="primary" type="submit">Приєднатися</button>
+  </form>
+
+  <div class="card" id="main" hidden></div>
+</div>
+<script>
+(()=>{
+const PFX='kvest7_';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ls={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}},del(k){try{localStorage.removeItem(k)}catch(_){}}};
+let me=null;try{me=JSON.parse(ls.get(PFX+'team')||'null')}catch(_){}
+let V=null, shownKey='', draft={}, leftAt=0, busy=false;
+const L='АБВГ';
+
+$('join').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const team=$('tName').value.trim(), members=[...document.querySelectorAll('.mem')].map(i=>i.value.trim()).filter(Boolean);
+  if(team.length<2){$('jErr').textContent='Напишіть назву команди.';return}
+  if(!members.length||members.some(m=>m.split(/\s+/).length<2)){$('jErr').textContent='Для кожного учасника потрібні імʼя і прізвище.';return}
+  const r=await fetch('api/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({team,members})}).then(r=>r.json()).catch(()=>({error:'Немає звʼязку з ноутбуком учителя.'}));
+  if(r.error){$('jErr').textContent=r.error;return}
+  me=r;ls.set(PFX+'team',JSON.stringify(me));shownKey='';poll();
+});
+
+async function poll(){
+  if(!me){$('join').hidden=false;$('main').hidden=true;$('hud').hidden=true;return}
+  const u='api/state?tid='+me.tid+'&token='+me.token+'&session='+me.session;
+  const v=await fetch(u,{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
+  if(!v)return;
+  if(v.stale){me=null;ls.del(PFX+'team');ls.del(PFX+'draft');draft={};$('jErr').textContent='';$('join').hidden=false;$('main').hidden=true;$('hud').hidden=true;return}
+  V=v;leftAt=Date.now()+v.left;
+  $('join').hidden=true;$('main').hidden=false;$('hud').hidden=false;
+  $('hTeam').textContent=v.team;$('hScore').textContent=v.score;
+  const key=v.phase+'|'+(v.q?v.q.n:'')+'|'+(v.locked?1:0);
+  if(key!==shownKey){shownKey=key;render()}
+  tick();
+}
+function tick(){
+  const on=V&&V.phase==='q'&&!V.locked;
+  $('tTime').hidden=!on;
+  if(!on)return;
+  const s=Math.max(0,Math.ceil((leftAt-Date.now())/1000));
+  $('hTime').textContent=s;$('tTime').classList.toggle('warn',s<=10);
+  const b=$('qbar');if(b)b.style.width=(100*Math.max(0,leftAt-Date.now())/(V.dur*1000))+'%';
+  const lk=$('lock');if(lk&&s===0){lk.disabled=true;const n=$('timeNote');if(n)n.hidden=false}
+}
+function loadDraft(n){try{const d=JSON.parse(ls.get(PFX+'draft')||'null');return d&&d.n===n?d:{n}}catch(_){return {n}}}
+function saveDraft(){ls.set(PFX+'draft',JSON.stringify(draft))}
+
+function render(){
+  const v=V,m=$('main');
+  const mem='<div class="members">'+v.members.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>';
+  if(v.phase==='lobby'){m.innerHTML='<p class="big">Команда «'+esc(v.team)+'» у грі!</p>'+mem+'<p class="note">Чекаємо, поки вчитель почне квест. Питання зʼявиться тут само.</p>';return}
+  if(v.phase==='end'){
+    m.innerHTML='<p class="big">Фінал!</p><p class="qt">'+(v.place?'Ваше місце: <b>'+v.place+'</b> з '+v.teams:'')+'</p>'+
+      '<div class="hud"><div class="tile"><span>БАЛИ</span><b>'+v.score+'</b></div><div class="tile"><span>ПРАВИЛЬНО</span><b>'+v.correct+' з '+v.total+'</b></div></div>'+mem+
+      '<p class="note">Дивіться переможців на проєкторі.</p>';return}
+  const q=v.q;
+  let h='<div class="qn">Питання '+q.n+' з '+q.total+'</div>'+(v.phase==='q'&&!v.locked?'<div class="bar"><i id="qbar"></i></div>':'')+
+    '<p class="qt">'+q.text+'</p>'+(q.code?'<pre class="code">'+esc(q.code)+'</pre>':'');
+  if(v.phase==='reveal'){
+    h+=v.locked?'<p class="note">Ваша відповідь: <b>'+esc(v.mineText)+'</b></p>':'<p class="note">Ви не встигли відповісти.</p>';
+    h+='<div class="res '+(v.ok?'ok':'no')+'">'+(v.ok?'✓ Правильно! +'+v.pts+' '+balW(v.pts):'✗ Цього разу ні.')+'</div>';
+    h+='<p>Правильна відповідь: <b class="'+(q.type==='output'?'mono':'')+'">'+esc(q.ansText)+'</b></p>'+(q.why?'<p class="why">'+esc(q.why)+'</p>':'');
+    h+='<p class="note">'+(v.place?'Зараз ви на '+v.place+' місці з '+v.teams+'. ':'')+'Чекаємо на наступне питання.</p>';
+    m.innerHTML=h;return}
+  if(v.locked){m.innerHTML=h+'<div class="res ok">Відповідь зафіксовано: <span class="'+(q.type==='output'?'mono':'')+'">'+esc(v.mineText)+'</span></div><p class="note">Чекаємо, поки вчитель відкриє відповіді всіх команд.</p>';return}
+  draft=loadDraft(q.n);
+  if(q.type==='choice'){h+='<div class="opts" id="opts">'+q.opts.map((o,i)=>'<button type="button" data-i="'+i+'" class="'+(draft.a===i?'sel':'')+'"><span class="lt">'+L[i]+'</span><span>'+esc(o)+'</span></button>').join('')+'</div>'}
+  if(q.type==='number'){h+='<label for="ans">Ваша відповідь'+(q.unit?' ('+esc(q.unit)+')':'')+'</label><input id="ans" inputmode="decimal" autocomplete="off" value="'+esc(draft.a||'')+'">'}
+  if(q.type==='output'){h+='<label for="ans">Ваша відповідь (кожен рядок виводу з нового рядка)</label><textarea id="ans" spellcheck="false">'+esc(draft.a||'')+'</textarea>'}
+  if(q.type==='order'){if(!Array.isArray(draft.a)||draft.a.length!==q.items.length)draft.a=q.items.map(x=>x.id);h+='<p class="note">Стрілками розставте по порядку: зверху перше.</p><div class="ord" id="ord"></div>'}
+  h+='<p class="err" id="aErr"></p><p class="err" id="timeNote" hidden>Час вийшов, відповідь уже не приймається.</p><button class="primary" id="lock" type="button">Зафіксувати відповідь</button>'+
+    '<p class="note">Обговоріть разом. Зафіксувати можна лише один раз.</p>';
+  m.innerHTML=h;
+  if(q.type==='choice')$('opts').onclick=e=>{const b=e.target.closest('button');if(!b)return;draft.a=+b.dataset.i;saveDraft();
+    document.querySelectorAll('#opts button').forEach(x=>x.classList.toggle('sel',x===b))};
+  if(q.type==='number'||q.type==='output')$('ans').oninput=e=>{draft.a=e.target.value;saveDraft()};
+  if(q.type==='order'){const lab=Object.fromEntries(q.items.map(x=>[x.id,x.label]));
+    const drawOrd=()=>{$('ord').innerHTML=draft.a.map((id,i)=>'<div><b>'+(i+1)+'</b><span>'+esc(lab[id])+'</span><button type="button" data-up="'+i+'" '+(i?'':'disabled')+' aria-label="Вище">▲</button><button type="button" data-dn="'+i+'" '+(i<draft.a.length-1?'':'disabled')+' aria-label="Нижче">▼</button></div>').join('')};
+    drawOrd();
+    $('ord').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1;
+      [draft.a[i],draft.a[j]]=[draft.a[j],draft.a[i]];saveDraft();drawOrd()};}
+  $('lock').onclick=lock;
+  tick();
+}
+async function lock(){
+  if(busy)return;const q=V.q;
+  if(draft.a==null||(typeof draft.a==='string'&&!draft.a.trim())){$('aErr').textContent=q.type==='choice'?'Спершу оберіть варіант.':'Спершу впишіть відповідь.';return}
+  busy=true;$('lock').disabled=true;
+  const r=await fetch('api/answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tid:me.tid,token:me.token,session:me.session,qi:q.n-1,a:draft.a})}).then(r=>r.json()).catch(()=>({error:'Немає звʼязку, спробуйте ще раз.'}));
+  busy=false;
+  if(r.error){$('aErr').textContent=r.error;$('lock').disabled=false;return}
+  if(r.stale){poll();return}
+  ls.del(PFX+'draft');V=r;leftAt=Date.now()+r.left;shownKey='';$('hScore').textContent=r.score;
+  shownKey=r.phase+'|'+r.q.n+'|1';render();
+}
+const balW=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'бал':a>=2&&a<=4&&(b<12||b>14)?'бали':'балів'};
+poll();setInterval(poll,1000);setInterval(tick,250);
+})();
+</script>
+</body>
+</html>
+
+<!-- © 2026 Yuriy Padlyak. «Класні ігри». Ліцензія CC BY-NC-SA 4.0: https://creativecommons.org/licenses/by-nc-sa/4.0/ . Комерційне використання лише за окремою ліцензією автора. -->
