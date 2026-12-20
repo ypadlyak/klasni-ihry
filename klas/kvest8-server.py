@@ -339,7 +339,7 @@ def public_q(qi, with_answer):
     if q["type"] == "choice":
         p["opts"] = q["opts"]
     if q["type"] == "order":
-        p["items"] = [{"id": i, "label": q["items"][i]} for i in shuffled(q, qi)]
+        p["items"] = [{"id": k, "label": q["items"][i]} for k, i in enumerate(shuffled(q, qi))]  # ids are shown positions, not the answer
     if q["type"] == "number":
         p["unit"] = q.get("unit", "")
     if with_answer:
@@ -521,7 +521,8 @@ class H(BaseHTTPRequestHandler):
                 q = QUESTIONS[S["qi"]]
                 a = d.get("a")
                 if q["type"] == "order":
-                    a = [int(x) for x in (a or [])][:12]
+                    mix = shuffled(q, S["qi"])
+                    a = [mix[int(x)] for x in (a or [])[:12] if 0 <= int(x) < len(mix)]
                 elif q["type"] == "choice":
                     a = int(a)
                 else:
